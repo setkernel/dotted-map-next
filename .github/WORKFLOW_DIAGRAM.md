@@ -10,7 +10,6 @@ graph TD
     SCHEDULE[Monday 9 AM UTC] --> DEPS
     MANUAL_RELEASE[Manual: Release & Publish] --> RELEASE
     MANUAL_DEPS[Manual: Dependencies] --> DEPS
-    MANUAL_EMERGENCY[Manual: Emergency Publish] --> EMERGENCY
     
     %% CI Workflow
     subgraph CI ["🔄 Continuous Integration"]
@@ -40,12 +39,6 @@ graph TD
         DEPS_AUDIT --> DEPS_UPDATE
     end
     
-    %% Emergency Publish Workflow
-    subgraph EMERGENCY ["🆘 Emergency Hotfix Publisher"]
-        EMERGENCY_PUBLISH[🚨 Execute Emergency Hotfix Publication]
-        EMERGENCY_BLOCK[🚫 Block Invalid Emergency Publication Request]
-    end
-    
     %% External Dependencies
     NPM_REGISTRY[(NPM Registry)]
     GITHUB_PACKAGES[(GitHub Packages)]
@@ -55,7 +48,6 @@ graph TD
     REL_PUBLISH --> NPM_REGISTRY
     REL_PUBLISH --> GITHUB_PACKAGES
     REL_CREATE --> GITHUB_RELEASES
-    EMERGENCY_PUBLISH --> NPM_REGISTRY
     
     %% Conditional Dependencies
     DEPS_UPDATE -.->|Creates PR| CI
@@ -67,10 +59,10 @@ graph TD
     classDef external fill:#e8f5e8,stroke:#2e7d32,stroke-width:2px
     classDef trigger fill:#fff3e0,stroke:#f57c00,stroke-width:2px
     
-    class CI,RELEASE,DEPS,EMERGENCY workflow
-    class CI_QA,CI_DEPENDABOT,REL_VALIDATION,REL_CREATE,REL_PUBLISH,REL_NOTIFY,DEPS_AUDIT,DEPS_UPDATE,EMERGENCY_PUBLISH,EMERGENCY_BLOCK job
+    class CI,RELEASE,DEPS workflow
+    class CI_QA,CI_DEPENDABOT,REL_VALIDATION,REL_CREATE,REL_PUBLISH,REL_NOTIFY,DEPS_AUDIT,DEPS_UPDATE job
     class NPM_REGISTRY,GITHUB_PACKAGES,GITHUB_RELEASES external
-    class PUSH,PR,SCHEDULE,MANUAL_RELEASE,MANUAL_DEPS,MANUAL_EMERGENCY trigger
+    class PUSH,PR,SCHEDULE,MANUAL_RELEASE,MANUAL_DEPS trigger
 ```
 
 ## Workflow Trigger Analysis
@@ -148,13 +140,11 @@ graph TD
         CI_ISOLATED[🔄 CI: Runs on push/PR only]
         REL_ISOLATED[🚀 Release: Manual trigger only]
         DEPS_ISOLATED[🔒 Dependencies: Schedule/Manual only]
-        EMERGENCY_ISOLATED[🆘 Emergency: Manual with confirmation]
     end
     
     %% No cross-workflow job dependencies
     CI_ISOLATED -.->|No dependencies| REL_ISOLATED
     REL_ISOLATED -.->|No dependencies| DEPS_ISOLATED
-    DEPS_ISOLATED -.->|No dependencies| EMERGENCY_ISOLATED
     
     %% Only indirect connections through external systems
     REL_ISOLATED -->|Creates release| GITHUB_RELEASES[(GitHub Releases)]
@@ -166,7 +156,7 @@ graph TD
     classDef isolated fill:#e8f5e8,stroke:#2e7d32,stroke-width:2px
     classDef external fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
     
-    class CI_ISOLATED,REL_ISOLATED,DEPS_ISOLATED,EMERGENCY_ISOLATED isolated
+    class CI_ISOLATED,REL_ISOLATED,DEPS_ISOLATED isolated
     class GITHUB_RELEASES,PUBLISH_WEBHOOK external
 ```
 
@@ -177,7 +167,6 @@ graph TD
 1. **CI Workflow**: Only triggered by push/PR, never triggers other workflows
 2. **Release Workflow**: Manual only, creates release but doesn't trigger itself
 3. **Dependencies Workflow**: Schedule/Manual only, creates PRs that trigger CI
-4. **Emergency Workflow**: Manual with confirmation, completely isolated
 
 ### ✅ GitHub Actions Compliance
 
@@ -191,14 +180,14 @@ graph TD
 1. **Sequential jobs**: Each job waits for prerequisites using `needs:`
 2. **Conditional execution**: Jobs run only when conditions are met
 3. **Parallel execution**: Publishing happens in parallel to different registries
-4. **Fail-safe design**: Emergency workflow has validation to prevent accidents
+4. **Single publish path**: npm publishing waits for approval in the `npm` environment
 
 ### ✅ Clean Trigger Design
 
 1. **Manual releases**: Prevents accidental version bumps
 2. **Isolated CI**: Runs tests without side effects
 3. **Scheduled dependencies**: Automated security without conflicts
-4. **Emergency safeguards**: Requires explicit confirmation
+4. **Default branch only**: Releases run only from the default branch or a release tag
 
 ## Summary
 
@@ -207,6 +196,5 @@ The workflow architecture is **conflict-free** and **dependency-safe**:
 - 🔄 **CI**: Isolated testing and quality checks
 - 🚀 **Release**: Manual, comprehensive release pipeline
 - 🔒 **Dependencies**: Automated security and updates  
-- 🆘 **Emergency**: Safeguarded hotfix deployment
 
 All workflows operate independently with clear boundaries and no circular dependencies.

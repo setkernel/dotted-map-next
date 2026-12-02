@@ -44,19 +44,6 @@ This repository uses a streamlined workflow system designed to prevent conflicts
   - Full test suite validation after updates
   - Auto-merge eligible for CI-passing dependency PRs
 
-### 4. **🆘 Emergency Hotfix Publisher** (`emergency-publish.yml`)
-- **Trigger**: Manual workflow dispatch with confirmation
-- **Purpose**: Critical hotfix publishing
-- **Jobs**:
-  - 🚨 **Execute Emergency Hotfix Publication**: Rapid deployment with minimal testing
-  - 🚫 **Block Invalid Emergency Publication Request**: Safety validation
-- **Features**:
-  - Requires "EMERGENCY" confirmation
-  - Bypasses normal release process
-  - Quick testing only
-  - Publishes current version immediately
-  - Requires follow-up proper release
-
 ## Usage Instructions
 
 ### Normal Release Process
@@ -71,14 +58,6 @@ The workflow will:
 - 🏷️ **Create GitHub Release**: Bump version and create release with changelog
 - 📦 **Publish to Registries**: Deploy to NPM and GitHub Packages in parallel
 - 📣 **Send Notifications**: Provide comprehensive status reports
-
-### Emergency Release
-1. **Go to Actions** → **🆘 Emergency Hotfix Publisher**
-2. **Type "EMERGENCY"** in confirmation field
-3. **Provide reason** for emergency publish
-4. **Click "Run workflow"**
-
-⚠️ **Note**: Emergency publishes skip normal release process. Create proper release afterward.
 
 ### Testing Changes
 1. **Create PR** against main branch
@@ -108,7 +87,7 @@ The workflow will:
 - **No stored npm token**: npm publishing uses trusted publishing (OIDC); GitHub Packages uses the built-in `GITHUB_TOKEN`
 - **Access control**: Manual triggers only for releases
 - **Audit integration**: Automatic security vulnerability detection
-- **Confirmation required**: Emergency publishes need explicit confirmation
+- **Approval required**: the npm publish job runs in the `npm` environment, which needs the owner's approval, and only from the default branch or a release tag
 
 ## Required Secrets
 
@@ -118,7 +97,7 @@ No npm token is needed. See [npm Trusted Publishing](#npm-trusted-publishing).
 
 ## npm Trusted Publishing
 
-Both publishing workflows publish to npm with
+The release workflow publishes to npm with
 [trusted publishing](https://docs.npmjs.com/trusted-publishers): the job requests a GitHub
 OIDC token (`id-token: write`) and npm exchanges it for a short-lived publish token. npm also
 attaches a provenance attestation (`--provenance`) linking each version to the workflow run that built it.
@@ -130,17 +109,17 @@ attaches a provenance attestation (`--provenance`) linking each version to the w
 
 ### npm-side setting (package owner, once)
 On npmjs.com, open **@setkernel/dotted-map-next → Settings → Trusted Publisher**, choose
-**GitHub Actions**, and add one entry per workflow file:
+**GitHub Actions**, and add this entry:
 
-| Field | Release | Emergency |
-| --- | --- | --- |
-| Organization or user | `setkernel` | `setkernel` |
-| Repository | `dotted-map-next` | `dotted-map-next` |
-| Workflow filename | `release-and-publish.yml` | `emergency-publish.yml` |
-| Environment | _(leave empty)_ | _(leave empty)_ |
+| Field | Value |
+| --- | --- |
+| Organization or user | `setkernel` |
+| Repository | `dotted-map-next` |
+| Workflow filename | `release-and-publish.yml` |
+| Environment | `npm` |
 
-The workflow filename is only the file name, not the path. Renaming either workflow file
-breaks publishing until the entry on npmjs.com is updated to match.
+The workflow filename is only the file name, not the path. Renaming the workflow file or the
+environment breaks publishing until the entry on npmjs.com is updated to match.
 
 After one dispatched release publishes successfully, revoke the old npm token on npmjs.com and
 delete the `NPM_TOKEN` repository secret. Optionally, under **Publishing access**, require
@@ -151,7 +130,7 @@ delete the `NPM_TOKEN` repository secret. Optionally, under **Publishing access*
 ### Release Not Publishing
 1. Check the trusted publisher entry on npmjs.com matches the workflow filename (see [npm Trusted Publishing](#npm-trusted-publishing))
 2. Verify you have publish permissions to @setkernel organization
-3. Use Emergency Publish for immediate fixes
+3. Check the run is waiting for approval in the `npm` environment
 4. Check workflow logs for detailed error messages
 
 ### CI Failures
@@ -169,9 +148,8 @@ delete the `NPM_TOKEN` repository secret. Optionally, under **Publishing access*
 1. **Use Release & Publish** for all normal releases
 2. **Enable dry run** when testing release process
 3. **Review dependency PRs** before auto-merge
-4. **Use Emergency Publish** only for critical hotfixes
-5. **Follow semantic versioning** (patch/minor/major)
-6. **Write clear commit messages** (used in changelog)
+4. **Follow semantic versioning** (patch/minor/major)
+5. **Write clear commit messages** (used in changelog)
 
 ## Migration from Old Workflows
 
@@ -181,7 +159,7 @@ The new streamlined system replaces:
 - ✅ `ci.yml` → **🔄 Continuous Integration** (clean CI/CD)
 - ✅ `release-and-publish.yml` → **🚀 Release & Publish Package** (unified process)
 - ✅ `dependencies.yml` → **🔒 Dependency Security & Updates** (enhanced)
-- ✅ `emergency-publish.yml` → **🆘 Emergency Hotfix Publisher** (new safety feature)
+- ❌ `emergency-publish.yml` (removed: every publish goes through the reviewed release workflow)
 
 ## Workflow Architecture
 
@@ -192,5 +170,5 @@ For a complete visual representation of workflow dependencies and job flows, see
 - ✅ **No Circular Dependencies**: Each workflow is properly isolated
 - ✅ **Clear Job Dependencies**: Sequential execution with proper `needs:` chains
 - ✅ **Parallel Execution**: Publishing happens simultaneously to multiple registries
-- ✅ **Fail-Safe Design**: Emergency workflows have confirmation requirements
+- ✅ **Single Publish Path**: Only the release workflow publishes, behind the `npm` environment
 - ✅ **Manual Release Control**: Prevents accidental version bumps

@@ -156,11 +156,6 @@ env:
 - Standard Node.js setup without registry
 - Uses `peter-evans/create-pull-request@v7`
 
-### 🆘 Emergency Publish (`emergency-publish.yml`)
-- Standard checkout with `fetch-depth: 1`
-- Registry-specific Node.js setup for NPM publishing
-- Uses `REGISTRY_URL` environment variable
-
 ## 🚀 Benefits of Standardization
 
 1. **Consistency**: All workflows use the same action versions

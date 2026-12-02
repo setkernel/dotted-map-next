@@ -96,7 +96,8 @@ jobs:
     name: 🏷️ Create GitHub Release
     needs: [run-pre-release-validation]
     runs-on: ubuntu-latest
-    if: always() && (needs.run-pre-release-validation.result == 'success' || github.event.inputs.skip_tests == 'true')
+    # Releases only from the default branch or a release tag, never from another branch
+    if: always() && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || startsWith(github.ref, 'refs/tags/')) && (needs.run-pre-release-validation.result == 'success' || github.event.inputs.skip_tests == 'true')
     permissions:
       contents: write
     outputs:
@@ -209,7 +210,9 @@ jobs:
     name: 📦 Publish Package to NPM
     needs: [run-pre-release-validation, create-github-release]
     runs-on: ubuntu-latest
-    if: always() && needs.create-github-release.outputs.release_created == 'true' && (needs.run-pre-release-validation.result == 'success' || github.event.inputs.skip_tests == 'true')
+    # Raghav approves each publish in the npm environment; npm's trusted publisher is bound to it
+    environment: npm
+    if: always() && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || startsWith(github.ref, 'refs/tags/')) && needs.create-github-release.outputs.release_created == 'true' && (needs.run-pre-release-validation.result == 'success' || github.event.inputs.skip_tests == 'true')
     # npm trusted publishing: npm exchanges this job's OIDC token for a short-lived
     # publish token, so no NPM_TOKEN secret is stored. See .github/WORKFLOWS.md.
     permissions:
@@ -283,7 +286,7 @@ jobs:
     name: 📦 Publish Package to GitHub Packages
     needs: [run-pre-release-validation, create-github-release]
     runs-on: ubuntu-latest
-    if: always() && needs.create-github-release.outputs.release_created == 'true' && (needs.run-pre-release-validation.result == 'success' || github.event.inputs.skip_tests == 'true')
+    if: always() && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || startsWith(github.ref, 'refs/tags/')) && needs.create-github-release.outputs.release_created == 'true' && (needs.run-pre-release-validation.result == 'success' || github.event.inputs.skip_tests == 'true')
     permissions:
       contents: read
       packages: write
