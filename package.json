@@ -22,6 +22,8 @@
     "test": "node test.js",
     "test:enhanced": "node test.enhanced.js",
     "test:all": "npm test && npm run test:enhanced",
+    "test:vitest": "vitest run",
+    "test:vitest:coverage": "vitest run --coverage",
     "dev": "webpack --mode development --watch",
     "clean": "node -e \"const fs = require('fs'); ['index.js', 'without-countries.js'].forEach(f => { try { fs.unlinkSync(f); } catch (e) {} });\"",
     "prepack": "npm run clean && npm run build",
