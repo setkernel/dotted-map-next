@@ -25,8 +25,8 @@ a non-blocking `npm audit --audit-level=high`.
 No app deploy; this is an npm package. Releases go out only through the
 "Release & Publish Package" workflow (`.github/workflows/release-and-publish.yml`,
 `workflow_dispatch`, owner only), which bumps the version, tags, creates the GitHub release and
-publishes to npm and GitHub Packages. `emergency-publish.yml` is the `workflow_dispatch` hotfix
-path. npm uses trusted publishing (OIDC) and GitHub Packages the built-in `GITHUB_TOKEN`, so
+publishes to npm and GitHub Packages. It runs only from the default branch or a release tag, and
+the npm publish job waits for Raghav's approval in the `npm` environment. npm uses trusted publishing (OIDC) and GitHub Packages the built-in `GITHUB_TOKEN`, so
 there are no publish secrets (and nothing in Infisical). Never `npm publish` by hand.
 
 ## Layout
@@ -34,7 +34,7 @@ there are no publish secrets (and nothing in Infisical). Never `npm publish` by 
 - `index.d.ts`, `without-countries.d.ts`: hand-written TypeScript types; keep in sync with the API
 - `test.js`, `test.enhanced.js`: test scripts (plain Node, no framework)
 - `webpack.config.js`: build config; `images/`: README images
-- `.github/workflows/`: `ci.yml`, `dependencies.yml` (weekly audit), release and emergency-publish
+- `.github/workflows/`: `ci.yml`, `dependencies.yml` (weekly audit) and release
 - `.github/WORKFLOWS.md`, `.github/WORKFLOW_DIAGRAM.md`, `.github/ACTION_STANDARDS.md`: CI/release docs
 
 ## Traps and don't-touch
@@ -42,6 +42,6 @@ there are no publish secrets (and nothing in Infisical). Never `npm publish` by 
   `package.json` `main`/`exports` point at them, so build before testing exports.
 - `src/countries.geo.json` is large map data; do not reformat or hand-edit it.
 - `package.json` `version` is bumped by the release workflow, not by hand.
-- `release-and-publish.yml` and `emergency-publish.yml` publish to npm; change them only with the owner.
+- `release-and-publish.yml` publishes to npm; change it only with the owner.
 - This repository is public: workflows run on GitHub-hosted runners (`ubuntu-latest`), never a
   self-hosted runner. Actions are pinned to a full commit SHA with the version in a comment.
