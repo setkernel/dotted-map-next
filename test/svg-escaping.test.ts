@@ -1,7 +1,7 @@
 // No value can put markup into the SVG. Every string written into an attribute
 // is escaped, every number written is a finite number, and a precomputed map
-// with anything else in `width`, `height` or a point's `x` or `y` is refused
-// when the map is constructed. A colour, a radius or a shape that cannot be
+// with anything else in `width`, `height` or a run of `rows` is refused when
+// the map is constructed. A colour, a radius or a shape that cannot be
 // drawn is not written at all: getSVG and addPin throw an error that names
 // the option (setkernel/dotted-map-next#46).
 import { describe, expect, it } from 'vitest';
@@ -35,7 +35,10 @@ const MAP_JSON = getMapJSON({
   avoidOuterPins: true,
 });
 const precomputed = (): Record<string, any> => JSON.parse(MAP_JSON);
-const DOT = Object.keys(precomputed().points)[0];
+// The first row that has a dot.
+const ROW = String(
+  precomputed().rows.findIndex((runs: number[]) => runs.length > 0),
+);
 
 const build = (map: Record<string, any> = precomputed()) =>
   new DottedMapWithoutCountries({
@@ -238,7 +241,7 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
     }
   });
 
-  // Each field that getMapJSON writes, and each field of a point.
+  // Each field that getMapJSON writes, and each number of a run.
   const fields: string[][] = [
     ...Object.keys(precomputed()).map((key) => [key]),
     ['region', 'lat'],
@@ -252,49 +255,51 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
     ['poly', 'geometry', 'type'],
     ['poly', 'geometry', 'coordinates'],
     ['poly', 'geometry', 'coordinates', '0', '0', '0', '0'],
-    ['points', DOT],
-    ['points', DOT, 'x'],
-    ['points', DOT, 'y'],
-    ['points', DOT, 'lat'],
-    ['points', DOT, 'lng'],
-    ['points', DOT, 'data'],
-    ['points', DOT, 'svgOptions'],
-    ['points', DOT, 'svgOptions', 'color'],
-    ['points', DOT, 'svgOptions', 'radius'],
-    // The value as the key of a point.
-    ['points', payload],
+    ['rows', ROW],
+    ['rows', ROW, '0'],
+    ['rows', ROW, '1'],
+    // The value as the key of a row.
+    ['rows', payload],
   ];
 
-  // These go into the viewBox and into every dot, so the constructor throws.
-  const refused: Record<string, string> = {
-    width: 'map.width must be a finite number',
-    height: 'map.height must be a finite number',
-    points: 'map.points must be an object',
-    [`points.${DOT}`]: `map.points["${DOT}"].x must be a finite number`,
-    [`points.${DOT}.x`]: `map.points["${DOT}"].x must be a finite number`,
-    [`points.${DOT}.y`]: `map.points["${DOT}"].y must be a finite number`,
-  };
-
-  // These are read when the point is drawn, so getSVG throws.
-  const refusedWhenDrawn: Record<string, string> = {
-    [`points.${DOT}.svgOptions.color`]: 'svgOptions.color must be a CSS colour',
-    [`points.${DOT}.svgOptions.radius`]:
-      'svgOptions.radius must be a finite number',
+  // A map reads these, so the constructor throws: the size goes into the
+  // viewBox, and every dot and every pin is placed from the others.
+  const notFinite = (field: string): [typeof Error, string] => [
+    TypeError,
+    `map.${field} must be a finite number`,
+  ];
+  const notRuns: [typeof Error, string] = [
+    TypeError,
+    `map.rows[${ROW}] must be pairs of a column and a number of dots`,
+  ];
+  const refused: Record<string, [typeof Error, string]> = {
+    version: [Error, 'map.version must be 2'],
+    grid: [RangeError, "map.grid must be 'vertical' or 'diagonal'"],
+    width: notFinite('width'),
+    height: notFinite('height'),
+    region: notFinite('region.lng.min'),
+    'region.lat': notFinite('region.lat.min'),
+    'region.lat.min': notFinite('region.lat.min'),
+    'region.lat.max': notFinite('region.lat.max'),
+    'region.lng': notFinite('region.lng.min'),
+    'region.lng.min': notFinite('region.lng.min'),
+    'region.lng.max': notFinite('region.lng.max'),
+    rows: [TypeError, 'map.rows must be an array'],
+    [`rows.${ROW}`]: notRuns,
+    [`rows.${ROW}.0`]: notRuns,
+    [`rows.${ROW}.1`]: notRuns,
   };
 
   it.each(fields.map((path) => [path.join('.'), path] as const))(
     'adds no markup through the precomputed field %s',
     (name, path) => {
       const data = precomputed();
-      set(
-        data,
-        path,
-        name === `points.${payload}` ? data.points[DOT] : payload,
-      );
+      set(data, path, name === `rows.${payload}` ? data.rows[ROW] : payload);
 
       if (refused[name]) {
-        expect(() => build(data)).toThrow(TypeError);
-        expect(() => build(data)).toThrow(refused[name]);
+        const [type, message] = refused[name];
+        expect(() => build(data)).toThrow(type);
+        expect(() => build(data)).toThrow(message);
         return;
       }
 
@@ -306,11 +311,7 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
         // the pin.
       }
       for (const shape of SHAPES) {
-        if (refusedWhenDrawn[name]) {
-          expect(() => map.getSVG({ shape })).toThrow(refusedWhenDrawn[name]);
-        } else {
-          expectNoNewMarkup(map.getSVG({ shape }), shape);
-        }
+        expectNoNewMarkup(map.getSVG({ shape }), shape);
       }
     },
   );
@@ -326,16 +327,19 @@ describe('Numbers in a precomputed map', () => {
     ['a boolean', true],
     ['an array', [5]],
   ])('throws a TypeError that names the field for %s', (_name, value) => {
-    for (const [path, field] of [
-      [['width'], 'map.width'],
-      [['height'], 'map.height'],
-      [['points', DOT, 'x'], `map.points["${DOT}"].x`],
-      [['points', DOT, 'y'], `map.points["${DOT}"].y`],
+    const pairs = `map.rows[${ROW}] must be pairs of a column and a number of dots`;
+    for (const [path, message] of [
+      [['width'], 'map.width must be a finite number'],
+      [['height'], 'map.height must be a finite number'],
+      [['region', 'lat', 'min'], 'map.region.lat.min must be a finite number'],
+      [['region', 'lng', 'max'], 'map.region.lng.max must be a finite number'],
+      [['rows', ROW, '0'], pairs],
+      [['rows', ROW, '1'], pairs],
     ] as const) {
       const data = precomputed();
       set(data, [...path], value);
       expect(() => build(data)).toThrow(TypeError);
-      expect(() => build(data)).toThrow(`${field} must be a finite number`);
+      expect(() => build(data)).toThrow(message);
     }
   });
 });
