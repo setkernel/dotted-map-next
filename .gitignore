@@ -1,5 +1,7 @@
 node_modules/
 *.svg
 /index.js
+/index.mjs
 /without-countries.js
+/without-countries.mjs
 TASKS.md
