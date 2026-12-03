@@ -278,9 +278,19 @@ const svg = map.getSVG({
   shape: 'circle',          // 'circle' | 'hexagon' (default: 'circle')
   backgroundColor: '#f0f0f0', // Background color (default: 'transparent')
   color: '#333333',         // Point color (default: 'currentColor')
-  radius: 0.5               // Point radius, a finite number of 0 or more (default: 0.5)
+  radius: 0.5,              // Point radius, a finite number of 0 or more (default: 0.5)
+  title: 'Offices',         // The map's name for screen readers (default: none)
+  description: 'Our 4 offices' // What the map shows, for screen readers; needs a title (default: none)
 });
 ```
+
+`title` and `description` say what a screen reader gets:
+
+- With a `title`, the map is one named image. The root has `role="img"` and `aria-label` with the title, a `<title>` is its first child, and a `<desc>` with the `description` follows when there is one:
+  `<svg … role="img" aria-label="Offices"><title>Offices</title><desc>Our 4 offices</desc>…`
+- Without a `title`, the root has `aria-hidden="true"`: an unnamed picture of dots is decoration, and a screen reader skips it. Thousands of unnamed shapes are not read out. A `title` that is empty or only white space counts as none, and a `description` is written only with a `title`.
+
+Pass a `title` when the map carries meaning, such as office locations. A map inside an element that has its own label, or in an `<img>` with an `alt`, needs none. Both texts are trimmed and XML-escaped, and the characters XML cannot hold (such as NUL) are left out. A `title` or a `description` that is not a string throws a `TypeError` that names the option.
 
 A colour (`color`, `backgroundColor` and a pin's `svgOptions.color`) is written as given when it is one of:
 
@@ -369,7 +379,7 @@ Upgrading from 1.x: the default `color` is `currentColor` (1.x wrote `current`, 
 | `region.lat.min`, `region.lat.max` | Between −85.0511287798066 and 85.0511287798066, the Web Mercator latitude range. The projection has no value at the poles. | `RangeError` |
 | `region.lng.min`, `region.lng.max` | Between −180 and 180. | `RangeError` |
 | Grid size | At most 1,000,000 cells (columns × rows). The world map reaches it at a height of about 690 on the vertical grid and about 640 on the diagonal grid, which has more rows. | `RangeError` |
-| `countries` | An array of country codes from `countries.geo.json`. | `Error` |
+| `countries` | An array of country codes: the ids of `countries.geo.json`, which are ISO 3166-1 alpha-3 codes in capitals (`FRA`). Northern Cyprus and Somaliland have no ISO code: they are `CYN` and `SOL`. Kosovo is `CS-KM`. | `Error` |
 | `grid` | `'diagonal'` (the default) or `'vertical'` (the default in 1.x). | `Error` |
 
 A map of `countries` without a `region` uses the countries' own bounding box, which may pass the latitude limit (Antarctica does).
@@ -401,9 +411,15 @@ try {
 } catch (error) {
   console.error(error.message); // "Invalid country codes: INVALID"
 }
+
+try {
+  new DottedMap({ height: 60, countries: ['-99'] });
+} catch (error) {
+  console.error(error.message); // "Invalid country codes: -99 (-99 was the id of two territories: use CYN for Northern Cyprus or SOL for Somaliland)"
+}
 ```
 
-Upgrading from 1.x: a `height` or `width` of `0` is now an error (leave the setting out instead), the limit of 10,000 on each side is replaced by the cell limit, and a `region` must stay inside the ranges above.
+Upgrading from 1.x: a `height` or `width` of `0` is now an error (leave the setting out instead), the limit of 10,000 on each side is replaced by the cell limit, and a `region` must stay inside the ranges above. The country code `'-99'` is now an error: use `'SOL'` for Somaliland, which is what `'-99'` drew, and `'CYN'` for Northern Cyprus, which 1.x could not draw on its own.
 
 ## Testing
 

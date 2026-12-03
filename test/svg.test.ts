@@ -2,6 +2,7 @@
 // 2.0 changes this output, so every element is compared in full.
 import { describe, expect, it } from 'vitest';
 import DottedMap from '../src/with-countries.js';
+import type { SvgSettings } from '../src/without-countries.js';
 
 // Maps with the same settings share one cached grid, and a pin is written into
 // it (setkernel/dotted-map-next#42). So the tests that add a pin use settings
@@ -32,13 +33,17 @@ const hexagon: Draw = (x, y, r, fill) => {
 const elements = (svg: string) =>
   svg.match(/<(circle|polygon) [^>]*\/>/g) ?? [];
 
+// The background: a rectangle of the viewBox's size, at its origin.
+const background = (fill: string) =>
+  `<rect width="100%" height="100%" fill="${fill}" />`;
+
 describe('getSVG', () => {
   it('writes the root from the map size and one circle of radius 0.5 per point', () => {
     const map = spain();
     const svg = map.getSVG({ color: '#000' });
     expect(map.image).toMatchObject({ width: 6, height: 5 });
     expect(svg).toMatch(
-      /^<svg viewBox="0 0 6 5" xmlns="http:\/\/www\.w3\.org\/2000\/svg" style="background-color: transparent">\s+<circle /,
+      /^<svg viewBox="0 0 6 5" xmlns="http:\/\/www\.w3\.org\/2000\/svg" aria-hidden="true">\s+<circle /,
     );
     expect(svg).toMatch(/ \/>\s+<\/svg>$/);
     expect(elements(svg)).toEqual(
@@ -90,7 +95,10 @@ describe('getSVG', () => {
         map.getPoints().map(({ x, y }) => circle(x, y, 0.5, color)),
       );
       const svg = map.getSVG({ color: '#000', backgroundColor: color });
-      expect(svg).toContain(`style="background-color: ${color}"`);
+      // `transparent` paints nothing, so no rectangle is written for it.
+      expect(svg.match(/<rect [^>]*\/>/g) ?? []).toEqual(
+        color === 'transparent' ? [] : [background(color)],
+      );
       expect(svg).toContain('fill="#000"');
 
       const pin = map.addPin({ ...madrid, svgOptions: { color } })!;
@@ -105,7 +113,7 @@ describe('getSVG', () => {
       color: '  #123456  ',
       backgroundColor: '\tred\n',
     });
-    expect(svg).toContain('style="background-color: red"');
+    expect(svg).toContain(background('red'));
     expect(elements(svg).every((el) => el.endsWith(' fill="#123456" />'))).toBe(
       true,
     );
@@ -149,12 +157,65 @@ describe('getSVG', () => {
         color: '#423B38',
       });
       const draw = shape === 'hexagon' ? hexagon : circle;
-      expect(svg).toContain(
-        ` style="background-color: ${backgroundColor ?? 'transparent'}">`,
+      expect(svg.match(/<rect [^>]*\/>/g) ?? []).toEqual(
+        backgroundColor === undefined ? [] : [background(backgroundColor)],
       );
       expect(elements(svg)).toEqual(
         map.getPoints().map(({ x, y }) => draw(x, y, radius ?? 0.5, '#423B38')),
       );
+    },
+  );
+
+  // The background is a rectangle, not a `style` attribute on the root: a
+  // Content-Security-Policy whose `style-src` has no 'unsafe-inline' refuses
+  // that attribute (setkernel/dotted-map-next#47).
+  describe.each(['circle', 'hexagon'] as const)(
+    'the background of a map of shape %s',
+    (shape) => {
+      it.each([
+        '#020300',
+        'rgb(0 0 0 / 50%)',
+        'var(--page)',
+        'currentColor',
+        'inherit',
+      ])(
+        '%s is one rectangle before the dots that covers the viewBox',
+        (backgroundColor) => {
+          const map = spain();
+          map.addPin({ ...madrid, svgOptions: { color: '#d6ff79' } });
+          const svg = map.getSVG({ shape, color: '#000', backgroundColor });
+          expect(svg).not.toContain('style=');
+
+          const children = svg.match(/<(?!\/?svg)[^>]*>/g) ?? [];
+          expect(children[0]).toBe(background(backgroundColor));
+          expect(children.slice(1)).toEqual(elements(svg));
+          expect(children).toHaveLength(map.getPoints().length + 1);
+
+          // 100% of the viewBox's width and height, from 0,0: the rectangle
+          // has no `x` or `y`, so the viewBox must start there.
+          expect(svg).toMatch(/^<svg viewBox="0 0 6 5" /);
+        },
+      );
+
+      it.each<[string, string | undefined]>([
+        ['left out', undefined],
+        ['transparent', 'transparent'],
+        ['Transparent', 'Transparent'],
+        [' transparent ', ' transparent '],
+      ])('%s writes no rectangle and no style', (_name, backgroundColor) => {
+        const map = spain();
+        map.addPin({ ...madrid, svgOptions: { color: '#d6ff79' } });
+        for (const svg of [
+          map.getSVG({ shape, backgroundColor }),
+          ...(backgroundColor === undefined
+            ? [map.getSVG({ shape }), map.getSVG({}), map.getSVG()]
+            : []),
+        ]) {
+          expect(svg).not.toContain('style=');
+          expect(svg).not.toContain('<rect');
+          expect(svg.match(/<(?!\/?svg)[^>]*>/g)).toEqual(elements(svg));
+        }
+      });
     },
   );
 
@@ -192,6 +253,89 @@ describe('getSVG', () => {
         );
         expect(elements(svg)).toContain(draw(4, 4, r, fill));
       },
+    );
+  });
+});
+
+// What a screen reader gets (setkernel/dotted-map-next#48): a map with a title
+// is one named image, and a map without one is hidden.
+describe('title and description', () => {
+  const ROOT = '<svg viewBox="0 0 6 5" xmlns="http://www.w3.org/2000/svg"';
+  // The root's opening tag and its first child, when that is not a dot.
+  const head = (svg: string) =>
+    svg.slice(0, svg.search(/\s+<(rect|circle) /)).split(/\n\s*/);
+
+  it('names the map: role and aria-label on the root, then <title> and <desc>, before the background', () => {
+    const svg = spain().getSVG({
+      title: 'Offices',
+      description: 'Our 4 offices',
+      backgroundColor: '#fff',
+    });
+    expect(head(svg)).toEqual([
+      `${ROOT} role="img" aria-label="Offices">`,
+      '<title>Offices</title>',
+      '<desc>Our 4 offices</desc>',
+    ]);
+    expect(svg).toMatch(/<\/desc>\s+<rect [^>]*\/>\s+<circle /);
+    expect(svg).not.toContain('aria-hidden');
+  });
+
+  it('writes no <desc> for a title alone', () => {
+    expect(head(spain().getSVG({ title: 'Offices' }))).toEqual([
+      `${ROOT} role="img" aria-label="Offices">`,
+      '<title>Offices</title>',
+    ]);
+  });
+
+  it.each<[string, SvgSettings | undefined]>([
+    ['no argument', undefined],
+    ['no option', {}],
+    ['an empty title', { title: '', description: 'Our 4 offices' }],
+    ['a title of white space', { title: ' \n\t' }],
+    ['a description alone', { description: 'Our 4 offices' }],
+  ])(
+    'hides the map with %s: aria-hidden, and no <title> or <desc>',
+    (_, settings) => {
+      const svg = spain().getSVG(settings);
+      expect(head(svg)).toEqual([`${ROOT} aria-hidden="true">`]);
+      expect(svg).not.toMatch(/<title|<desc|role=|aria-label/);
+    },
+  );
+
+  it('escapes <, >, &, " and \' in the attribute and in both elements', () => {
+    const svg = spain().getSVG({
+      title: `Tom & "Jerry" <b>'s</b>`,
+      description: '</desc><script>alert(1)</script>',
+    });
+    const title = 'Tom &amp; &quot;Jerry&quot; &lt;b&gt;&#39;s&lt;/b&gt;';
+    expect(head(svg)).toEqual([
+      `${ROOT} role="img" aria-label="${title}">`,
+      `<title>${title}</title>`,
+      '<desc>&lt;/desc&gt;&lt;script&gt;alert(1)&lt;/script&gt;</desc>',
+    ]);
+    expect(svg).not.toContain('<script');
+  });
+
+  it('leaves out the characters XML cannot hold, and the space around the text', () => {
+    // NUL, a vertical tab, half a surrogate pair and U+FFFF go. The tab, the
+    // line feed and the map emoji (a whole surrogate pair) stay.
+    const title = ' Off\u0000ic\u000Bes\uD83D\uFFFF\t\u{1F5FA}\nmap ';
+    const written = 'Offices\t\u{1F5FA}\nmap';
+    const svg = spain().getSVG({ title });
+    expect(svg).toContain(` aria-label="${written}">`);
+    expect(svg).toContain(`<title>${written}</title>`);
+  });
+
+  it.each<[string, unknown]>([
+    ['title', 5],
+    ['title', null],
+    ['description', ['Our 4 offices']],
+    ['description', false],
+  ])('throws a TypeError that names %s when it is %j', (option, value) => {
+    const settings = { title: 'Offices', [option]: value } as SvgSettings;
+    expect(() => spain().getSVG(settings)).toThrow(TypeError);
+    expect(() => spain().getSVG(settings)).toThrow(
+      new RegExp(`^${option} must be a string, got `),
     );
   });
 });
