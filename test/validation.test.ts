@@ -107,6 +107,11 @@ describe('country codes', () => {
   );
   const regionOf = (code: string): Region =>
     JSON.parse(getMapJSON({ height: 20, countries: [code] })).region;
+  // The bundle holds the outlines rounded to 3 decimals of a degree (#55).
+  const rounded = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(rounded)
+      : Math.round((value as number) * 1000) / 1000;
 
   it('draws Northern Cyprus as CYN and Somaliland as SOL', () => {
     for (const code of ['CYN', 'SOL']) {
@@ -134,7 +139,8 @@ describe('country codes', () => {
     expect(codes).toHaveLength(180);
     expect(new Set(codes).size).toBe(180);
     // Each code selects its own feature: the map carries that outline, which
-    // getMapJSON includes only for avoidOuterPins (#56).
+    // getMapJSON includes only for avoidOuterPins (#56). Every vertex of
+    // countries.geo.json is there, rounded.
     world.features.forEach((feature, index) => {
       const { poly } = JSON.parse(
         getMapJSON({
@@ -144,9 +150,11 @@ describe('country codes', () => {
         }),
       );
       expect(poly.geometry.coordinates, codes[index]).toEqual(
-        feature.geometry.type === 'Polygon'
-          ? [feature.geometry.coordinates]
-          : feature.geometry.coordinates,
+        rounded(
+          feature.geometry.type === 'Polygon'
+            ? [feature.geometry.coordinates]
+            : feature.geometry.coordinates,
+        ),
       );
     });
   });

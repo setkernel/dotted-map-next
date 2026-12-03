@@ -13,6 +13,23 @@ vi.mock('@turf/boolean-point-in-polygon', async (importOriginal) => {
   return { ...original, default: vi.fn(original.default) };
 });
 
+// setkernel/dotted-map-next#55. Counts each time the compact outlines are
+// read: the decoder reads them, and nothing else does.
+const outlines = vi.hoisted(() => ({ reads: 0 }));
+vi.mock('../src/countries.js', async (importOriginal) => {
+  const { default: countries } =
+    await importOriginal<typeof import('../src/countries.js')>();
+  return {
+    default: {
+      ...countries,
+      get outlines() {
+        outlines.reads += 1;
+        return countries.outlines;
+      },
+    },
+  };
+});
+
 const computes = (build: () => unknown) => {
   vi.mocked(inside).mockClear();
   build();
@@ -123,5 +140,26 @@ describe('A grid over open sea', () => {
     let dots: unknown[] = [];
     expect(computes(() => (dots = new DottedMap(sea).getPoints()))).toBe(false);
     expect(dots).toEqual([]);
+  });
+});
+
+// setkernel/dotted-map-next#55.
+describe('The country outlines', () => {
+  it('are decoded once, for the first grid that is built and not on import', async () => {
+    vi.resetModules();
+    outlines.reads = 0;
+    const { default: FreshMap } = await import('../src/with-countries.js');
+    expect(outlines.reads).toBe(0);
+    // The country codes are checked without the outlines.
+    expect(() => new FreshMap({ height: 4, countries: ['XX'] })).toThrow(
+      'Invalid country codes: XX',
+    );
+    expect(outlines.reads).toBe(0);
+
+    expect(new FreshMap(first).getPoints().length).toBeGreaterThan(0);
+    expect(outlines.reads).toBe(1);
+    new FreshMap(second);
+    new FreshMap({ height: 4, countries: ['FRA'] });
+    expect(outlines.reads).toBe(1);
   });
 });
