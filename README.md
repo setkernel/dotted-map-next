@@ -294,21 +294,49 @@ const svg = map.getSVG({
 ```
 
 ### Input Validation
-Comprehensive validation with helpful error messages:
+`new DottedMap()` and `getMapJSON()` check their settings and throw before any map is computed:
+
+| Setting | Limit | Error |
+| --- | --- | --- |
+| `height`, `width` | Each one given must be a finite number above 0 (`NaN`, `Infinity`, `0` and negative numbers are refused). At least one is required. | `RangeError`; `Error` when both are missing |
+| `region.lat.min`, `region.lat.max` | Between −85.0511287798066 and 85.0511287798066, the Web Mercator latitude range. The projection has no value at the poles. | `RangeError` |
+| `region.lng.min`, `region.lng.max` | Between −180 and 180. | `RangeError` |
+| Grid size | At most 1,000,000 cells (columns × rows). The world map reaches it at a height of about 690 on the vertical grid and about 640 on the diagonal grid, which has more rows. | `RangeError` |
+| `countries` | An array of country codes from `countries.geo.json`. | `Error` |
+| `grid` | `'vertical'` or `'diagonal'`. | `Error` |
+
+A map of `countries` without a `region` uses the countries' own bounding box, which may pass the latitude limit (Antarctica does).
 
 ```js
 try {
-  new DottedMap({ height: -1 });
+  new DottedMap({ height: NaN });
 } catch (error) {
-  console.error(error.message); // "Height must be a number between 0 and 10000"
+  console.error(error.message); // "height must be a positive finite number, got NaN"
 }
 
 try {
-  new DottedMap({ countries: ['INVALID'] });
+  new DottedMap({
+    height: 60,
+    region: { lat: { min: -90, max: 90 }, lng: { min: -180, max: 180 } },
+  });
+} catch (error) {
+  console.error(error.message); // "region.lat.min must be between -85.0511287798066 and 85.0511287798066, got -90"
+}
+
+try {
+  new DottedMap({ height: 2000 });
+} catch (error) {
+  console.error(error.message); // "The map grid has 4204 columns × 2000 rows = 8408000 cells, above the limit of 1000000: lower height or width"
+}
+
+try {
+  new DottedMap({ height: 60, countries: ['INVALID'] });
 } catch (error) {
   console.error(error.message); // "Invalid country codes: INVALID"
 }
 ```
+
+Upgrading from 1.x: a `height` or `width` of `0` is now an error (leave the setting out instead), the limit of 10,000 on each side is replaced by the cell limit, and a `region` must stay inside the ranges above.
 
 ## Testing
 
