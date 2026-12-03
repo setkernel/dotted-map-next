@@ -53,6 +53,7 @@ type PinType = Pin;
 type SvgSettingsType = SvgSettings;
 type PointType = Point;
 
+// eslint-disable-next-line @typescript-eslint/no-namespace -- the 1.x type names
 export declare namespace DottedMapLib {
   export type Region = RegionType;
   export type MapSettings = MapSettingsType;
