@@ -85,3 +85,30 @@ describe("grid: 'vertical'", () => {
     ).toEqual(FRANCE_1X_VERTICAL);
   });
 });
+
+// setkernel/dotted-map-next#54. The world at height 200, recorded on main at
+// b11a929, where each cell was tested against every polygon of every country.
+// The bounding-box check that came after must give the same dots.
+const WORLD_200 = [
+  {
+    grid: 'vertical',
+    dots: 29563,
+    sha256: '3e19514a4e604d332cade9dcc07b39fb54186654b7ac05df4f3d245626270228',
+  },
+  {
+    grid: 'diagonal',
+    dots: 34167,
+    sha256: 'd74a9d04805d19518b7fce12ad459e53e38373cc022b68fd3f2df569be706557',
+  },
+] as const;
+
+describe.each(WORLD_200)(
+  'The world at height 200 on a $grid grid',
+  ({ grid, dots, sha256: recorded }) => {
+    it(`has the ${dots} dots it had before the bounding-box check`, () => {
+      const points = cells({ height: 200, grid });
+      expect(points).toHaveLength(dots);
+      expect(sha256(points)).toBe(recorded);
+    });
+  },
+);

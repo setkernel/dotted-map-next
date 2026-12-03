@@ -384,6 +384,11 @@ function createDottedMapWithoutCountries({
       'avoidOuterPins needs map.poly: pass avoidOuterPins: true to getMapJSON',
     );
   }
+  // A grid from the main entry also has the polygons of `poly` one by one,
+  // each with its bounding box as a GeoJSON `bbox`: the point-in-polygon test
+  // reads it, and leaves a polygon whose box does not hold the pin. A
+  // precomputed map has `poly` alone, and one test against all of it.
+  const { land = [poly as InsidePolygon] } = map as { land?: InsidePolygon[] };
   // This map's own pins, by cell.
   const pins = new Map<string, Point>();
 
@@ -430,7 +435,9 @@ function createDottedMapWithoutCountries({
       const lng = checkCoordinate('lng', pin?.lng, MAX_LONGITUDE);
       const [googleX, googleY] = toMercator(lng, lat);
       if (avoidOuterPins) {
-        if (!inside([lng, lat], poly as InsidePolygon)) return undefined;
+        if (!land.some((polygon) => inside([lng, lat], polygon))) {
+          return undefined;
+        }
       }
       let [rawX, rawY] = [
         (width * (googleX - X_MIN)) / X_RANGE,
