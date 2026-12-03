@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import DottedMap, { getMapJSON } from '../src/with-countries.js';
 import type { Region, Settings } from '../src/with-countries.js';
+import world from '../src/countries.geo.json';
 
 const region = (lat: Region['lat'], lng: Region['lng']): Settings => ({
   height: 10,
@@ -91,5 +92,62 @@ describe('cell limit', () => {
     expect(() => getMapJSON(settings)).toThrow(
       '1000 columns × 1001 rows = 1001000 cells',
     );
+  });
+});
+
+// Northern Cyprus and Somaliland shared the id `-99` in 1.x, so `['-99']` drew
+// Somaliland and Northern Cyprus could not be selected (#59).
+describe('country codes', () => {
+  const CODES_BY_NAME: Record<string, string | undefined> = {
+    'Northern Cyprus': 'CYN',
+    Somaliland: 'SOL',
+  };
+  const codes = world.features.map(
+    (feature) => CODES_BY_NAME[feature.properties.name] ?? feature.id,
+  );
+  const regionOf = (code: string): Region =>
+    JSON.parse(getMapJSON({ height: 20, countries: [code] })).region;
+
+  it('draws Northern Cyprus as CYN and Somaliland as SOL', () => {
+    for (const code of ['CYN', 'SOL']) {
+      const map = new DottedMap({ height: 20, countries: [code] });
+      expect(map.getPoints().length, code).toBeGreaterThan(0);
+    }
+    // Northern Cyprus is in the Mediterranean, Somaliland on the Gulf of Aden.
+    const [cyprus, somaliland] = [regionOf('CYN'), regionOf('SOL')];
+    expect(cyprus.lng.max).toBeLessThan(somaliland.lng.min);
+    expect(cyprus.lat.min).toBeGreaterThan(somaliland.lat.max);
+  });
+
+  it('rejects -99 with an error that names both codes', () => {
+    for (const build of [
+      () => new DottedMap({ height: 20, countries: ['-99'] }),
+      () => getMapJSON({ height: 20, countries: ['-99'] }),
+    ]) {
+      expect(build).toThrow('Invalid country codes: -99');
+      expect(build).toThrow('CYN');
+      expect(build).toThrow('SOL');
+    }
+  });
+
+  it('gives each of the 180 features its own code', () => {
+    expect(codes).toHaveLength(180);
+    expect(new Set(codes).size).toBe(180);
+    // Each code selects its own feature: the map carries that outline, which
+    // getMapJSON includes only for avoidOuterPins (#56).
+    world.features.forEach((feature, index) => {
+      const { poly } = JSON.parse(
+        getMapJSON({
+          height: 1,
+          countries: [codes[index]],
+          avoidOuterPins: true,
+        }),
+      );
+      expect(poly.geometry.coordinates, codes[index]).toEqual(
+        feature.geometry.type === 'Polygon'
+          ? [feature.geometry.coordinates]
+          : feature.geometry.coordinates,
+      );
+    });
   });
 });

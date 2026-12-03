@@ -369,7 +369,7 @@ Upgrading from 1.x: the default `color` is `currentColor` (1.x wrote `current`, 
 | `region.lat.min`, `region.lat.max` | Between −85.0511287798066 and 85.0511287798066, the Web Mercator latitude range. The projection has no value at the poles. | `RangeError` |
 | `region.lng.min`, `region.lng.max` | Between −180 and 180. | `RangeError` |
 | Grid size | At most 1,000,000 cells (columns × rows). The world map reaches it at a height of about 690 on the vertical grid and about 640 on the diagonal grid, which has more rows. | `RangeError` |
-| `countries` | An array of country codes from `countries.geo.json`. | `Error` |
+| `countries` | An array of country codes: the ids of `countries.geo.json`, which are ISO 3166-1 alpha-3 codes in capitals (`FRA`). Northern Cyprus and Somaliland have no ISO code: they are `CYN` and `SOL`. Kosovo is `CS-KM`. | `Error` |
 | `grid` | `'diagonal'` (the default) or `'vertical'` (the default in 1.x). | `Error` |
 
 A map of `countries` without a `region` uses the countries' own bounding box, which may pass the latitude limit (Antarctica does).
@@ -401,9 +401,15 @@ try {
 } catch (error) {
   console.error(error.message); // "Invalid country codes: INVALID"
 }
+
+try {
+  new DottedMap({ height: 60, countries: ['-99'] });
+} catch (error) {
+  console.error(error.message); // "Invalid country codes: -99 (-99 was the id of two territories: use CYN for Northern Cyprus or SOL for Somaliland)"
+}
 ```
 
-Upgrading from 1.x: a `height` or `width` of `0` is now an error (leave the setting out instead), the limit of 10,000 on each side is replaced by the cell limit, and a `region` must stay inside the ranges above.
+Upgrading from 1.x: a `height` or `width` of `0` is now an error (leave the setting out instead), the limit of 10,000 on each side is replaced by the cell limit, and a `region` must stay inside the ranges above. The country code `'-99'` is now an error: use `'SOL'` for Somaliland, which is what `'-99'` drew, and `'CYN'` for Northern Cyprus, which 1.x could not draw on its own.
 
 ## Testing
 
