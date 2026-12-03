@@ -3,33 +3,33 @@
   "version": "1.1.2",
   "description": "Create beautiful SVG maps filled with dots for the world or countries - Enhanced with security fixes, performance improvements, and modern tooling",
   "main": "./index.js",
+  "module": "./index.mjs",
   "types": "./index.d.ts",
   "exports": {
     ".": {
-      "import": "./index.js",
-      "require": "./index.js",
-      "types": "./index.d.ts"
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "require": "./index.js"
     },
     "./without-countries": {
-      "import": "./without-countries.js",
-      "require": "./without-countries.js",
-      "types": "./without-countries.d.ts"
+      "types": "./without-countries.d.ts",
+      "import": "./without-countries.mjs",
+      "require": "./without-countries.js"
     }
   },
-  "module": "./src/with-countries.js",
   "scripts": {
-    "build": "webpack",
+    "build": "tsup",
     "test": "vitest run",
     "test:enhanced": "vitest run",
     "test:all": "npm test",
     "test:vitest": "vitest run",
     "test:vitest:coverage": "vitest run --coverage",
-    "dev": "webpack --mode development --watch",
-    "clean": "node -e \"const fs = require('fs'); ['index.js', 'without-countries.js'].forEach(f => { try { fs.unlinkSync(f); } catch (e) {} });\"",
+    "dev": "node --watch-path=src node_modules/tsup/dist/cli-default.js",
+    "clean": "node -e \"const fs = require('fs'); ['index.js', 'index.mjs', 'without-countries.js', 'without-countries.mjs'].forEach(f => { try { fs.unlinkSync(f); } catch (e) {} });\"",
     "prepack": "npm run clean && npm run build",
-    "format": "prettier --write src/**/*.js *.js",
-    "format:check": "prettier --check src/**/*.js *.js",
-    "size": "ls -lh index.js without-countries.js"
+    "format": "prettier --write src/**/*.js *.ts",
+    "format:check": "prettier --check src/**/*.js *.ts",
+    "size": "ls -lh index.js index.mjs without-countries.js without-countries.mjs"
   },
   "keywords": [
     "map",
@@ -60,14 +60,15 @@
   },
   "homepage": "https://github.com/setkernel/dotted-map-next#readme",
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=20"
   },
   "files": [
     "index.js",
-    "without-countries.js",
+    "index.mjs",
     "index.d.ts",
+    "without-countries.js",
+    "without-countries.mjs",
     "without-countries.d.ts",
-    "src/",
     "README.md",
     "LICENSE"
   ],
