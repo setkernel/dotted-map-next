@@ -252,3 +252,165 @@ describe('The country polygons of a precomputed map', () => {
     }
   });
 });
+
+// What getPin, addPin and getPoints return on each grid
+// (setkernel/dotted-map-next#32).
+
+// A square in degrees around 0,0. Web Mercator is linear in longitude, so on a
+// map 20 wide a column is 4° and lng 9 is x = 12.25. The equator is the middle
+// of the height. The cells in the table below follow from that by hand.
+const SQUARE = { lat: { min: -40, max: 40 }, lng: { min: -40, max: 40 } };
+const YSTEP = Math.sqrt(3) / 2;
+
+// The spherical Mercator projection, written out here so that the latitude of
+// a row is not read from the code under test.
+const mercator = (lat: number) =>
+  Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+const latitudeOfRow = (y: number, height: number) =>
+  (Math.atan(Math.sinh(mercator(40) * (1 - (2 * y) / height))) * 180) / Math.PI;
+
+describe('getPin returns the nearest cell, and the lat and lng of that cell', () => {
+  it.each([
+    // Vertical: the equator is y = 10, and whole numbers are the columns.
+    ['vertical', 20, 9, 12, 10],
+    ['vertical', 20, 11, 13, 10],
+    // Diagonal at height 20: y = 10 is 11.55 rows down, so row 12. An even
+    // row has its dots half a column further on.
+    ['diagonal', 20, 9, 12.5, 12],
+    ['diagonal', 20, 11, 12.5, 12],
+    ['diagonal', 20, 13, 13.5, 12],
+    // Diagonal at height 19: y = 9.5 is 10.97 rows down, so row 11. An odd
+    // row has its dots on the whole columns.
+    ['diagonal', 19, 9, 12, 11],
+    ['diagonal', 19, 11, 13, 11],
+  ] as const)(
+    'on the %s grid at height %i, lng %i is x = %f on row %i',
+    (grid, height, lng, x, row) => {
+      const map = new DottedMap({ height, width: 20, region: SQUARE, grid });
+      const y = grid === 'diagonal' ? row * YSTEP : row;
+
+      const point = map.getPin({ lat: 0, lng })!;
+      expect(point.x).toBe(x);
+      expect(point.y).toBe(y);
+      expect(point.lng).toBeCloseTo(4 * x - 40, 9);
+      expect(point.lat).toBeCloseTo(latitudeOfRow(y, height), 9);
+
+      // The cell's own lat and lng are on the same cell.
+      const again = map.getPin({ lat: point.lat, lng: point.lng })!;
+      expect([again.x, again.y]).toEqual([x, y]);
+    },
+  );
+});
+
+// A pin on land is inside a country; a pin at sea is inside none, and the
+// world at height 24 has no dot on its cell on either grid.
+const LAND: Pin[] = [
+  PARIS,
+  { lat: 40.4168, lng: -3.7038 },
+  { lat: -23.55, lng: -46.63 },
+];
+const SEA: Pin[] = [ATLANTIC, { lat: 0, lng: -140 }, { lat: -30, lng: 80 }];
+
+describe.each([
+  ['vertical', 432],
+  ['diagonal', 490],
+] as const)('getPin, addPin and getPoints on a %s grid', (grid, dotCount) => {
+  const settings = { height: 24, grid };
+  const ystep = grid === 'diagonal' ? YSTEP : 1;
+  const position = ({ x, y }: { x: number; y: number }) => `${x};${y}`;
+
+  it('getPoints returns one { x, y } for each dot, on a cell inside the image', () => {
+    const map = new DottedMap(settings);
+    const points = map.getPoints();
+    expect(points).toHaveLength(dotCount);
+    expect(new Set(points.map(position)).size).toBe(dotCount);
+
+    for (const point of points) {
+      expect(Object.keys(point)).toEqual(['x', 'y']);
+      const row = Math.round(point.y / ystep);
+      expect(point.y).toBe(row * ystep);
+      expect(point.x % 1).toBe(grid === 'diagonal' && row % 2 === 0 ? 0.5 : 0);
+      expect(point.x).toBeGreaterThanOrEqual(0);
+      expect(point.x).toBeLessThan(map.image.width);
+      expect(point.y).toBeGreaterThanOrEqual(0);
+      expect(point.y).toBeLessThan(map.image.height);
+    }
+  });
+
+  it('addPin returns the point of getPin with the data and svgOptions of the pin, and only addPin stores it', () => {
+    const map = new DottedMap(settings);
+    const dots = map.getPoints();
+    const data = { name: 'mid-Atlantic' };
+    const svgOptions = { color: PIN_COLOR, radius: 0.4 };
+
+    const cell = map.getPin({ ...ATLANTIC, data, svgOptions });
+    expect(cell).toEqual({
+      x: expect.any(Number),
+      y: expect.any(Number),
+      lat: expect.any(Number),
+      lng: expect.any(Number),
+    });
+    expect(map.getPoints()).toEqual(dots);
+
+    const point = map.addPin({ ...ATLANTIC, data, svgOptions });
+    expect(point).toEqual({ ...cell, data, svgOptions });
+    expect(map.getPoints()).toEqual([...dots, point]);
+  });
+
+  it('a pin replaces the dot of its cell on every row, and no cell holds two points (setkernel/dotted-map-next#14)', () => {
+    // 1.x: on the diagonal grid a pin was keyed by its position and a dot by
+    // its column and row, so the dot under a pin stayed.
+    const map = new DottedMap(settings);
+    const dots = new Set(map.getPoints().map(position));
+
+    // One pin every 6° by 7°: the last pin on a cell is the one it keeps.
+    const pinned = new Map<string, unknown>();
+    for (let lat = -50; lat <= 70; lat += 6) {
+      for (let lng = -175; lng <= 175; lng += 7) {
+        const pin = map.addPin({ lat, lng, data: `${lat};${lng}` })!;
+        pinned.set(position(pin), pin);
+      }
+    }
+    const onDots = [...pinned.keys()].filter((key) => dots.has(key));
+    const rows = onDots.map((key) => Math.round(+key.split(';')[1] / ystep));
+    expect(rows.some((row) => row % 2 === 0)).toBe(true);
+    expect(rows.some((row) => row % 2 === 1)).toBe(true);
+
+    const points = map.getPoints();
+    expect(points).toHaveLength(dotCount + pinned.size - onDots.length);
+    const byPosition = new Map(points.map((point) => [position(point), point]));
+    expect(byPosition.size).toBe(points.length);
+    for (const [key, pin] of pinned) {
+      expect(byPosition.get(key)).toEqual(pin);
+    }
+  });
+
+  it('with avoidOuterPins a pin at sea has no point and is not stored (setkernel/dotted-map-next#43), and a pin on land is placed as without it', () => {
+    const plain = new DottedMap(settings);
+    const strict = new DottedMap({ ...settings, avoidOuterPins: true });
+    const dots = strict.getPoints();
+
+    for (const pin of SEA) {
+      expect(strict.getPin(pin)).toBeUndefined();
+      expect(strict.addPin({ ...pin, data: 'sea' })).toBeUndefined();
+    }
+    expect(strict.getPoints()).toEqual(dots);
+
+    for (const pin of LAND) {
+      expect(strict.getPin(pin)).toEqual(plain.getPin(pin));
+      const placed = strict.addPin({ ...pin, data: 'land' });
+      expect(placed).toEqual(plain.addPin({ ...pin, data: 'land' }));
+      expect(placed).toBeDefined();
+    }
+    expect(strict.getPoints()).toEqual(plain.getPoints());
+
+    // Without avoidOuterPins the pins at sea are stored, each on its own cell.
+    const before = plain.getPoints().length;
+    for (const pin of SEA) {
+      expect(plain.addPin({ ...pin, data: 'sea' })).toMatchObject({
+        data: 'sea',
+      });
+    }
+    expect(plain.getPoints()).toHaveLength(before + SEA.length);
+  });
+});

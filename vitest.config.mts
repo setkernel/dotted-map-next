@@ -14,6 +14,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       reporter: ['text', 'lcov'],
+      // The measured level, rounded down to the nearest 5%.
+      thresholds: { statements: 95, branches: 95, functions: 95, lines: 95 },
     },
   },
 });
