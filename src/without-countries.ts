@@ -1,6 +1,5 @@
-import proj4 from 'proj4';
 import inside from '@turf/boolean-point-in-polygon';
-import { def } from './projection';
+import { fromMercator, toMercator } from './projection';
 
 export interface Region {
   lat: { min: number; max: number };
@@ -153,8 +152,8 @@ const notFinite = (field: string): TypeError =>
 const MAX_LATITUDE = 85.0511287798066;
 const MAX_LONGITUDE = 180;
 
-// A pin's `lat` or `lng`, checked before proj4 reads it: proj4's own error
-// names neither the pin nor the field, and it takes a longitude past 180.
+// A pin's `lat` or `lng`, checked before it is projected: the maths takes any
+// number, and gives NaN or a position off the map for one out of range.
 const checkCoordinate = (
   field: 'lat' | 'lng',
   value: unknown,
@@ -269,13 +268,9 @@ function createDottedMapWithoutCountries({
       // `pin?.`: a call with no argument names `lat` too.
       const lat = checkCoordinate('lat', pin?.lat, MAX_LATITUDE);
       const lng = checkCoordinate('lng', pin?.lng, MAX_LONGITUDE);
-      const [googleX, googleY] = proj4(def('GOOGLE'), [lng, lat]);
+      const [googleX, googleY] = toMercator(lng, lat);
       if (avoidOuterPins && poly) {
-        const wgs84Point = proj4(def('GOOGLE'), def('WGS84'), [
-          googleX,
-          googleY,
-        ]);
-        if (!inside(wgs84Point, poly as InsidePolygon)) return undefined;
+        if (!inside([lng, lat], poly as InsidePolygon)) return undefined;
       }
       let [rawX, rawY] = [
         (width * (googleX - X_MIN)) / X_RANGE,
@@ -291,10 +286,16 @@ function createDottedMapWithoutCountries({
         localx += 0.5;
       }
 
-      const [localLng, localLat] = proj4(def('GOOGLE'), def('WGS84'), [
-        (localx * X_RANGE) / width + X_MIN,
-        Y_MAX - (localy * Y_RANGE) / height,
-      ]);
+      const cellX = (localx * X_RANGE) / width + X_MIN;
+      const cellY = Y_MAX - (localy * Y_RANGE) / height;
+      // The cell comes from the map's own numbers. In the precomputed entry
+      // they are the caller's JSON, and a missing or zero one gives the pin no
+      // position. It is refused here, so `addPin` never stores a pin at NaN.
+      // The sum is finite only when both parts are.
+      if (!Number.isFinite(cellX + cellY)) {
+        throw notFinite("the pin's position on this map");
+      }
+      const [localLng, localLat] = fromMercator(cellX, cellY);
 
       return { x: localx, y: localy, lat: localLat, lng: localLng };
     },
