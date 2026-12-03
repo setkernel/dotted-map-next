@@ -160,7 +160,7 @@ console.log(mapJsonString);
 // Save this string to a file for your frontend
 ```
 
-`getMapJSON` leaves the country polygons out, because only `avoidOuterPins` reads them and they are most of the data: the world map at `height: 60` on the default grid is 64 KB without them and 302 KB with them. Pass `avoidOuterPins: true` to `getMapJSON` only when the app builds the map with `avoidOuterPins: true`:
+`getMapJSON` leaves the country polygons out, because only `avoidOuterPins` reads them and they are most of the data: the world map at `height: 60` on the default grid is 125 KB without them and 362 KB with them. Pass `avoidOuterPins: true` to `getMapJSON` only when the app builds the map with `avoidOuterPins: true`:
 
 ```js
 const mapJsonString = getMapJSON({ height: 60, grid: 'diagonal', avoidOuterPins: true });
@@ -219,7 +219,7 @@ const map = new DottedMap({
     lat: { min: 20, max: 50 },
     lng: { min: -130, max: -60 }
   },
-  grid: 'vertical',     // 'vertical' | 'diagonal'
+  grid: 'diagonal',     // 'diagonal' (default) | 'vertical' (the 1.x default)
   avoidOuterPins: false // Prevent pins outside region/countries
 });
 ```
@@ -313,7 +313,7 @@ const svg = map.getSVG({
 | `region.lng.min`, `region.lng.max` | Between −180 and 180. | `RangeError` |
 | Grid size | At most 1,000,000 cells (columns × rows). The world map reaches it at a height of about 690 on the vertical grid and about 640 on the diagonal grid, which has more rows. | `RangeError` |
 | `countries` | An array of country codes from `countries.geo.json`. | `Error` |
-| `grid` | `'vertical'` or `'diagonal'`. | `Error` |
+| `grid` | `'diagonal'` (the default) or `'vertical'` (the default in 1.x). | `Error` |
 
 A map of `countries` without a `region` uses the countries' own bounding box, which may pass the latitude limit (Antarctica does).
 
@@ -336,7 +336,7 @@ try {
 try {
   new DottedMap({ height: 2000 });
 } catch (error) {
-  console.error(error.message); // "The map grid has 4204 columns × 2000 rows = 8408000 cells, above the limit of 1000000: lower height or width"
+  console.error(error.message); // "The map grid has 4204 columns × 2310 rows = 9711240 cells, above the limit of 1000000: lower height or width"
 }
 
 try {

@@ -36,6 +36,7 @@ export interface MapSettings {
   width?: number;
   countries?: string[];
   region?: Region;
+  /** The dot layout. Default: `'diagonal'` (1.x: `'vertical'`). */
   grid?: Grid;
 }
 
@@ -106,6 +107,9 @@ const DEFAULT_WORLD_REGION: Region = {
   lat: { min: -56, max: 71 },
   lng: { min: -179, max: 179 },
 };
+
+// One default for the grid and for its cache key (1.x: 'vertical').
+const DEFAULT_GRID: Grid = 'diagonal';
 
 const computeGeojsonBox = (
   geojson: FeatureCollection | CountryFeature | Polygon | MultiPolygon,
@@ -237,7 +241,7 @@ const getMap = ({
   width,
   countries = [],
   region,
-  grid = 'vertical',
+  grid = DEFAULT_GRID,
 }: MapSettings) => {
   let geojson = geojsonWorld;
   if (countries.length > 0) {
@@ -329,7 +333,7 @@ const getCacheKey = ({
   width = 0,
   countries = [],
   region,
-  grid = 'vertical',
+  grid = DEFAULT_GRID,
 }: MapSettings) => {
   return [
     JSON.stringify(region),
