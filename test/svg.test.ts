@@ -32,13 +32,17 @@ const hexagon: Draw = (x, y, r, fill) => {
 const elements = (svg: string) =>
   svg.match(/<(circle|polygon) [^>]*\/>/g) ?? [];
 
+// The background: a rectangle of the viewBox's size, at its origin.
+const background = (fill: string) =>
+  `<rect width="100%" height="100%" fill="${fill}" />`;
+
 describe('getSVG', () => {
   it('writes the root from the map size and one circle of radius 0.5 per point', () => {
     const map = spain();
     const svg = map.getSVG({ color: '#000' });
     expect(map.image).toMatchObject({ width: 6, height: 5 });
     expect(svg).toMatch(
-      /^<svg viewBox="0 0 6 5" xmlns="http:\/\/www\.w3\.org\/2000\/svg" style="background-color: transparent">\s+<circle /,
+      /^<svg viewBox="0 0 6 5" xmlns="http:\/\/www\.w3\.org\/2000\/svg">\s+<circle /,
     );
     expect(svg).toMatch(/ \/>\s+<\/svg>$/);
     expect(elements(svg)).toEqual(
@@ -90,7 +94,10 @@ describe('getSVG', () => {
         map.getPoints().map(({ x, y }) => circle(x, y, 0.5, color)),
       );
       const svg = map.getSVG({ color: '#000', backgroundColor: color });
-      expect(svg).toContain(`style="background-color: ${color}"`);
+      // `transparent` paints nothing, so no rectangle is written for it.
+      expect(svg.match(/<rect [^>]*\/>/g) ?? []).toEqual(
+        color === 'transparent' ? [] : [background(color)],
+      );
       expect(svg).toContain('fill="#000"');
 
       const pin = map.addPin({ ...madrid, svgOptions: { color } })!;
@@ -105,7 +112,7 @@ describe('getSVG', () => {
       color: '  #123456  ',
       backgroundColor: '\tred\n',
     });
-    expect(svg).toContain('style="background-color: red"');
+    expect(svg).toContain(background('red'));
     expect(elements(svg).every((el) => el.endsWith(' fill="#123456" />'))).toBe(
       true,
     );
@@ -149,12 +156,65 @@ describe('getSVG', () => {
         color: '#423B38',
       });
       const draw = shape === 'hexagon' ? hexagon : circle;
-      expect(svg).toContain(
-        ` style="background-color: ${backgroundColor ?? 'transparent'}">`,
+      expect(svg.match(/<rect [^>]*\/>/g) ?? []).toEqual(
+        backgroundColor === undefined ? [] : [background(backgroundColor)],
       );
       expect(elements(svg)).toEqual(
         map.getPoints().map(({ x, y }) => draw(x, y, radius ?? 0.5, '#423B38')),
       );
+    },
+  );
+
+  // The background is a rectangle, not a `style` attribute on the root: a
+  // Content-Security-Policy whose `style-src` has no 'unsafe-inline' refuses
+  // that attribute (setkernel/dotted-map-next#47).
+  describe.each(['circle', 'hexagon'] as const)(
+    'the background of a map of shape %s',
+    (shape) => {
+      it.each([
+        '#020300',
+        'rgb(0 0 0 / 50%)',
+        'var(--page)',
+        'currentColor',
+        'inherit',
+      ])(
+        '%s is one rectangle before the dots that covers the viewBox',
+        (backgroundColor) => {
+          const map = spain();
+          map.addPin({ ...madrid, svgOptions: { color: '#d6ff79' } });
+          const svg = map.getSVG({ shape, color: '#000', backgroundColor });
+          expect(svg).not.toContain('style=');
+
+          const children = svg.match(/<(?!\/?svg)[^>]*>/g) ?? [];
+          expect(children[0]).toBe(background(backgroundColor));
+          expect(children.slice(1)).toEqual(elements(svg));
+          expect(children).toHaveLength(map.getPoints().length + 1);
+
+          // 100% of the viewBox's width and height, from 0,0: the rectangle
+          // has no `x` or `y`, so the viewBox must start there.
+          expect(svg).toMatch(/^<svg viewBox="0 0 6 5" /);
+        },
+      );
+
+      it.each<[string, string | undefined]>([
+        ['left out', undefined],
+        ['transparent', 'transparent'],
+        ['Transparent', 'Transparent'],
+        [' transparent ', ' transparent '],
+      ])('%s writes no rectangle and no style', (_name, backgroundColor) => {
+        const map = spain();
+        map.addPin({ ...madrid, svgOptions: { color: '#d6ff79' } });
+        for (const svg of [
+          map.getSVG({ shape, backgroundColor }),
+          ...(backgroundColor === undefined
+            ? [map.getSVG({ shape }), map.getSVG({}), map.getSVG()]
+            : []),
+        ]) {
+          expect(svg).not.toContain('style=');
+          expect(svg).not.toContain('<rect');
+          expect(svg.match(/<(?!\/?svg)[^>]*>/g)).toEqual(elements(svg));
+        }
+      });
     },
   );
 

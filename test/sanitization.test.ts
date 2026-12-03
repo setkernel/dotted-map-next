@@ -40,7 +40,7 @@ const assertClean = (svg: string) => {
   expect(svg).not.toMatch(/script|alert|onload|javascript|url\(|expression/i);
   for (const tag of svg.match(/<[^<>]*>/g) ?? []) {
     expect(tag).toMatch(
-      /^<(\/svg|svg( (viewBox|xmlns|style)="[^"]*"){3}|(circle|polygon)( (cx|cy|r|points|fill)="[^"]*")+ \/)>$/,
+      /^<(\/svg|svg( (viewBox|xmlns)="[^"]*"){2}|rect( (width|height|fill)="[^"]*"){3} \/|(circle|polygon)( (cx|cy|r|points|fill)="[^"]*")+ \/)>$/,
     );
   }
   expect(svg.replace(/<[^<>]*>/g, '').trim()).toBe('');
