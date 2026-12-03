@@ -3,7 +3,8 @@
 // Output: docs/design/renders/*.svg (generated; re-run instead of editing).
 // Each sheet shows its candidates on a light and a dark page. "today" cells
 // hold the library's real getSVG() output; the other cells are drawn here from
-// the library's grid, because 1.x cannot express them yet.
+// the library's grid, because 1.x cannot express them yet. The pins sheets
+// compare the looks of a pin that was added with no svgOptions.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import pkg from '@setkernel/dotted-map-next';
 
@@ -20,6 +21,23 @@ const SQRT3 = Math.sqrt(3);
 const TODAY = { id: 'today', grid: 'vertical' };
 const candidate = (grid, radius) => ({ id: `${grid}-${radius}`, grid, radius });
 const WINNER = candidate('diagonal', 0.3);
+// Default pins: map.addPin({ lat, lng }) with no svgOptions, on the winning
+// dots. A candidate may use the page's colour and nothing else. `pin` is the
+// pin's radius, `ring` the line width of a hollow pin, `dots` the opacity of
+// the map's dots, and `gap` leaves out the six dots around the pin.
+const PIN_SITES = [
+  { lat: 40.73061, lng: -73.935242 }, // New York: on a coast
+  { lat: 48.8534, lng: 2.3488 }, // Paris: inland
+  { lat: 21.3069, lng: -157.8583 }, // Honolulu: at sea, beside a lone dot
+];
+const PIN_CANDIDATES = [
+  { ...WINNER, id: 'same', pin: WINNER.radius },
+  { ...WINNER, id: 'radius-0.6', pin: 0.6 },
+  { ...WINNER, id: 'radius-0.75', pin: 0.75 },
+  { ...WINNER, id: 'ring', pin: 0.7, ring: 0.2 },
+  { ...WINNER, id: 'dim', pin: 0.6, dots: 0.4 },
+  { ...WINNER, id: 'gap', pin: 0.6, gap: true },
+];
 const WORLD = { height: 40 };
 const COUNTRY = { height: 40, countries: ['FRA'] };
 const SHEETS = [
@@ -45,6 +63,8 @@ const SHEETS = [
   // The zero-config call, new DottedMap({ height: 60 }).getSVG(): 1.x, then 2.0.
   ['zero-config-before', 'circle', { height: 60 }, [TODAY]],
   ['zero-config-after', 'circle', { height: 60 }, [WINNER]],
+  ['pins-circle', 'circle', { height: 60 }, PIN_CANDIDATES],
+  ['pins-hexagon', 'hexagon', { height: 60 }, PIN_CANDIDATES],
 ];
 
 const num = (value) =>
@@ -60,8 +80,13 @@ const DOT = {
   },
 };
 
-// One candidate as { box, svg }: its viewBox and its complete markup.
-function draw({ id, grid, radius }, shape, mapOptions) {
+// One candidate as { box, svg, dots }: its viewBox, its complete markup and,
+// when it is drawn here, the markup of its dots alone.
+function draw(
+  { id, grid, radius, pin, ring, dots: opacity, gap },
+  shape,
+  mapOptions,
+) {
   const map = new DottedMap({ ...mapOptions, grid });
   const { width, height } = map.image;
   if (id === 'today') {
@@ -74,12 +99,26 @@ function draw({ id, grid, radius }, shape, mapOptions) {
   const ystep = diagonal ? SQRT3 / 2 : 1;
   const lastRow = (Math.ceil(height / ystep) - 1) * ystep;
   const box = [-0.5, -0.5, width + (diagonal ? 0.5 : 0), lastRow + 1];
+  // getPin() and not addPin(): addPin() writes into the grid that the library
+  // caches, so the pins would show up in every later map of the same size.
+  const pins = pin ? PIN_SITES.map((site) => map.getPin(site)) : [];
+  // A pin takes the place of the dot under it; `gap` also takes that dot's
+  // neighbours, which are one unit away.
+  const reach = gap ? 1.1 : 0.1;
   const dots = map
     .getPoints()
+    .filter((a) => !pins.some((b) => Math.hypot(a.x - b.x, a.y - b.y) < reach))
     .map(({ x, y }) => DOT[shape](x, y, radius))
     .join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.map(num).join(' ')}" fill="currentColor">${dots}</svg>`;
-  return { box, svg };
+  const dotGroup = opacity ? `<g opacity="${num(opacity)}">${dots}</g>` : dots;
+  // A hollow pin is a line of width `ring` whose outer edge is at `pin`.
+  const line = ring
+    ? ` fill="none" stroke="currentColor" stroke-width="${num(ring)}"`
+    : '';
+  const marks = pins.map(({ x, y }) => DOT[shape](x, y, pin - (ring ?? 0) / 2));
+  const pinGroup = pin ? `<g data-pin=""${line}>${marks.join('')}</g>` : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.map(num).join(' ')}" fill="currentColor">${dotGroup}${pinGroup}</svg>`;
+  return { box, svg, dots };
 }
 
 // A sheet: one cell per candidate and page. Wide maps stack their candidates
@@ -91,9 +130,17 @@ function sheet(name, shape, mapOptions, candidates) {
   const inRows = cellW > 1.5 * cellH;
   // Sized in the symbol's own units: a bare nested <svg> is sized differently
   // by different renderers.
+  // Candidates with the same dots draw them once, so the sheet stays small.
+  const all = drawn.map(({ dots }) => dots);
+  const shared = [
+    ...new Set(all.filter((dots, i) => dots && all.indexOf(dots) < i)),
+  ];
   const symbols = drawn.map(({ box: [, , w, h], svg }, i) => {
     const size = `width="${num(w)}" height="${num(h)}"`;
-    const sized = svg.replace('<svg ', `<svg ${size} `);
+    const sized = shared.reduce(
+      (text, dots, k) => text.replace(dots, `<use href="#d${k}"/>`),
+      svg.replace('<svg ', `<svg ${size} `),
+    );
     return `<symbol id="c${i}" viewBox="0 0 ${num(w)} ${num(h)}">${sized}</symbol>`;
   });
   const cells = drawn.flatMap((_, i) =>
@@ -107,7 +154,7 @@ function sheet(name, shape, mapOptions, candidates) {
   const [columns, rows] = inRows ? [2, drawn.length] : [drawn.length, 2];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${num(columns * cellW)} ${num(rows * cellH)}">
 <defs>
-${symbols.join('\n')}
+${shared.map((dots, k) => `<g id="d${k}">${dots}</g>\n`).join('')}${symbols.join('\n')}
 </defs>
 ${cells.join('\n')}
 </svg>
