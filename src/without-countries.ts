@@ -19,6 +19,7 @@ export interface SvgOptions {
 export interface Pin {
   lat: number;
   lng: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- public API since 1.0
   data?: any;
   svgOptions?: SvgOptions;
 }
@@ -46,6 +47,7 @@ export interface Point {
   y: number;
   lat: number;
   lng: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- public API since 1.0
   data?: any;
   svgOptions?: SvgOptions;
 }
@@ -124,6 +126,7 @@ type PinType = Pin;
 type SvgSettingsType = SvgSettings;
 type PointType = Point;
 
+// eslint-disable-next-line @typescript-eslint/no-namespace -- the 1.x type names
 export declare namespace DottedMapWithoutCountriesLib {
   export type Region = RegionType;
   export type Map = MapData;
