@@ -1,7 +1,7 @@
 {
   "name": "@setkernel/dotted-map-next",
   "version": "1.1.2",
-  "description": "Create beautiful SVG maps filled with dots for the world or countries - Enhanced with security fixes, performance improvements, and modern tooling",
+  "description": "Dotted world map as SVG: dots or hexagons, the world or any country, with pins. Typed, works in any framework, on the server and at the edge.",
   "main": "./index.js",
   "module": "./index.mjs",
   "types": "./index.d.ts",
@@ -39,24 +39,30 @@
     "size": "node scripts/check-size.mjs"
   },
   "keywords": [
+    "dotted-map",
+    "dotted map",
+    "dotted world map",
+    "world map",
+    "world-map",
+    "svg map",
+    "svg world map",
+    "dot map",
+    "dots",
+    "hexagon map",
+    "hex map",
+    "country map",
     "map",
     "svg",
-    "dots",
-    "dotted",
-    "world",
-    "countries",
-    "country",
-    "visualization",
-    "geography",
-    "geojson",
-    "data-visualization",
-    "interactive",
-    "charts",
-    "graphics",
-    "secure",
-    "performance"
+    "pins",
+    "markers",
+    "ssr",
+    "typescript",
+    "react"
   ],
-  "author": "Basile Bruneau <basile@bruneau.email>",
+  "author": "setkernel (https://github.com/setkernel)",
+  "contributors": [
+    "Basile Bruneau <basile@bruneau.email>"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -65,7 +71,7 @@
   "bugs": {
     "url": "https://github.com/setkernel/dotted-map-next/issues"
   },
-  "homepage": "https://github.com/setkernel/dotted-map-next#readme",
+  "homepage": "https://dotted-world-map.com",
   "engines": {
     "node": ">=20"
   },
