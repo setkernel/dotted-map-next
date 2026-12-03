@@ -136,16 +136,44 @@ function createDottedMapWithoutCountries({
     ystep,
     poly, // polygon data for avoidOuterPins feature
   } = map;
-  // An object keyed by grid position (from getMapJSON) or an array; pins are
-  // added by key either way.
-  const points = map.points as unknown as Record<string, Point>;
+  // The grid's dots: an object keyed by cell (from getMapJSON) or an array.
+  // Never written to: it is the caller's object, or the cached grid that other
+  // maps share.
+  const dots = map.points as unknown as Record<string, Point>;
+  // This map's own pins, by cell.
+  const pins = new Map<string, Point>();
+
+  // The cell (column, row) of a drawn position. On a diagonal grid the two
+  // differ: x is half a column further on even rows, and y is the row * ystep.
+  const cellKey = ({ x, y }: Point) => {
+    const row = Math.round(y / ystep);
+    const column = Math.round(
+      row % 2 === 0 && grid === 'diagonal' ? x - 0.5 : x,
+    );
+    return `${column};${row}`;
+  };
+
+  // Every point of this map: each dot of the grid, or the pin on its cell,
+  // then the pins on cells that have no dot.
+  const mergePoints = (ownDot: (dot: Point) => Point): Point[] => {
+    if (pins.size === 0) return Object.values(dots).map(ownDot);
+    const unplaced = new Map(pins);
+    const points = Object.values(dots).map((dot) => {
+      const key = cellKey(dot);
+      const pin = unplaced.get(key);
+      if (pin === undefined) return ownDot(dot);
+      unplaced.delete(key);
+      return pin;
+    });
+    return points.concat([...unplaced.values()]);
+  };
 
   const mapInstance: DottedMapInstance = {
     addPin({ lat, lng, data, svgOptions }) {
       const pin = mapInstance.getPin({ lat, lng });
       const point = { ...pin, data, svgOptions };
 
-      points[[point.x, point.y].join(';')] = point;
+      pins.set(cellKey(point), point);
 
       return point;
     },
@@ -184,7 +212,8 @@ function createDottedMapWithoutCountries({
       return pin;
     },
     getPoints() {
-      return Object.values(points);
+      // Dots are copied, so a caller who changes one changes no other map.
+      return mergePoints((dot) => ({ ...dot }));
     },
     getSVG({
       shape = 'circle',
@@ -230,11 +259,14 @@ function createDottedMapWithoutCountries({
       };
 
       return `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" style="background-color: ${sanitizedBackgroundColor}">
-        ${Object.values(points).map(getPoint).join('\n')}
+        ${mergePoints((dot) => dot)
+          .map(getPoint)
+          .join('\n')}
       </svg>`;
     },
     image: {
-      region,
+      // A copy: the region belongs to the caller's map or to the cached grid.
+      region: { ...region, lat: { ...region.lat }, lng: { ...region.lng } },
       width,
       height,
     },
