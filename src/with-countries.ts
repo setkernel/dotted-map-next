@@ -1,8 +1,7 @@
 import inside from '@turf/boolean-point-in-polygon';
 import { fromMercator, toMercator } from './projection';
-import DottedMapWithoutCountries from './without-countries';
+import { DottedMap as DottedMapWithoutCountries } from './without-countries';
 import type {
-  DottedMapInstance,
   Grid,
   MapData,
   MultiPolygonFeature,
@@ -48,9 +47,9 @@ type RegionType = Region;
 type MapSettingsType = MapSettings;
 type SettingsType = Settings;
 type SvgOptionsType = SvgOptions;
-type PinType = Pin;
+type PinType<TData> = Pin<TData>;
 type SvgSettingsType = SvgSettings;
-type PointType = Point;
+type PointType<TData> = Point<TData>;
 
 // eslint-disable-next-line @typescript-eslint/no-namespace -- the 1.x type names
 export declare namespace DottedMapLib {
@@ -58,9 +57,9 @@ export declare namespace DottedMapLib {
   export type MapSettings = MapSettingsType;
   export type Settings = SettingsType;
   export type SvgOptions = SvgOptionsType;
-  export type Pin = PinType;
+  export type Pin<TData = unknown> = PinType<TData>;
   export type SvgSettings = SvgSettingsType;
-  export type Point = PointType;
+  export type Point<TData = unknown> = PointType<TData>;
 }
 
 type Polygon = { type: 'Polygon'; coordinates: number[][][] };
@@ -413,25 +412,25 @@ export const getMapJSON = (settings: Settings): string => {
   });
 };
 
-function createDottedMap({
-  avoidOuterPins = false,
-  ...args
-}: Settings = {}): DottedMapInstance {
-  validateMapSettings(args);
+/**
+ * A dotted map of the world, or of the `countries` in its settings. `TData`
+ * is the type of a pin's `data`: `new DottedMap<{ name: string }>(settings)`.
+ */
+export class DottedMap<
+  TData = unknown,
+> extends DottedMapWithoutCountries<TData> {
+  constructor(settings: Settings) {
+    // `?? {}`: a call with no argument throws as one with `{}` does.
+    const { avoidOuterPins = false, ...args } = settings ?? {};
+    validateMapSettings(args);
 
-  return new DottedMapWithoutCountries({
-    avoidOuterPins,
-    // The cached grid is shared by every map with these settings, and a map
-    // only reads it.
-    map: getCachedMap(args),
-  });
+    super({
+      avoidOuterPins,
+      // The cached grid is shared by every map with these settings, and a map
+      // only reads it.
+      map: getCachedMap(args),
+    });
+  }
 }
-
-// A plain function, so `new` returns the instance object (methods do not rely
-// on `this` and can be destructured), exactly as in 1.x.
-const DottedMap = createDottedMap as unknown as {
-  new (settings: Settings): DottedMapInstance;
-};
-type DottedMap = DottedMapInstance;
 
 export default DottedMap;

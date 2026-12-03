@@ -15,11 +15,11 @@ export interface SvgOptions {
   radius?: number;
 }
 
-export interface Pin {
+/** `TData` is the type of the pin's `data`: the type argument of its map. */
+export interface Pin<TData = unknown> {
   lat: number;
   lng: number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- public API since 1.0
-  data?: any;
+  data?: TData;
   svgOptions?: SvgOptions;
 }
 
@@ -41,13 +41,13 @@ export interface SvgSettings {
   description?: string;
 }
 
-export interface Point {
+/** `TData` is the type of `data` on the point of a pin. A dot has no `data`. */
+export interface Point<TData = unknown> {
   x: number;
   y: number;
   lat: number;
   lng: number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- public API since 1.0
-  data?: any;
+  data?: TData;
   svgOptions?: SvgOptions;
 }
 
@@ -97,8 +97,11 @@ export interface Image {
   height: number;
 }
 
-/** What `new DottedMap()` and `new DottedMapWithoutCountries()` return. */
-export interface DottedMapInstance {
+/**
+ * What a map does: the `DottedMap` class of each entry implements it.
+ * `TData` is the type of a pin's `data`.
+ */
+export interface DottedMapInstance<TData = unknown> {
   /**
    * Stores the pin on the grid cell nearest to it and returns its point.
    * Returns `undefined` and stores nothing for a pin that `avoidOuterPins`
@@ -106,15 +109,15 @@ export interface DottedMapInstance {
    * radius in `svgOptions` that cannot be drawn. A pin outside the map's
    * region is stored like any other: its `x` or `y` is outside the viewBox.
    */
-  addPin(pin: Pin): Point | undefined;
+  addPin(pin: Pin<TData>): Point<TData> | undefined;
   /**
    * Returns the point of the grid cell nearest to the pin, and `undefined`
    * for a pin that `avoidOuterPins` rejects. Throws a `TypeError` when `lat`
    * or `lng` is not a finite number, and a `RangeError` when `lat` is outside
    * the Web Mercator range (±85.0511287798066) or `lng` outside ±180.
    */
-  getPin(pin: Pin): Point | undefined;
-  getPoints(): Point[];
+  getPin(pin: Pin<TData>): Point<TData> | undefined;
+  getPoints(): Point<TData>[];
   /**
    * Writes the map as an SVG string. With no argument, every setting has its
    * default: circles of radius 0.5 in `currentColor`. Throws a `TypeError` or
@@ -129,9 +132,9 @@ export interface DottedMapInstance {
 // The 1.x type names; the aliases avoid self-references in the namespace.
 type RegionType = Region;
 type SvgOptionsType = SvgOptions;
-type PinType = Pin;
+type PinType<TData> = Pin<TData>;
 type SvgSettingsType = SvgSettings;
-type PointType = Point;
+type PointType<TData> = Point<TData>;
 
 // eslint-disable-next-line @typescript-eslint/no-namespace -- the 1.x type names
 export declare namespace DottedMapWithoutCountriesLib {
@@ -139,12 +142,15 @@ export declare namespace DottedMapWithoutCountriesLib {
   export type Map = MapData;
   export type Settings = WithoutCountriesSettings;
   export type SvgOptions = SvgOptionsType;
-  export type Pin = PinType;
+  export type Pin<TData = unknown> = PinType<TData>;
   export type SvgSettings = SvgSettingsType;
-  export type Point = PointType;
+  export type Point<TData = unknown> = PointType<TData>;
 }
 
 type InsidePolygon = Parameters<typeof inside>[1];
+
+// A dot of the grid: a point with no `data`, whatever the type of the map's.
+type Dot = Point<never>;
 
 // The error for a value that an option refuses. It shows a string in quotes,
 // a number as it is, and the type of anything else. Unless `Kind` says which,
@@ -287,16 +293,16 @@ const MAX_DOTS = 1_000_000;
 // cached grid, and a map only reads its dots. So the rows of a map are checked
 // and turned into dots once, when it is first used: a map from the cache then
 // costs no walk over every dot.
-const dotsOf = new WeakMap<MapData, Point[]>();
+const dotsOf = new WeakMap<MapData, Dot[]>();
 
 // The dots of `rows`, each where the main entry put it. In the precomputed
 // entry `rows` comes from the caller's JSON, so a row that is not made of runs
 // of whole columns, each after the run before, is refused here, before a map
 // exists: the `x` and `y` of every dot are finite numbers, and no cell has
 // two dots.
-const readDots = ({ rows, grid }: MapData, ystep: number): Point[] => {
+const readDots = ({ rows, grid }: MapData, ystep: number): Dot[] => {
   if (!Array.isArray(rows)) throw new TypeError('map.rows must be an array');
-  const dots: Point[] = [];
+  const dots: Dot[] = [];
   rows.forEach((runs, row) => {
     const shift = row % 2 === 0 && grid === 'diagonal' ? 0.5 : 0;
     // The first column that the next run may start in.
@@ -322,7 +328,7 @@ const readDots = ({ rows, grid }: MapData, ystep: number): Point[] => {
       // Counted, not `column < free`: past 2 ** 53 a column plus one is the
       // same column.
       for (let dot = 0; dot < length; dot += 1) {
-        dots.push({ x: start + dot + shift, y: row * ystep } as Point);
+        dots.push({ x: start + dot + shift, y: row * ystep } as Dot);
       }
       free = start + length;
     }
@@ -330,10 +336,10 @@ const readDots = ({ rows, grid }: MapData, ystep: number): Point[] => {
   return dots;
 };
 
-function createDottedMapWithoutCountries({
+function createDottedMapWithoutCountries<TData>({
   map,
   avoidOuterPins = false,
-}: WithoutCountriesSettings): DottedMapInstance {
+}: WithoutCountriesSettings): DottedMapInstance<TData> {
   const {
     version,
     grid,
@@ -390,7 +396,7 @@ function createDottedMapWithoutCountries({
   // precomputed map has `poly` alone, and one test against all of it.
   const { land = [poly as InsidePolygon] } = map as { land?: InsidePolygon[] };
   // This map's own pins, by cell.
-  const pins = new Map<string, Point>();
+  const pins = new Map<string, Point<TData>>();
 
   // The cell (column, row) of a drawn position. On a diagonal grid the two
   // differ: x is half a column further on even rows, and y is the row * ystep.
@@ -404,7 +410,7 @@ function createDottedMapWithoutCountries({
 
   // Every point of this map: each dot of the grid, or the pin on its cell,
   // then the pins on cells that have no dot.
-  const mergePoints = (ownDot: (dot: Point) => Point): Point[] => {
+  const mergePoints = (ownDot: (dot: Dot) => Dot): Point<TData>[] => {
     if (pins.size === 0) return dots.map(ownDot);
     const unplaced = new Map(pins);
     const points = dots.map((dot) => {
@@ -417,7 +423,7 @@ function createDottedMapWithoutCountries({
     return points.concat([...unplaced.values()]);
   };
 
-  const mapInstance: DottedMapInstance = {
+  const mapInstance: DottedMapInstance<TData> = {
     addPin(pin) {
       const placed = mapInstance.getPin(pin);
       if (pin.svgOptions) checkSvgOptions(pin.svgOptions);
@@ -552,12 +558,49 @@ function createDottedMapWithoutCountries({
   return mapInstance;
 }
 
-// A plain function, so `new` returns the instance object (methods do not rely
-// on `this` and can be destructured), exactly as in 1.x.
-const DottedMapWithoutCountries =
-  createDottedMapWithoutCountries as unknown as {
-    new (settings: WithoutCountriesSettings): DottedMapInstance;
-  };
-type DottedMapWithoutCountries = DottedMapInstance;
+// The methods of each map as `createDottedMapWithoutCountries` made them:
+// closures over the map's grid and its pins. A WeakMap holds them and not a
+// private field: the build's target, ES2020, has none, and each would be
+// written as a WeakMap with helper code that this small entry then carries.
+const closures = new WeakMap<object, unknown>();
+const closuresOf = <TData>(map: DottedMap<TData>) =>
+  closures.get(map) as DottedMapInstance<TData>;
 
-export default DottedMapWithoutCountries;
+/**
+ * A dotted map drawn from a precomputed grid. `TData` is the type of a pin's
+ * `data`: `new DottedMap<{ name: string }>({ map })`.
+ */
+export class DottedMap<TData = unknown> implements DottedMapInstance<TData> {
+  image: Image;
+
+  constructor(settings: WithoutCountriesSettings) {
+    const own = createDottedMapWithoutCountries<TData>(settings);
+    closures.set(this, own);
+    // A 1.x map was a plain object, and its methods needed no `this`. Each
+    // method is bound to its map, so one that is read off the map works as it
+    // did: `const { getSVG } = map`, `places.map(map.addPin)`.
+    this.addPin = this.addPin.bind(this);
+    this.getPin = this.getPin.bind(this);
+    this.getPoints = this.getPoints.bind(this);
+    this.getSVG = this.getSVG.bind(this);
+    this.image = own.image;
+  }
+
+  addPin(pin: Pin<TData>): Point<TData> | undefined {
+    return closuresOf(this).addPin(pin);
+  }
+
+  getPin(pin: Pin<TData>): Point<TData> | undefined {
+    return closuresOf(this).getPin(pin);
+  }
+
+  getPoints(): Point<TData>[] {
+    return closuresOf(this).getPoints();
+  }
+
+  getSVG(settings?: SvgSettings): string {
+    return closuresOf(this).getSVG(settings);
+  }
+}
+
+export default DottedMap;
