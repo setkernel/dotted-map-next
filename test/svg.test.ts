@@ -62,6 +62,38 @@ describe('getSVG', () => {
     );
   });
 
+  // A hexagon's `radius` is the distance from its centre to the middle of a
+  // side, so the hexagon wraps the circle of the same radius
+  // (setkernel/dotted-map-next#50). 1.x put the corners 2 × radius from the
+  // centre: about twice the size of that circle.
+  it('draws a hexagon of radius 0.5 at (10, 10) with its corners at (10 ± 0.5, 10 ± 0.2887) and (10, 10 ± 0.5774)', () => {
+    // Every cell of this region is land, so the grid has a dot at (10, 10).
+    const map = new DottedMap({
+      height: 11,
+      width: 11,
+      region: { lat: { min: 20, max: 30 }, lng: { min: 0, max: 20 } },
+      grid: 'vertical',
+    });
+    const index = map.getPoints().findIndex(({ x, y }) => x === 10 && y === 10);
+    expect(index).not.toBe(-1);
+    const polygon = elements(
+      map.getSVG({ shape: 'hexagon', color: '#000', radius: 0.5 }),
+    )[index];
+    const corners = /^<polygon points="([^"]*)" /
+      .exec(polygon)![1]
+      .split(' ')
+      .map((corner) => corner.split(',').map((n) => Number(n).toFixed(4)));
+    // In the order they are written: from the upper right, clockwise.
+    expect(corners).toEqual([
+      ['10.5000', '9.7113'],
+      ['10.5000', '10.2887'],
+      ['10.0000', '10.5774'],
+      ['9.5000', '10.2887'],
+      ['9.5000', '9.7113'],
+      ['10.0000', '9.4226'],
+    ]);
+  });
+
   it.each([
     '#abc',
     '#a1b2c3',
