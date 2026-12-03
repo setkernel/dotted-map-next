@@ -127,6 +127,21 @@ describe('A pin on the 180th meridian', () => {
   });
 });
 
+describe('A pin at lng: -0', () => {
+  it('gets x: 0 and not -0, which toEqual tells apart', () => {
+    const map = new DottedMap({
+      height: 20,
+      region: { lat: { min: 0, max: 40 }, lng: { min: 0, max: 40 } },
+    });
+    expectPoint(map.getPin({ lat: 10, lng: -0 }), {
+      x: 0,
+      y: 15,
+      lat: 10.862218244955702,
+      lng: 0,
+    });
+  });
+});
+
 describe('A pin on a precomputed map that cannot place it', () => {
   it.each(['X_MIN', 'Y_MAX', 'X_RANGE', 'Y_RANGE', 'ystep'])(
     'without map.%s: addPin and getPin throw, and no pin is stored',
