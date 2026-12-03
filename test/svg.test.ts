@@ -203,19 +203,16 @@ describe('known bugs', () => {
     );
   });
 
-  it.fails(
-    'a pin that avoidOuterPins rejects is not drawn (setkernel/dotted-map-next#43)',
-    () => {
-      // Today: addPin stores a point with no position, drawn at 0,0.
-      const map = new DottedMap({
-        height: 10,
-        width: 10,
-        countries: ['ESP'],
-        avoidOuterPins: true,
-      });
-      const before = elements(map.getSVG({ color: '#000' })).length;
-      map.addPin({ lat: 0, lng: -30 });
-      expect(elements(map.getSVG({ color: '#000' }))).toHaveLength(before);
-    },
-  );
+  it('a pin that avoidOuterPins rejects is not drawn (setkernel/dotted-map-next#43)', () => {
+    // 1.x: addPin stored a point with no position, drawn at 0,0.
+    const map = new DottedMap({
+      height: 10,
+      width: 10,
+      countries: ['ESP'],
+      avoidOuterPins: true,
+    });
+    const before = elements(map.getSVG({ color: '#000' })).length;
+    map.addPin({ lat: 0, lng: -30 });
+    expect(elements(map.getSVG({ color: '#000' }))).toHaveLength(before);
+  });
 });
