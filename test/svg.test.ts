@@ -2,6 +2,7 @@
 // 2.0 changes this output, so every element is compared in full.
 import { describe, expect, it } from 'vitest';
 import DottedMap from '../src/with-countries.js';
+import type { Settings } from '../src/with-countries.js';
 import type { SvgSettings } from '../src/without-countries.js';
 
 // Maps with the same settings share one cached grid, and a pin is written into
@@ -528,5 +529,63 @@ describe('an option that cannot be drawn', () => {
 
     pin.svgOptions = { color: 'red', radius: 0 };
     expect(map.getSVG()).toContain(circle(pin.x, pin.y, 0, 'red'));
+  });
+});
+
+// The viewBox holds every dot whole (setkernel/dotted-map-next#49). 1.x
+// started it at the centre of the first column and of the first row, so the
+// dots there were cut in half.
+describe('the viewBox', () => {
+  const edges = (svg: string) => {
+    const [x, y, width, height] = /^<svg viewBox="([^"]*)"/
+      .exec(svg)![1]
+      .split(' ')
+      .map(Number);
+    return { left: x, top: y, right: x + width, bottom: y + height };
+  };
+  // Rounding in the sums below, far under any size that can be seen.
+  const EPSILON = 1e-9;
+  // Every cell of this region is land, so its outer dots are the outermost
+  // dots a grid of its size can have.
+  const SAHARA = { lat: { min: 20, max: 30 }, lng: { min: 0, max: 20 } };
+
+  describe.each(['vertical', 'diagonal'] as const)('on the %s grid', (grid) => {
+    it.each<[string, Settings]>([
+      ['the world at height 60', { height: 60 }],
+      ['France at height 30', { height: 30, countries: ['FRA'] }],
+      ['a region that is all land', { height: 8, region: SAHARA }],
+    ])('holds every dot of radius 0.5 of %s', (_name, settings) => {
+      const map = new DottedMap({ ...settings, grid });
+      const box = edges(map.getSVG({ radius: 0.5 }));
+      const cut = map
+        .getPoints()
+        .filter(
+          ({ x, y }) =>
+            x - 0.5 < box.left - EPSILON ||
+            x + 0.5 > box.right + EPSILON ||
+            y - 0.5 < box.top - EPSILON ||
+            y + 0.5 > box.bottom + EPSILON,
+        );
+      expect(cut).toHaveLength(0);
+    });
+
+    // The last two sizes are not a whole number of cells.
+    it.each<[string, Settings]>([
+      ['height: 8', { height: 8 }],
+      ['height: 7.5', { height: 7.5 }],
+      ['width: 12.5', { width: 12.5 }],
+    ])(
+      'leaves half a unit around the outermost dot centres on every side, at %s',
+      (_name, size) => {
+        const map = new DottedMap({ ...size, region: SAHARA, grid });
+        const box = edges(map.getSVG());
+        const xs = map.getPoints().map(({ x }) => x);
+        const ys = map.getPoints().map(({ y }) => y);
+        expect(Math.min(...xs) - box.left).toBeCloseTo(0.5, 9);
+        expect(box.right - Math.max(...xs)).toBeCloseTo(0.5, 9);
+        expect(Math.min(...ys) - box.top).toBeCloseTo(0.5, 9);
+        expect(box.bottom - Math.max(...ys)).toBeCloseTo(0.5, 9);
+      },
+    );
   });
 });
