@@ -24,11 +24,13 @@ const PAYLOADS = [
 const SHAPES: Shape[] = ['circle', 'hexagon'];
 const PARIS = { lat: 48.8566, lng: 2.3522 };
 
-// France alone keeps the country outline in the JSON small.
+// France alone keeps the country outline in the JSON small. `build` sets
+// avoidOuterPins, so the outline has to be in the JSON.
 const MAP_JSON = getMapJSON({
   height: 6,
   countries: ['FRA'],
   grid: 'diagonal',
+  avoidOuterPins: true,
 });
 const precomputed = (): Record<string, any> => JSON.parse(MAP_JSON);
 const DOT = Object.keys(precomputed().points)[0];
