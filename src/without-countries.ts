@@ -416,10 +416,20 @@ function createDottedMapWithoutCountries({
         }
       };
 
-      return `<svg viewBox="0 0 ${sanitizeNumericValue(width)} ${sanitizeNumericValue(height)}" xmlns="http://www.w3.org/2000/svg" style="background-color: ${escapeAttribute(mapBackgroundColor)}">
-        ${mergePoints((dot) => dot)
-          .map(getPoint)
-          .join('\n')}
+      const drawn = mergePoints((dot) => dot).map(getPoint);
+      // The background is part of the drawing: a rectangle over the whole
+      // viewBox, under the dots, and none for `transparent`, the default. A
+      // `style` attribute on the root is refused by a Content-Security-Policy
+      // whose `style-src` has no 'unsafe-inline', and dropped by tools that
+      // convert the SVG.
+      if (!/^transparent$/i.test(mapBackgroundColor)) {
+        drawn.unshift(
+          `<rect width="100%" height="100%" fill="${escapeAttribute(mapBackgroundColor)}" />`,
+        );
+      }
+
+      return `<svg viewBox="0 0 ${sanitizeNumericValue(width)} ${sanitizeNumericValue(height)}" xmlns="http://www.w3.org/2000/svg">
+        ${drawn.join('\n')}
       </svg>`;
     },
     image: {
