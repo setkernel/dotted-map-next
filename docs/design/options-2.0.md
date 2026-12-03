@@ -51,11 +51,12 @@ The defaults were picked by looking at rendered output, not by argument. The ren
 | `title` | SVG, **new** | string | none | Adds `<title>` and `role="img"`. | An accessible name when the map carries information, such as office locations. |
 | `lat`, `lng` | Pin | number, degrees | required | Places the pin on the nearest grid dot. | Marking a place. |
 | `data` | Pin | anything | none | Comes back with the point from `getPoints()`. | Joining a pin to the app's own record, for a tooltip or a link. |
-| `svgOptions.color` | Pin | CSS colour | the map's `color` | Sets this pin's colour. | Making one place stand out. |
-| `svgOptions.radius` | Pin | number, grid units | the map's `radius` | Sets this pin's size. | The same. |
+| `svgOptions.color` | Pin | CSS colour | the map's `color`, so `'currentColor'` with no option (as in 1.x) | Sets this pin's colour. | Making one place stand out, or giving the pins a brand colour. |
+| `svgOptions.radius` | Pin | number, grid units | twice the map's `radius`, so `0.6` with no option (1.x: the map's `radius`) | Sets this pin's size. | A heavier or a lighter pin. The default alone makes a pin visible. |
 
-A pin with no `svgOptions` looks exactly like a dot, so it cannot be seen. Its default needs its
-own render comparison; this document does not pick one.
+A pin with no `svgOptions` is drawn in the map's colour at twice the radius of a dot. In 1.x it
+looked exactly like a dot and could not be seen.
+[Pins](#pins-twice-the-dot-radius-wins) has the comparison.
 
 ## Candidates
 
@@ -120,6 +121,47 @@ the world:
 
 ![World, hexagons at the winning defaults, on a light and a dark page](renders/world-hexagon.svg)
 
+### Pins: twice the dot radius wins
+
+The call is `map.addPin({ lat, lng })` with no `svgOptions`, on the winning dots. There are three
+pins: New York (on a coast), Paris (inland) and Honolulu (at sea, beside a lone dot). No candidate
+uses a colour the page did not give: each one draws with `currentColor` only. World, height 60.
+
+Rows, top to bottom: `same`, `radius-0.6`, `radius-0.75`, `ring`, `dim`, `gap`.
+
+![World, circles: six looks for a default pin, each on a light and a dark page](renders/pins-circle.svg)
+
+![World, hexagons: the same six looks for a default pin](renders/pins-hexagon.svg)
+
+- `same` (the 1.x rule: the map's colour and the map's radius): the pin is a dot. On land it
+  cannot be found. At sea it reads as an island.
+- `radius-0.6` (the map's colour, twice the map's radius): the pin has four times the area of a
+  dot. It can be found on both pages, on land, on the coast and at sea. It stays a dot of its own:
+  0.1 of a unit is left between it and each neighbour. Nothing else on the map changes.
+- `radius-0.75`: easier to spot at the size of this page. But it overlaps its six neighbours
+  (0.75 + 0.3 is more than 1). Up close the pin is a blot with six bumps, and a hexagon pin loses
+  its shape.
+- `ring` (a hollow pin: outer radius 0.7, line width 0.2): the best marker at sea. On land, at
+  the size of this page, it reads as a missing dot, a hole in the map. Most pins are on land.
+- `dim` (dots at 40% opacity; the pin at full colour and radius 0.6): the pins are the clearest of
+  all. But a second colour taken from `currentColor` can only be weaker than it, so the map has to
+  change, not the pin. Every dot fades. The light page gets the washed-out look that ruled out
+  radius 0.25, and a map with one pin would look different from a map with none.
+- `gap` (radius 0.6; the six dots around the pin are left out): the cleanest look with three
+  pins. But each pin hides up to six dots of land. At height 60 one dot is 2.8° of longitude wide,
+  so a country the size of Belgium is one or two dots. A pin on Paris can then remove a
+  neighbouring country, and its `data-country` group with it. The damage grows with every pin.
+  It also needs a rule of its own and an option to turn it off.
+
+`radius-0.6` wins. It is one default and no new markup: a pin with no `svgOptions.radius` gets
+twice the map's `radius`. It follows the map: a caller who sets `radius: 0.22` gets pins of 0.44.
+The README's quick start chose almost the same ratio by hand (pins of 0.4 on dots of 0.22). The
+default of `svgOptions.color` stays the map's `color`, so a default pin is right on both pages
+with no option.
+
+It is also the quietest of the candidates that can be seen. A caller who wants a louder pin sets
+`svgOptions.color`, or styles `[data-pin]` in the page's CSS.
+
 ## The zero-config call
 
 `new DottedMap({ height: 60 }).getSVG()`
@@ -152,10 +194,13 @@ string is 110,237 bytes against 134,825, with 14% more dots, because the colour 
   <rect x="-0.5" y="-0.5" width="100%" height="100%" fill="…"/>  <!-- only with `backgroundColor` -->
   <g data-country="FRA"><circle cx="64.5" cy="13.86" r=".3"/>…</g>
   <g data-country="DEU" color="…">…</g>                     <!-- `countryColors` sets `color` on the group -->
-  <g data-pin><circle cx="65" cy="13.86" r=".4" color="…"/>…</g>
+  <g data-pin=""><circle cx="64" cy="16.45" r=".6"/><circle cx="37" cy="19.92" r=".4" color="…"/>…</g>
 </svg>
 ```
 
+- A pin with no `svgOptions` has `r` at twice the dots' and no `color` of its own. `data-pin` is
+  written with an empty value: the output must be XML, and a bare `<g data-pin>` does not parse in
+  a file or an `<img>`.
 - The root has `fill="currentColor"`. A `color` option sets the `color` attribute on the root, a
   group or a pin, never `fill` on a dot. So CSS themes every part the same way, with `color`.
 - No `style` attribute and no `id` anywhere.
@@ -172,6 +217,7 @@ Each needs a line in the 2.0 migration notes.
 | `radius` defaults to `0.3` | Pass `radius: 0.5`. |
 | A hexagon's `radius` is in grid units | Multiply the old value by √3 (1.732): `0.22` becomes `0.38`. |
 | `color` defaults to `'currentColor'` | Pass `color: '#000'`. |
+| A pin's `svgOptions.radius` defaults to twice the map's `radius` | Pass the map's radius as the pin's `svgOptions.radius`. |
 | The `viewBox` starts at −0.5 and is up to one unit larger | Nothing to do; `map.image` reports the new size. |
 | Dots have no `fill` of their own; the background is a `<rect>` | Change selectors or snapshot tests that read the markup. |
 
