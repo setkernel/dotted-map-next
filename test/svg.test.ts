@@ -36,7 +36,7 @@ const elements = (svg: string) =>
 
 // The background: a rectangle of the viewBox's size, at its origin.
 const background = (fill: string) =>
-  `<rect width="100%" height="100%" fill="${fill}" />`;
+  `<rect x="-0.5" y="-0.5" width="100%" height="100%" fill="${fill}" />`;
 
 describe('getSVG', () => {
   it('writes the root from the map size and one circle of radius 0.5 per point', () => {
@@ -44,7 +44,7 @@ describe('getSVG', () => {
     const svg = map.getSVG({ color: '#000' });
     expect(map.image).toMatchObject({ width: 6, height: 5 });
     expect(svg).toMatch(
-      /^<svg viewBox="0 0 6 5" xmlns="http:\/\/www\.w3\.org\/2000\/svg" aria-hidden="true">\s+<circle /,
+      /^<svg viewBox="-0\.5 -0\.5 6 5" xmlns="http:\/\/www\.w3\.org\/2000\/svg" aria-hidden="true">\s+<circle /,
     );
     expect(svg).toMatch(/ \/>\s+<\/svg>$/);
     expect(elements(svg)).toEqual(
@@ -192,9 +192,9 @@ describe('getSVG', () => {
           expect(children.slice(1)).toEqual(elements(svg));
           expect(children).toHaveLength(map.getPoints().length + 1);
 
-          // 100% of the viewBox's width and height, from 0,0: the rectangle
-          // has no `x` or `y`, so the viewBox must start there.
-          expect(svg).toMatch(/^<svg viewBox="0 0 6 5" /);
+          // 100% of the viewBox's width and height, from its origin: the
+          // rectangle's `x` and `y` are where the viewBox starts.
+          expect(svg).toMatch(/^<svg viewBox="-0\.5 -0\.5 6 5" /);
         },
       );
 
@@ -261,7 +261,8 @@ describe('getSVG', () => {
 // What a screen reader gets (setkernel/dotted-map-next#48): a map with a title
 // is one named image, and a map without one is hidden.
 describe('title and description', () => {
-  const ROOT = '<svg viewBox="0 0 6 5" xmlns="http://www.w3.org/2000/svg"';
+  const ROOT =
+    '<svg viewBox="-0.5 -0.5 6 5" xmlns="http://www.w3.org/2000/svg"';
   // The root's opening tag and its first child, when that is not a dot.
   const head = (svg: string) =>
     svg.slice(0, svg.search(/\s+<(rect|circle) /)).split(/\n\s*/);
