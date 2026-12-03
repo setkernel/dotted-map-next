@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dotted World Map: world maps in dots or hexagons, as SVG</title>
+    <meta
+      name="description"
+      content="A small JavaScript library that draws the world, a region or any country as an SVG of dots or hexagons, with pins. Typed, and it runs in Node, the browser and at the edge."
+    />
+    <link rel="canonical" href="https://dotted-world-map.com/" />
+    <meta name="color-scheme" content="light dark" />
+    <link
+      rel="preload"
+      href="fonts/inter-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="mark" href="/">dotted&#8209;world&#8209;map</a>
+      <nav aria-label="Project">
+        <a href="https://github.com/setkernel/dotted-map-next">GitHub</a>
+        <a href="https://www.npmjs.com/package/@setkernel/dotted-map-next"
+          >npm</a
+        >
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>World maps, drawn in dots.</h1>
+        <p class="lede">
+          A small library that turns the world, a region or any country into an
+          SVG of dots or hexagons, with pins where you want them. It returns a
+          string, so it works in Node, in the browser and at the edge, with any
+          framework or none.
+        </p>
+        <p class="install">
+          <code>npm install @setkernel/dotted-map-next</code>
+        </p>
+      </section>
+
+      <figure class="map map-hero">
+        <!--map:hero-->
+        <figcaption>
+          The world on a diagonal grid, with pins on six cities. Every map on
+          this page is drawn by the library when the site is built.
+        </figcaption>
+      </figure>
+
+      <section class="quick" aria-labelledby="quick-start">
+        <h2 id="quick-start">Quick start</h2>
+        <p>
+          Make a map, add pins, and ask for the SVG. The result is a plain
+          string: write it to a file, send it from a server, or put it straight
+          into your page.
+        </p>
+        <pre><code>import dottedMap from '@setkernel/dotted-map-next';
+
+const DottedMap = dottedMap.default; // 2.0 exports { DottedMap } by name
+
+const map = new DottedMap({ height: 60, grid: 'diagonal' });
+
+map.addPin({
+  lat: 48.8534,
+  lng: 2.3488,
+  svgOptions: { color: '#e8590c', radius: 0.6 },
+});
+
+const svg = map.getSVG({ shape: 'circle', radius: 0.3, color: '#1f2328' });</code></pre>
+      </section>
+
+      <section class="gallery" aria-labelledby="one-grid">
+        <h2 id="one-grid">One grid, any shape of the world</h2>
+        <div class="grid">
+          <figure class="map">
+            <!--map:hexagon-->
+            <figcaption>
+              <strong>Hexagons</strong>
+              <code>shape: 'hexagon'</code>
+            </figcaption>
+          </figure>
+          <figure class="map">
+            <!--map:europe-->
+            <figcaption>
+              <strong>A region</strong>
+              <code>region: { lat, lng }</code>
+            </figcaption>
+          </figure>
+          <figure class="map">
+            <!--map:japan-->
+            <figcaption>
+              <strong>One country</strong>
+              <code>countries: ['JPN']</code>
+            </figcaption>
+          </figure>
+          <figure class="map">
+            <!--map:brazil-->
+            <figcaption>
+              <strong>Or another</strong>
+              <code>countries: ['BRA']</code>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="facts" aria-labelledby="what-you-get">
+        <h2 id="what-you-get">What you get</h2>
+        <dl>
+          <div>
+            <dt>Any country, any region</dt>
+            <dd>
+              Pass ISO 3166-1 alpha-3 codes, or a box of latitude and longitude.
+              The map fits the grid to what you asked for.
+            </dd>
+          </div>
+          <div>
+            <dt>Pins on the grid</dt>
+            <dd>
+              A pin snaps to the nearest dot and takes its own colour and size.
+              Keep pins off the sea with <code>avoidOuterPins</code>.
+            </dd>
+          </div>
+          <div>
+            <dt>Fast repeat maps</dt>
+            <dd>
+              Compute a map once with <code>getMapJSON</code>, then draw it from
+              the small <code>without-countries</code> entry with no country
+              data in your bundle.
+            </dd>
+          </div>
+          <div>
+            <dt>Typed</dt>
+            <dd>TypeScript types ship with the package.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="next" aria-labelledby="coming">
+        <h2 id="coming">2.0 is on its way</h2>
+        <p>
+          Smaller SVG output, typed pin data, maps a screen reader can name, and
+          a playground on this site where you can tune every option and copy the
+          code. Follow the work on
+          <a href="https://github.com/setkernel/dotted-map-next">GitHub</a>.
+        </p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>
+        MIT licence. Built on
+        <a href="https://github.com/NTag/dotted-map">dotted-map</a> by NTag.
+        Maintained by <a href="https://github.com/setkernel">setkernel</a>.
+      </p>
+    </footer>
+  </body>
+</html>
