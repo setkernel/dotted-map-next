@@ -60,7 +60,8 @@ cpSync(SITE, OUT, { recursive: true });
 
 // The questions people ask a search or answer engine. One source for the
 // visible FAQ, the FAQPage JSON-LD and llms.txt, so the three always agree.
-// Each answer opens with a sentence that is complete on its own.
+// Each answer opens with a sentence that is complete on its own. Answers are
+// plain text; `backticks` mark code, which the page shows as <code>.
 const FAQ = [
   [
     'What is Dotted World Map?',
@@ -68,15 +69,15 @@ const FAQ = [
   ],
   [
     'How do I make a dotted world map in JavaScript?',
-    'Install <code>@setkernel/dotted-map-next</code>, create a map with a height, and call <code>getSVG()</code>. The quick start above shows the whole call, with a pin.',
+    'Install `@setkernel/dotted-map-next`, create a map with a height, and call `getSVG()`. The quick start above shows the whole call, with a pin.',
   ],
   [
     'Can it draw one country or one region?',
-    "Yes: pass <code>countries</code> with ISO 3166-1 alpha-3 codes, such as <code>['FRA']</code>, or <code>region</code> with a box of latitude and longitude. The grid fits what you asked for.",
+    "Yes: pass `countries` with ISO 3166-1 alpha-3 codes, such as `['FRA']`, or `region` with a box of latitude and longitude. The grid fits what you asked for.",
   ],
   [
     'Does it work with React, Vue, Svelte, Next.js or Astro?',
-    'Yes: the map is an SVG string, so every framework can render it. Use <code>dangerouslySetInnerHTML</code> in React, <code>v-html</code> in Vue, <code>{@html}</code> in Svelte and <code>set:html</code> in Astro. In Next.js or Astro you can draw it on the server, so the browser downloads no map code at all.',
+    'Yes: the map is an SVG string, so every framework can render it. Use `dangerouslySetInnerHTML` in React, `v-html` in Vue, `{@html}` in Svelte and `set:html` in Astro. In Next.js or Astro you can draw it on the server, so the browser downloads no map code at all.',
   ],
   [
     'Does it run on the server or at the edge?',
@@ -84,7 +85,7 @@ const FAQ = [
   ],
   [
     'How do I add pins or markers?',
-    'Call <code>addPin({ lat, lng })</code> before <code>getSVG()</code>. The pin snaps to the nearest dot and can have its own colour and radius; <code>avoidOuterPins</code> keeps pins off the sea.',
+    'Call `addPin({ lat, lng })` before `getSVG()`. The pin snaps to the nearest dot and can have its own colour and radius; `avoidOuterPins` keeps pins off the sea.',
   ],
   [
     'Is it free to use?',
@@ -94,12 +95,9 @@ const FAQ = [
 
 const escape = (text) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const plain = (html) =>
-  html
-    .replace(/<[^>]+>/g, '')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
+const html = (text) =>
+  escape(text).replace(/`([^`]+)`/g, (_, code) => `<code>${code}</code>`);
+const plain = (text) => text.replace(/`/g, '');
 
 const pkg = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
@@ -146,7 +144,7 @@ const FILL = {
     return MAPS[name]();
   },
   faq: () =>
-    `<dl>\n${FAQ.map(([q, a]) => `<dt>${escape(q)}</dt>\n<dd>${a}</dd>`).join('\n')}\n</dl>`,
+    `<dl>\n${FAQ.map(([q, a]) => `<dt>${escape(q)}</dt>\n<dd>${html(a)}</dd>`).join('\n')}\n</dl>`,
   jsonld: () =>
     JSON_LD.map(
       (block) =>
