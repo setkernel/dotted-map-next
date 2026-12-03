@@ -19,9 +19,9 @@
   "module": "./src/with-countries.js",
   "scripts": {
     "build": "webpack",
-    "test": "node test.js",
-    "test:enhanced": "node test.enhanced.js",
-    "test:all": "npm test && npm run test:enhanced",
+    "test": "vitest run",
+    "test:enhanced": "vitest run",
+    "test:all": "npm test",
     "test:vitest": "vitest run",
     "test:vitest:coverage": "vitest run --coverage",
     "dev": "webpack --mode development --watch",
