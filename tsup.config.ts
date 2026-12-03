@@ -6,19 +6,20 @@ import { defineConfig } from 'tsup';
 // Never enable `clean` here: with outDir '.', it would wipe the repository.
 // `tsup --watch` does not work here either: tsup ignores changes inside outDir,
 // which is every file, so `npm run dev` reruns tsup from Node's watch mode.
-// `dts` stays off: index.d.ts and without-countries.d.ts are hand-written, and
-// tsup would overwrite them.
+// `dts` writes the types beside each output: .d.ts for CommonJS, .d.mts for ESM.
+// tsup 8.5.1 sets `baseUrl` for that build, which TypeScript 6.0 rejects as
+// deprecated unless `ignoreDeprecations` is set; it applies to that build only.
 export default defineConfig({
   entry: {
-    index: 'src/with-countries.js',
-    'without-countries': 'src/without-countries.js',
+    index: 'src/with-countries.ts',
+    'without-countries': 'src/without-countries.ts',
   },
   outDir: '.',
   format: ['esm', 'cjs'],
   target: 'es2020',
   platform: 'neutral',
   splitting: false,
-  dts: false,
+  dts: { compilerOptions: { ignoreDeprecations: '6.0' } },
   minify: true,
   clean: false,
   external: ['proj4', '@turf/boolean-point-in-polygon'],

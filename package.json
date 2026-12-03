@@ -7,28 +7,33 @@
   "types": "./index.d.ts",
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "import": "./index.mjs",
-      "require": "./index.js"
+      "import": { "types": "./index.d.mts", "default": "./index.mjs" },
+      "require": { "types": "./index.d.ts", "default": "./index.js" }
     },
     "./without-countries": {
-      "types": "./without-countries.d.ts",
-      "import": "./without-countries.mjs",
-      "require": "./without-countries.js"
+      "import": {
+        "types": "./without-countries.d.mts",
+        "default": "./without-countries.mjs"
+      },
+      "require": {
+        "types": "./without-countries.d.ts",
+        "default": "./without-countries.js"
+      }
     }
   },
   "scripts": {
     "build": "tsup",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:enhanced": "vitest run",
     "test:all": "npm test",
     "test:vitest": "vitest run",
     "test:vitest:coverage": "vitest run --coverage",
     "dev": "node --watch-path=src node_modules/tsup/dist/cli-default.js",
-    "clean": "node -e \"const fs = require('fs'); ['index.js', 'index.mjs', 'without-countries.js', 'without-countries.mjs'].forEach(f => { try { fs.unlinkSync(f); } catch (e) {} });\"",
+    "clean": "node -e \"const fs = require('fs'); ['index', 'without-countries'].flatMap(n => ['.js', '.mjs', '.d.ts', '.d.mts'].map(e => n + e)).forEach(f => fs.rmSync(f, { force: true }));\"",
     "prepack": "npm run clean && npm run build",
-    "format": "prettier --write src/**/*.js *.ts",
-    "format:check": "prettier --check src/**/*.js *.ts",
+    "format": "prettier --write \"src/**/*.ts\" \"*.{ts,mts}\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"*.{ts,mts}\"",
     "size": "ls -lh index.js index.mjs without-countries.js without-countries.mjs"
   },
   "keywords": [
@@ -66,9 +71,11 @@
     "index.js",
     "index.mjs",
     "index.d.ts",
+    "index.d.mts",
     "without-countries.js",
     "without-countries.mjs",
     "without-countries.d.ts",
+    "without-countries.d.mts",
     "README.md",
     "LICENSE"
   ],

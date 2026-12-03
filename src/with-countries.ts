@@ -1,17 +1,94 @@
 import proj4 from 'proj4';
 import inside from '@turf/boolean-point-in-polygon';
+import { def } from './projection';
 import DottedMapWithoutCountries from './without-countries';
+import type {
+  DottedMapInstance,
+  Grid,
+  MapData,
+  MultiPolygonFeature,
+  Pin,
+  Point,
+  Region,
+  SvgOptions,
+  SvgSettings,
+} from './without-countries';
 
-// Import JSON data - webpack will handle this correctly
-import geojsonWorld from './countries.geo.json';
+// The JSON is bundled into the build output.
+import geojsonWorldData from './countries.geo.json';
 
-const geojsonByCountry = geojsonWorld.features.reduce((countries, feature) => {
+export type {
+  DottedMapInstance,
+  Grid,
+  Image,
+  MapData,
+  MultiPolygonFeature,
+  Pin,
+  Point,
+  Region,
+  Shape,
+  SvgOptions,
+  SvgSettings,
+} from './without-countries';
+
+export interface MapSettings {
+  height?: number;
+  width?: number;
+  countries?: string[];
+  region?: Region;
+  grid?: Grid;
+}
+
+export interface Settings extends MapSettings {
+  avoidOuterPins?: boolean;
+}
+
+// The 1.x type names; the aliases avoid self-references in the namespace.
+type RegionType = Region;
+type MapSettingsType = MapSettings;
+type SettingsType = Settings;
+type SvgOptionsType = SvgOptions;
+type PinType = Pin;
+type SvgSettingsType = SvgSettings;
+type PointType = Point;
+
+export declare namespace DottedMapLib {
+  export type Region = RegionType;
+  export type MapSettings = MapSettingsType;
+  export type Settings = SettingsType;
+  export type SvgOptions = SvgOptionsType;
+  export type Pin = PinType;
+  export type SvgSettings = SvgSettingsType;
+  export type Point = PointType;
+}
+
+type Polygon = { type: 'Polygon'; coordinates: number[][][] };
+type MultiPolygon = { type: 'MultiPolygon'; coordinates: number[][][][] };
+type CountryFeature = {
+  type: 'Feature';
+  id: string;
+  properties: { name: string };
+  geometry: Polygon | MultiPolygon;
+};
+type FeatureCollection = {
+  type: 'FeatureCollection';
+  features: CountryFeature[];
+};
+type InsidePolygon = Parameters<typeof inside>[1];
+
+const geojsonWorld = geojsonWorldData as unknown as FeatureCollection;
+
+const geojsonByCountry = geojsonWorld.features.reduce<
+  Record<string, CountryFeature>
+>((countries, feature) => {
   countries[feature.id] = feature;
   return countries;
 }, {});
 
-const geojsonToMultiPolygons = (geojson) => {
-  const coordinates = geojson.features.reduce(
+const geojsonToMultiPolygons = (
+  geojson: FeatureCollection,
+): MultiPolygonFeature => {
+  const coordinates = geojson.features.reduce<number[][][][]>(
     (poly, feature) =>
       poly.concat(
         feature.geometry.type === 'Polygon'
@@ -23,17 +100,18 @@ const geojsonToMultiPolygons = (geojson) => {
   return { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates } };
 };
 
-const CACHE = {};
+const CACHE: Record<string, ComputedMap> = {};
 
-const DEFAULT_WORLD_REGION = {
+const DEFAULT_WORLD_REGION: Region = {
   lat: { min: -56, max: 71 },
   lng: { min: -179, max: 179 },
 };
 
-const computeGeojsonBox = (geojson) => {
-  const { type, features, geometry, coordinates } = geojson;
-  if (type === 'FeatureCollection') {
-    const boxes = features.map(computeGeojsonBox);
+const computeGeojsonBox = (
+  geojson: FeatureCollection | CountryFeature | Polygon | MultiPolygon,
+): Region => {
+  if (geojson.type === 'FeatureCollection') {
+    const boxes = geojson.features.map(computeGeojsonBox);
     return {
       lat: {
         min: Math.min(...boxes.map((box) => box.lat.min)),
@@ -44,17 +122,17 @@ const computeGeojsonBox = (geojson) => {
         max: Math.max(...boxes.map((box) => box.lng.max)),
       },
     };
-  } else if (type == 'Feature') {
-    return computeGeojsonBox(geometry);
-  } else if (type === 'MultiPolygon') {
+  } else if (geojson.type === 'Feature') {
+    return computeGeojsonBox(geojson.geometry);
+  } else if (geojson.type === 'MultiPolygon') {
     return computeGeojsonBox({
       type: 'Polygon',
-      coordinates: coordinates.flat(),
+      coordinates: geojson.coordinates.flat(),
     });
-  } else if (type == 'Polygon') {
-    const coords = coordinates.flat();
-    const latitudes = coords.map(([_lng, lat]) => lat);
-    const longitudes = coords.map(([lng, _lat]) => lng);
+  } else if (geojson.type === 'Polygon') {
+    const coords = geojson.coordinates.flat();
+    const latitudes = coords.map(([, lat]) => lat);
+    const longitudes = coords.map(([lng]) => lng);
 
     return {
       lat: {
@@ -67,12 +145,20 @@ const computeGeojsonBox = (geojson) => {
       },
     };
   } else {
-    throw new Error(`Unknown geojson type ${type}`);
+    throw new Error(
+      `Unknown geojson type ${(geojson as { type: string }).type}`,
+    );
   }
 };
 
-const validateMapSettings = ({ height, width, countries, region, grid }) => {
-  if (height <= 0 && width <= 0) {
+const validateMapSettings = ({
+  height,
+  width,
+  countries,
+  region,
+  grid,
+}: MapSettings) => {
+  if ((height as number) <= 0 && (width as number) <= 0) {
     throw new Error('Either height or width must be positive');
   }
 
@@ -132,7 +218,7 @@ const getMap = ({
   countries = [],
   region,
   grid = 'vertical',
-}) => {
+}: MapSettings) => {
   validateMapSettings({ height, width, countries, region, grid });
 
   if (height <= 0 && width <= 0) {
@@ -154,14 +240,8 @@ const getMap = ({
 
   const poly = geojsonToMultiPolygons(geojson);
 
-  const [X_MIN, Y_MIN] = proj4(proj4.defs('GOOGLE'), [
-    region.lng.min,
-    region.lat.min,
-  ]);
-  const [X_MAX, Y_MAX] = proj4(proj4.defs('GOOGLE'), [
-    region.lng.max,
-    region.lat.max,
-  ]);
+  const [X_MIN, Y_MIN] = proj4(def('GOOGLE'), [region.lng.min, region.lat.min]);
+  const [X_MAX, Y_MAX] = proj4(def('GOOGLE'), [region.lng.max, region.lat.max]);
   const X_RANGE = X_MAX - X_MIN;
   const Y_RANGE = Y_MAX - Y_MIN;
 
@@ -171,7 +251,7 @@ const getMap = ({
     height = Math.round((width * Y_RANGE) / X_RANGE);
   }
 
-  const points = {};
+  const points: Record<string, { x: number; y: number }> = {};
   const ystep = grid === 'diagonal' ? Math.sqrt(3) / 2 : 1;
 
   for (let y = 0; y * ystep < height; y += 1) {
@@ -183,13 +263,9 @@ const getMap = ({
         (localx / width) * X_RANGE + X_MIN,
         Y_MAX - (localy / height) * Y_RANGE,
       ];
-      const wgs84Point = proj4(
-        proj4.defs('GOOGLE'),
-        proj4.defs('WGS84'),
-        pointGoogle,
-      );
+      const wgs84Point = proj4(def('GOOGLE'), def('WGS84'), pointGoogle);
 
-      if (inside(wgs84Point, poly)) {
+      if (inside(wgs84Point, poly as InsidePolygon)) {
         points[[x, y].join(';')] = { x: localx, y: localy };
       }
     }
@@ -212,7 +288,10 @@ const getMap = ({
   };
 };
 
-export const getMapJSON = (props) => JSON.stringify(getMap(props));
+type ComputedMap = ReturnType<typeof getMap>;
+
+export const getMapJSON = (props: MapSettings): string =>
+  JSON.stringify(getMap(props));
 
 const getCacheKey = ({
   height = 0,
@@ -220,7 +299,7 @@ const getCacheKey = ({
   countries = [],
   region,
   grid = 'vertical',
-}) => {
+}: MapSettings) => {
   return [
     JSON.stringify(region),
     grid,
@@ -230,7 +309,10 @@ const getCacheKey = ({
   ].join(' ');
 };
 
-function DottedMap({ avoidOuterPins = false, ...args }) {
+function createDottedMap({
+  avoidOuterPins = false,
+  ...args
+}: Settings): DottedMapInstance {
   const cacheKey = getCacheKey(args);
 
   if (!CACHE[cacheKey]) {
@@ -239,8 +321,16 @@ function DottedMap({ avoidOuterPins = false, ...args }) {
 
   return new DottedMapWithoutCountries({
     avoidOuterPins,
-    map: CACHE[cacheKey],
+    // Grid points are keyed by position and carry only x and y.
+    map: CACHE[cacheKey] as unknown as MapData,
   });
 }
+
+// A plain function, so `new` returns the instance object (methods do not rely
+// on `this` and can be destructured), exactly as in 1.x.
+const DottedMap = createDottedMap as unknown as {
+  new (settings: Settings): DottedMapInstance;
+};
+type DottedMap = DottedMapInstance;
 
 export default DottedMap;
