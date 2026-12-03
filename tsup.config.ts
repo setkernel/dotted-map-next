@@ -22,6 +22,6 @@ export default defineConfig({
   dts: { compilerOptions: { ignoreDeprecations: '6.0' } },
   minify: true,
   clean: false,
-  external: ['proj4', '@turf/boolean-point-in-polygon'],
+  external: ['@turf/boolean-point-in-polygon'],
   loader: { '.json': 'json' },
 });
