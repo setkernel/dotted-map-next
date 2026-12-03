@@ -160,6 +160,14 @@ console.log(mapJsonString);
 // Save this string to a file for your frontend
 ```
 
+`getMapJSON` leaves the country polygons out, because only `avoidOuterPins` reads them and they are most of the data: the world map at `height: 60` on the default grid is 64 KB without them and 302 KB with them. Pass `avoidOuterPins: true` to `getMapJSON` only when the app builds the map with `avoidOuterPins: true`:
+
+```js
+const mapJsonString = getMapJSON({ height: 60, grid: 'diagonal', avoidOuterPins: true });
+```
+
+`new DottedMap({ map, avoidOuterPins: true })` from the `without-countries` entry throws when `map` has no polygons. The error says to pass `avoidOuterPins: true` to `getMapJSON`.
+
 ```js
 // Step 2: Use lightweight version in your app
 import DottedMap from '@setkernel/dotted-map-next/without-countries';
@@ -279,6 +287,8 @@ import { getMapJSON } from '@setkernel/dotted-map-next';
 
 const mapData = getMapJSON({ height: 60, grid: 'diagonal' });
 ```
+
+It takes the map options of `new DottedMap()`. With `avoidOuterPins: true` the result also holds the country polygons, which `avoidOuterPins` needs on a precomputed map (see [Precomputing the map](#precomputing-the-map)).
 
 ## Security Features
 
