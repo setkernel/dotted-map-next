@@ -65,7 +65,8 @@ function draw({ id, grid, radius }, shape, mapOptions) {
   const map = new DottedMap({ ...mapOptions, grid });
   const { width, height } = map.image;
   if (id === 'today') {
-    // getSVG() with no argument throws in 1.x, so pass the empty object.
+    // getSVG() with no argument throws in 1.x, so pass only `shape`. For the
+    // circle cells that equals getSVG({}), since 'circle' is the 1.x default.
     return { box: [0, 0, width, height], svg: map.getSVG({ shape }) };
   }
   // The box holds every grid dot whole: half a unit around the outer centres.
