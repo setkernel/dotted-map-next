@@ -67,8 +67,8 @@ npm install @setkernel/dotted-map-next
 
 ```js
 const fs = require('fs');
-const DottedMap = require('@setkernel/dotted-map-next').default;
-// Or in the browser: import DottedMap from '@setkernel/dotted-map-next';
+const { DottedMap } = require('@setkernel/dotted-map-next');
+// Or in the browser: import { DottedMap } from '@setkernel/dotted-map-next';
 
 const map = new DottedMap({ height: 60, grid: 'diagonal' });
 
@@ -92,6 +92,8 @@ const svgMap = map.getSVG({
 
 fs.writeFileSync('./map.svg', svgMap);
 ```
+
+`DottedMap` is also the default export of both entries, as in 1.x: `import DottedMap from '@setkernel/dotted-map-next'` and `require('@setkernel/dotted-map-next').default` give the same class.
 
 ## Migration from dotted-map
 
@@ -242,8 +244,8 @@ Upgrading from 1.x: regenerate every precomputed map with `getMapJSON` from 2.0.
 ### Bundle Size Comparison
 | Bundle | Minified | Gzipped | Use Case |
 |--------|---------:|--------:|----------|
-| `@setkernel/dotted-map-next` | 264 KB | 107 KB | Full functionality with countries |
-| `@setkernel/dotted-map-next/without-countries` | 5.7 KB | 2.9 KB | Precomputed maps only |
+| `@setkernel/dotted-map-next` | 264 KB | 108 KB | Full functionality with countries |
+| `@setkernel/dotted-map-next/without-countries` | 6.1 KB | 3.0 KB | Precomputed maps only |
 | A precomputed world map (`height: 60`, default grid, no polygons) | 2.1 KB | 0.9 KB | The data the `without-countries` entry reads (1.x format: 125 KB, 16 KB gzipped) |
 
 The bundle sizes are those of the CommonJS builds; the ES modules are a little smaller.
@@ -363,6 +365,45 @@ import { clearCache } from '@setkernel/dotted-map-next';
 
 clearCache();
 ```
+
+### TypeScript
+
+`DottedMap` is a class in both entries, exported by name and by default: `new DottedMap(…) instanceof DottedMap` is `true`. The types of its arguments and results are named exports of the entry they belong to:
+
+```ts
+import { DottedMap } from '@setkernel/dotted-map-next';
+import type { Pin, Point, Region, SvgSettings } from '@setkernel/dotted-map-next';
+```
+
+| Type | What it is |
+| --- | --- |
+| `Settings`, `MapSettings` | `Settings` is the argument of `new DottedMap()` and of `getMapJSON()`, and `MapSettings` is the same without `avoidOuterPins`. Main entry only. |
+| `WithoutCountriesSettings` | The argument of `new DottedMap()` in the `without-countries` entry. That entry only. |
+| `MapData` | A precomputed map: `JSON.parse(getMapJSON(…))`. |
+| `Region` | A `region`: `{ lat: { min, max }, lng: { min, max } }`. |
+| `Pin`, `SvgOptions` | The argument of `addPin()` and `getPin()`, and its `svgOptions`. |
+| `Point` | What `addPin()`, `getPin()` and `getPoints()` return. |
+| `SvgSettings` | The argument of `getSVG()`. |
+
+The type argument of a map is the type of its pins' `data`. `Pin` and `Point` take the same argument:
+
+```ts
+interface Office {
+  name: string;
+}
+
+const map = new DottedMap<Office>({ height: 60 });
+const point = map.addPin({ lat: 48.8534, lng: 2.3488, data: { name: 'Paris' } });
+point?.data?.name; // string | undefined
+map.getPoints(); // Point<Office>[]
+
+map.addPin({ lat: 40.73061, lng: -73.935242, data: { nmae: 'New York' } });
+// error TS2353: Object literal may only specify known properties, and 'nmae' does not exist in type 'Office'.
+```
+
+A map with no type argument takes any `data`, and gives it back as `unknown`.
+
+Upgrading from 1.x: `data` was `any`, so write `new DottedMap<MyData>(…)` where the code reads `point.data`. `const { DottedMap } = require(…)` may replace `require(…).default`. Build a map with `new`: a class throws when it is called without, and 1.x did not. A method that is read off a map still works without it, as in `const { getSVG } = map`.
 
 ## Security Features
 

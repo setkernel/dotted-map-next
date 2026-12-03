@@ -1,6 +1,7 @@
 // Packs the library, installs the tarball in a temporary project and checks
-// that `import` and `require` work for both entry points, and that the
-// published types resolve for ESM and CJS consumers. Any failure exits non-zero.
+// that `import` and `require` work for both entry points, that each gives its
+// `DottedMap` class by name and by default, and that the published types
+// resolve for ESM, CJS and bundler consumers. Any failure exits non-zero.
 // Usage: npm run smoke (builds, then packs)
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -48,58 +49,77 @@ try {
 
   writeFileSync(
     join(dir, 'esm.mjs'),
-    `import DottedMap, { getMapJSON } from '@setkernel/dotted-map-next';
-import DottedMapWithoutCountries from '@setkernel/dotted-map-next/without-countries';
+    `import DottedMap, { DottedMap as Named, getMapJSON } from '@setkernel/dotted-map-next';
+import DottedMapWithoutCountries, { DottedMap as NamedWithoutCountries } from '@setkernel/dotted-map-next/without-countries';
 const map = new DottedMap({ height: 10 });
 const svg = map.getSVG({ shape: 'hexagon' });
 const light = new DottedMapWithoutCountries({ map: JSON.parse(getMapJSON({ height: 10 })) });
 if (!svg.startsWith('<svg') || light.getSVG({ shape: 'hexagon' }) !== svg) throw new Error('ESM output mismatch');
+if (Named !== DottedMap || NamedWithoutCountries !== DottedMapWithoutCountries) throw new Error('ESM: a named DottedMap is not the default export');
+if (!(map instanceof Named) || !(light instanceof NamedWithoutCountries)) throw new Error('ESM: a map is not an instance of its class');
 console.log('ESM ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWithoutCountries, map.getPoints().length, 'points');
 `,
   );
   writeFileSync(
     join(dir, 'cjs.cjs'),
-    `const DottedMap = require('@setkernel/dotted-map-next').default;
-const { getMapJSON } = require('@setkernel/dotted-map-next');
-const DottedMapWithoutCountries = require('@setkernel/dotted-map-next/without-countries').default;
+    `const { DottedMap, getMapJSON } = require('@setkernel/dotted-map-next');
+const { DottedMap: DottedMapWithoutCountries } = require('@setkernel/dotted-map-next/without-countries');
 const map = new DottedMap({ height: 10 });
 const svg = map.getSVG({ shape: 'hexagon' });
 const light = new DottedMapWithoutCountries({ map: JSON.parse(getMapJSON({ height: 10 })) });
 if (!svg.startsWith('<svg') || light.getSVG({ shape: 'hexagon' }) !== svg) throw new Error('CJS output mismatch');
+if (require('@setkernel/dotted-map-next').default !== DottedMap || require('@setkernel/dotted-map-next/without-countries').default !== DottedMapWithoutCountries) throw new Error('CJS: a named DottedMap is not the default export');
+if (!(map instanceof DottedMap) || !(light instanceof DottedMapWithoutCountries)) throw new Error('CJS: a map is not an instance of its class');
 console.log('CJS ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWithoutCountries, map.getPoints().length, 'points');
 `,
   );
   run([process.execPath, 'esm.mjs'], dir);
   run([process.execPath, 'cjs.cjs'], dir);
 
-  // Types: compile an ESM and a CJS consumer with the repository's tsc.
-  const types = `import DottedMap, { getMapJSON, type DottedMapLib } from '@setkernel/dotted-map-next';
+  // Types: compile an ESM, a CJS and a bundler consumer with the repository's
+  // tsc. Each has the class by default and by name, `getMapJSON` and the named
+  // types, and a map whose type argument is the type of its pins' data.
+  const types = `import DottedMap, { DottedMap as Named, getMapJSON, type DottedMapLib } from '@setkernel/dotted-map-next';
+import type { Pin, Point, Region, SvgSettings } from '@setkernel/dotted-map-next';
 import DottedMapWithoutCountries, { type DottedMapWithoutCountriesLib } from '@setkernel/dotted-map-next/without-countries';
 const map: DottedMap = new DottedMap({ height: 10, grid: 'diagonal' });
 const point: DottedMapLib.Point | undefined = map.addPin({ lat: 0, lng: 0 });
 const data: DottedMapWithoutCountriesLib.Map = JSON.parse(getMapJSON({ height: 10 }));
-const svg: string = new DottedMapWithoutCountries({ map: data }).getSVG({ shape: 'circle' });
-export { point, svg };
+const settings: SvgSettings = { shape: 'circle' };
+const svg: string = new DottedMapWithoutCountries({ map: data }).getSVG(settings);
+const region: Region = { lat: { min: 36, max: 60 }, lng: { min: -10, max: 20 } };
+const paris: Pin<{ name: string }> = { lat: 48.8566, lng: 2.3522, data: { name: 'Paris' } };
+const offices: DottedMap<{ name: string }> = new Named<{ name: string }>({ height: 10, region });
+const office: Point<{ name: string }> | undefined = offices.addPin(paris);
+const name: string | undefined = office?.data?.name;
+// @ts-expect-error -- a misspelt field of the map's data must not compile
+offices.addPin({ lat: 0, lng: 0, data: { nmae: 'x' } });
+export { name, point, svg };
 `;
   writeFileSync(join(dir, 'types-esm.mts'), types);
   writeFileSync(join(dir, 'types-cjs.cts'), types);
+  writeFileSync(join(dir, 'types-bundler.ts'), types);
   const tsc = join(root, 'node_modules', 'typescript', 'bin', 'tsc');
-  run(
-    [
-      process.execPath,
-      tsc,
-      '--noEmit',
-      '--strict',
-      '--module',
-      'nodenext',
-      '--moduleResolution',
-      'nodenext',
-      'types-esm.mts',
-      'types-cjs.cts',
-    ],
-    dir,
+  const compile = (resolution, module, ...files) =>
+    run(
+      [
+        process.execPath,
+        tsc,
+        '--noEmit',
+        '--strict',
+        '--module',
+        module,
+        '--moduleResolution',
+        resolution,
+        ...files,
+      ],
+      dir,
+    );
+  compile('nodenext', 'nodenext', 'types-esm.mts', 'types-cjs.cts');
+  compile('bundler', 'esnext', 'types-bundler.ts');
+  console.log(
+    'types ok: nodenext ESM and CJS consumers and a bundler consumer compile',
   );
-  console.log('types ok: nodenext ESM and CJS consumers compile');
 } catch (error) {
   // A failed child's stdout was captured, not shown: tsc reports there.
   if (error.stdout) console.error(error.stdout);
