@@ -1,7 +1,9 @@
 // No value can put markup into the SVG. Every string written into an attribute
 // is escaped, every number written is a finite number, and a precomputed map
 // with anything else in `width`, `height` or a point's `x` or `y` is refused
-// when the map is constructed.
+// when the map is constructed. A colour, a radius or a shape that cannot be
+// drawn is not written at all: getSVG and addPin throw an error that names
+// the option (setkernel/dotted-map-next#46).
 import { describe, expect, it } from 'vitest';
 import DottedMap, { getMapJSON } from '../src/with-countries.js';
 import DottedMapWithoutCountries from '../src/without-countries.js';
@@ -179,21 +181,32 @@ describe('The reader these tests check the SVG with', () => {
 
 describe.each(PAYLOADS)('The value %j', (payload) => {
   it.each(['shape', 'color', 'backgroundColor', 'radius'])(
-    'adds no markup through the getSVG option %s',
+    'adds no markup through the getSVG option %s, which throws an error that names it',
     (option) => {
       for (const shape of SHAPES) {
         const map = build();
         map.addPin(PARIS);
-        const svg = map.getSVG({ shape, [option]: payload } as SvgSettings);
-        // An unknown shape draws circles.
-        expectNoNewMarkup(svg, option === 'shape' ? 'circle' : shape);
+        expect(() =>
+          map.getSVG({ shape, [option]: payload } as SvgSettings),
+        ).toThrow(new RegExp(`^${option} must be `));
+      }
+    },
+  );
+
+  it.each(['color', 'radius'])(
+    'adds no markup through the addPin option svgOptions.%s, which throws an error that names it',
+    (option) => {
+      const map = build();
+      expect(() =>
+        map.addPin({ ...PARIS, svgOptions: { [option]: payload } } as Pin),
+      ).toThrow(new RegExp(`^svgOptions\\.${option} must be `));
+      for (const shape of SHAPES) {
+        expectNoNewMarkup(map.getSVG({ shape }), shape);
       }
     },
   );
 
   it.each<[string, Record<string, unknown>]>([
-    ['svgOptions.color', { svgOptions: { color: payload } }],
-    ['svgOptions.radius', { svgOptions: { radius: payload } }],
     ['svgOptions', { svgOptions: payload }],
     ['data', { data: payload }],
   ])('adds no markup through the addPin option %s', (_name, options) => {
@@ -262,6 +275,13 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
     [`points.${DOT}.y`]: `map.points["${DOT}"].y must be a finite number`,
   };
 
+  // These are read when the point is drawn, so getSVG throws.
+  const refusedWhenDrawn: Record<string, string> = {
+    [`points.${DOT}.svgOptions.color`]: 'svgOptions.color must be a CSS colour',
+    [`points.${DOT}.svgOptions.radius`]:
+      'svgOptions.radius must be a finite number',
+  };
+
   it.each(fields.map((path) => [path.join('.'), path] as const))(
     'adds no markup through the precomputed field %s',
     (name, path) => {
@@ -286,7 +306,11 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
         // the pin.
       }
       for (const shape of SHAPES) {
-        expectNoNewMarkup(map.getSVG({ shape }), shape);
+        if (refusedWhenDrawn[name]) {
+          expect(() => map.getSVG({ shape })).toThrow(refusedWhenDrawn[name]);
+        } else {
+          expectNoNewMarkup(map.getSVG({ shape }), shape);
+        }
       }
     },
   );
@@ -328,10 +352,10 @@ describe('Numbers written into the SVG', () => {
     },
   );
 
-  it('come from Number, which does not read "5px" as 5', () => {
-    const svg = build().getSVG({ radius: '5px' as unknown as number });
-    expect(svg).toContain('r="0.5"');
-    expect(svg).not.toContain('r="5"');
+  it('are not read from a string: the radius "5px" throws, and is not read as 5', () => {
+    const draw = () => build().getSVG({ radius: '5px' as unknown as number });
+    expect(draw).toThrow(TypeError);
+    expect(draw).toThrow('radius must be a finite number, got "5px"');
   });
 
   it('are still written for a second map from the cached grid, after a pin that avoidOuterPins rejected', () => {
