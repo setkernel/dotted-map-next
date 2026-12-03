@@ -1,8 +1,108 @@
 import proj4 from 'proj4';
 import inside from '@turf/boolean-point-in-polygon';
+import { def } from './projection';
+
+export interface Region {
+  lat: { min: number; max: number };
+  lng: { min: number; max: number };
+}
+
+export type Grid = 'vertical' | 'diagonal';
+
+export type Shape = 'circle' | 'hexagon';
+
+export interface SvgOptions {
+  color?: string;
+  radius?: number;
+}
+
+export interface Pin {
+  lat: number;
+  lng: number;
+  data?: any;
+  svgOptions?: SvgOptions;
+}
+
+export interface SvgSettings {
+  shape?: Shape;
+  color?: string;
+  backgroundColor?: string;
+  radius?: number;
+}
+
+export interface Point {
+  x: number;
+  y: number;
+  lat: number;
+  lng: number;
+  data?: any;
+  svgOptions?: SvgOptions;
+}
+
+/** Land outline used by `avoidOuterPins`, as produced by `getMapJSON`. */
+export interface MultiPolygonFeature {
+  type: 'Feature';
+  geometry: { type: 'MultiPolygon'; coordinates: number[][][][] };
+}
+
+/** A precomputed map, for example `JSON.parse(getMapJSON(settings))`. */
+export interface MapData {
+  /** Typed as in 1.x; `getMapJSON` gives an object keyed by `"x;y"`. */
+  points: Point[];
+  X_MIN: number;
+  Y_MAX: number;
+  X_RANGE: number;
+  Y_RANGE: number;
+  region: Region;
+  grid: Grid;
+  width: number;
+  height: number;
+  ystep: number;
+  poly?: MultiPolygonFeature;
+}
+
+export interface WithoutCountriesSettings {
+  map: MapData;
+  avoidOuterPins?: boolean;
+}
+
+export interface Image {
+  region: Region;
+  width: number;
+  height: number;
+}
+
+/** What `new DottedMap()` and `new DottedMapWithoutCountries()` return. */
+export interface DottedMapInstance {
+  addPin(pin: Pin): Point;
+  /** Returns `undefined` for a pin that `avoidOuterPins` rejects. */
+  getPin(pin: Pin): Point;
+  getPoints(): Point[];
+  getSVG(settings: SvgSettings): string;
+  image: Image;
+}
+
+// The 1.x type names; the aliases avoid self-references in the namespace.
+type RegionType = Region;
+type SvgOptionsType = SvgOptions;
+type PinType = Pin;
+type SvgSettingsType = SvgSettings;
+type PointType = Point;
+
+export declare namespace DottedMapWithoutCountriesLib {
+  export type Region = RegionType;
+  export type Map = MapData;
+  export type Settings = WithoutCountriesSettings;
+  export type SvgOptions = SvgOptionsType;
+  export type Pin = PinType;
+  export type SvgSettings = SvgSettingsType;
+  export type Point = PointType;
+}
+
+type InsidePolygon = Parameters<typeof inside>[1];
 
 // SVG sanitization functions to prevent XSS
-const sanitizeColor = (color) => {
+const sanitizeColor = (color: unknown): string => {
   if (typeof color !== 'string') return '#000000';
   // Allow hex colors (#000, #000000), named colors, rgb(), rgba(), hsl(), hsla()
   const validColorRegex =
@@ -10,19 +110,21 @@ const sanitizeColor = (color) => {
   return validColorRegex.test(color.trim()) ? color.trim() : '#000000';
 };
 
-const sanitizeRadius = (radius) => {
-  const num = parseFloat(radius);
+const sanitizeRadius = (radius: unknown): number => {
+  const num = parseFloat(radius as string);
   return isNaN(num) || num < 0 || num > 1000 ? 0.5 : num;
 };
 
-const sanitizeNumericValue = (value, fallback = 0) => {
-  const num = parseFloat(value);
+const sanitizeNumericValue = (value: unknown, fallback = 0): number => {
+  const num = parseFloat(value as string);
   return isNaN(num) ? fallback : num;
 };
 
-function DottedMapWithoutCountries({ map, avoidOuterPins = false }) {
+function createDottedMapWithoutCountries({
+  map,
+  avoidOuterPins = false,
+}: WithoutCountriesSettings): DottedMapInstance {
   const {
-    points,
     X_MIN,
     Y_MAX,
     X_RANGE,
@@ -34,8 +136,11 @@ function DottedMapWithoutCountries({ map, avoidOuterPins = false }) {
     ystep,
     poly, // polygon data for avoidOuterPins feature
   } = map;
+  // An object keyed by grid position (from getMapJSON) or an array; pins are
+  // added by key either way.
+  const points = map.points as unknown as Record<string, Point>;
 
-  const mapInstance = {
+  const mapInstance: DottedMapInstance = {
     addPin({ lat, lng, data, svgOptions }) {
       const pin = mapInstance.getPin({ lat, lng });
       const point = { ...pin, data, svgOptions };
@@ -45,13 +150,15 @@ function DottedMapWithoutCountries({ map, avoidOuterPins = false }) {
       return point;
     },
     getPin({ lat, lng }) {
-      const [googleX, googleY] = proj4(proj4.defs('GOOGLE'), [lng, lat]);
+      const [googleX, googleY] = proj4(def('GOOGLE'), [lng, lat]);
       if (avoidOuterPins && poly) {
-        const wgs84Point = proj4(proj4.defs('GOOGLE'), proj4.defs('WGS84'), [
+        const wgs84Point = proj4(def('GOOGLE'), def('WGS84'), [
           googleX,
           googleY,
         ]);
-        if (!inside(wgs84Point, poly)) return;
+        // Kept from 1.x: callers get undefined here although the type says Point.
+        if (!inside(wgs84Point, poly as InsidePolygon))
+          return undefined as unknown as Point;
       }
       let [rawX, rawY] = [
         (width * (googleX - X_MIN)) / X_RANGE,
@@ -67,14 +174,10 @@ function DottedMapWithoutCountries({ map, avoidOuterPins = false }) {
         localx += 0.5;
       }
 
-      const [localLng, localLat] = proj4(
-        proj4.defs('GOOGLE'),
-        proj4.defs('WGS84'),
-        [
-          (localx * X_RANGE) / width + X_MIN,
-          Y_MAX - (localy * Y_RANGE) / height,
-        ],
-      );
+      const [localLng, localLat] = proj4(def('GOOGLE'), def('WGS84'), [
+        (localx * X_RANGE) / width + X_MIN,
+        Y_MAX - (localy * Y_RANGE) / height,
+      ]);
 
       const pin = { x: localx, y: localy, lat: localLat, lng: localLng };
 
@@ -97,7 +200,7 @@ function DottedMapWithoutCountries({ map, avoidOuterPins = false }) {
       const sanitizedBackgroundColor = sanitizeColor(backgroundColor);
       const sanitizedRadius = sanitizeRadius(radius);
 
-      const getPoint = ({ x, y, svgOptions = {} }) => {
+      const getPoint = ({ x, y, svgOptions = {} }: Point) => {
         // Sanitize coordinates and options
         const sanitizedX = sanitizeNumericValue(x, 0);
         const sanitizedY = sanitizeNumericValue(y, 0);
@@ -139,5 +242,13 @@ function DottedMapWithoutCountries({ map, avoidOuterPins = false }) {
 
   return mapInstance;
 }
+
+// A plain function, so `new` returns the instance object (methods do not rely
+// on `this` and can be destructured), exactly as in 1.x.
+const DottedMapWithoutCountries =
+  createDottedMapWithoutCountries as unknown as {
+    new (settings: WithoutCountriesSettings): DottedMapInstance;
+  };
+type DottedMapWithoutCountries = DottedMapInstance;
 
 export default DottedMapWithoutCountries;

@@ -4,4 +4,8 @@ node_modules/
 /index.mjs
 /without-countries.js
 /without-countries.mjs
+/index.d.ts
+/index.d.mts
+/without-countries.d.ts
+/without-countries.d.mts
 TASKS.md

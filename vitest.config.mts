@@ -12,7 +12,7 @@ export default defineConfig({
     testTimeout: coverage ? 30_000 : 5_000,
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.js'],
+      include: ['src/**/*.ts'],
       reporter: ['text', 'lcov'],
     },
   },
