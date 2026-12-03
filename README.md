@@ -182,7 +182,24 @@ console.log(mapJsonString);
 // Save this string to a file for your frontend
 ```
 
-`getMapJSON` leaves the country polygons out, because only `avoidOuterPins` reads them and they are most of the data: the world map at `height: 60` on the default grid is 125 KB without them and 362 KB with them. Pass `avoidOuterPins: true` to `getMapJSON` only when the app builds the map with `avoidOuterPins: true`:
+The string is a compact JSON object with a format version. This is France at `height: 8` on the vertical grid:
+
+```json
+{"version":2,"grid":"vertical","width":8,"height":8,"region":{"lat":{"min":41.380007,"max":51.148506},"lng":{"min":-4.59235,"max":9.560016}},"rows":[[],[4,1],[2,6],[1,6],[2,5],[2,5],[2,5],[4,1]]}
+```
+
+`rows` has one array for each row of the grid, from the top. A row lists its runs of dots from the left, two numbers for each run: the column of its first dot, then the number of dots in it. `[2,6]` is six dots, in columns 2 to 7. The `without-countries` entry rebuilds every dot and the projection from these fields, so nothing else is stored.
+
+The world map without the country polygons, in bytes, in the format of 1.x and in this one:
+
+| `height`, `grid` | 1.x format | 2.0 | 2.0 gzipped |
+| --- | ---: | ---: | ---: |
+| 60, vertical | 64,429 | 1,914 | 792 |
+| 60, diagonal | 124,511 | 2,115 | 865 |
+| 200, vertical | 767,944 | 8,614 | 3,046 |
+| 200, diagonal | 1,440,881 | 10,040 | 3,510 |
+
+`getMapJSON` leaves the country polygons out, because only `avoidOuterPins` reads them and they are nearly all of the data: the world map at `height: 60` on the default grid is 2.1 KB without them and 239 KB with them. Pass `avoidOuterPins: true` to `getMapJSON` only when the app builds the map with `avoidOuterPins: true`:
 
 ```js
 const mapJsonString = getMapJSON({ height: 60, grid: 'diagonal', avoidOuterPins: true });
@@ -220,11 +237,16 @@ const MyComponent = () => {
 };
 ```
 
+Upgrading from 1.x: regenerate every precomputed map with `getMapJSON` from 2.0. A map made by 1.x has no `version`, and the `without-countries` entry refuses it: `new DottedMap({ map })` throws `map.version must be 2, got undefined: regenerate the map with getMapJSON from 2.x`. Code that read fields of the JSON itself, such as `points` or `X_MIN`, must change: the format holds only the fields shown above, and `poly` with `avoidOuterPins: true`. A map whose fields are not what `getMapJSON` writes throws an error that names the field.
+
 ### Bundle Size Comparison
-| Bundle | Size | Use Case |
-|--------|------|----------|
-| `@setkernel/dotted-map-next` | 257KB | Full functionality with countries |
-| `@setkernel/dotted-map-next/without-countries` | 3KB | Precomputed maps only |
+| Bundle | Minified | Gzipped | Use Case |
+|--------|---------:|--------:|----------|
+| `@setkernel/dotted-map-next` | 264 KB | 107 KB | Full functionality with countries |
+| `@setkernel/dotted-map-next/without-countries` | 5.7 KB | 2.9 KB | Precomputed maps only |
+| A precomputed world map (`height: 60`, default grid, no polygons) | 2.1 KB | 0.9 KB | The data the `without-countries` entry reads (1.x format: 125 KB, 16 KB gzipped) |
+
+The bundle sizes are those of the CommonJS builds; the ES modules are a little smaller.
 
 ## API Reference
 
@@ -320,7 +342,7 @@ import { getMapJSON } from '@setkernel/dotted-map-next';
 const mapData = getMapJSON({ height: 60, grid: 'diagonal' });
 ```
 
-It takes the map options of `new DottedMap()`. With `avoidOuterPins: true` the result also holds the country polygons, which `avoidOuterPins` needs on a precomputed map (see [Precomputing the map](#precomputing-the-map)).
+It takes the map options of `new DottedMap()` and returns a JSON string in the versioned format that [Precomputing the map](#precomputing-the-map) describes. With `avoidOuterPins: true` the result also holds the country polygons, which `avoidOuterPins` needs on a precomputed map.
 
 #### `clearCache()`
 Empties the cache of computed grids, which holds at most 16 of them (see [Performance](#performance)). It takes no argument and returns nothing.
@@ -345,7 +367,7 @@ A colour, a radius or a shape that cannot be drawn is not replaced by a default.
 | `color`, `backgroundColor`, `svgOptions.color` | A colour in CSS syntax: the forms are listed under [`map.getSVG(options)`](#mapgetsvgoptions). | `RangeError`; `TypeError` when it is not a string |
 | `radius`, `svgOptions.radius` | A finite number of 0 or more. A string such as `'5px'` is not read as a number. | `TypeError` when it is not a finite number; `RangeError` when it is negative |
 
-A pin's `svgOptions` are checked in `addPin()`, so the error points at the pin. `getSVG()` checks them again when it writes them, for a point that changed after it was added or that came with a precomputed map.
+A pin's `svgOptions` are checked in `addPin()`, so the error points at the pin. `getSVG()` checks them again when it writes them, for a point that changed after it was added.
 
 ```js
 try {

@@ -244,7 +244,7 @@ describe('JSON Export Tests', () => {
     expect(typeof jsonString, 'Should return string').toBe('string');
 
     const parsed = JSON.parse(jsonString);
-    expect(parsed.points, 'Should contain points').not.toBeUndefined();
+    expect(parsed.rows, 'Should contain rows').not.toBeUndefined();
     expect(parsed.width, 'Should contain width').not.toBeUndefined();
     expect(parsed.height, 'Should contain height').not.toBeUndefined();
   });

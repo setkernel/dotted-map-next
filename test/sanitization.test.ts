@@ -196,53 +196,80 @@ describe('strings that are not written', () => {
   });
 });
 
-// A precomputed map can be edited by hand, so its points are input too. The
-// constructor refuses a coordinate that is not a finite number
-// (setkernel/dotted-map-next#45). getSVG still converts each coordinate when
-// it writes it, for a point that changes after the map is built.
+// A precomputed map can be edited by hand, so its dots are input too. Each
+// dot is a column in a run of its row (setkernel/dotted-map-next#57; 1.x held
+// an `x` and a `y` for each), and the constructor refuses a run that is not
+// two whole numbers after the run before (setkernel/dotted-map-next#45).
+// getSVG still converts each coordinate when it writes it, for a point that
+// changes after the map is built.
 describe('coordinates of a precomputed map', () => {
   const hostile = {
     a: { x: '1" onload="alert(1)', y: 2 },
     b: { x: 3, y: '<script>alert(1)</script>' },
     c: { x: null, y: {} },
   };
-  // Numbers in x and y, so the constructor takes it with its svgOptions.
-  const d = {
-    x: 4,
-    y: 5,
-    svgOptions: { color: '"><script>', radius: '2" x="' },
-  };
-  const build = (points: Record<string, unknown>) => {
+  const build = (rows: unknown) => {
     const map = JSON.parse(getMapJSON({ height: 5, width: 5 }));
-    map.points = points;
+    map.rows = rows;
     return new DottedMapWithoutCountries({ map });
   };
-  // The map is built from ordinary points, which then get the hostile values.
+  // The map has no dot. Its three pins, each on its own cell, then get the
+  // hostile values.
   const changed = () => {
-    const points = {
-      a: { x: 0, y: 0 },
-      b: { x: 0, y: 0 },
-      c: { x: 0, y: 0 },
-    };
-    const map = build(points);
-    Object.assign(points, hostile);
+    const map = build([]);
+    const [a, b, c] = [
+      { lat: 60, lng: -120 },
+      { lat: 0, lng: 0 },
+      { lat: -40, lng: 120 },
+    ].map((pin) => map.addPin(pin)!);
+    Object.assign(a, hostile.a);
+    Object.assign(b, hostile.b);
+    Object.assign(c, hostile.c);
     return map;
   };
 
-  it.each([
-    ['a', 'x'],
-    ['b', 'y'],
-    ['c', 'x'],
-  ] as const)(
-    'point %s stops the constructor, which names its %s',
-    (key, field) => {
-      const refused = () => build({ d, [key]: hostile[key] });
-      expect(refused).toThrow(TypeError);
-      expect(refused).toThrow(
-        `map.points["${key}"].${field} must be a finite number`,
-      );
-    },
-  );
+  it.each<[string, unknown]>([
+    ['markup as its column', ['1" onload="alert(1)', 2]],
+    ['markup as its number of dots', [3, '<script>alert(1)</script>']],
+    ['null and an object', [null, {}]],
+    ['a column in a string', ['1', 2]],
+    ['a number of dots in a string', [1, '2']],
+    ['true as its number of dots', [1, true]],
+    ['half a column', [0.5, 2]],
+    ['a column before the first', [-1, 2]],
+    ['no dot', [1, 0]],
+    ['no number of dots', [0, 2, 4]],
+    ['a column inside the run before', [0, 3, 2, 1]],
+    ['a string for the row', '0,2'],
+    ['null for the row', null],
+    ['a number for the row', 2],
+  ])('a run with %s stops the constructor, which names its row', (_, runs) => {
+    const refused = () => build([[0, 2], runs]);
+    expect(refused).toThrow(TypeError);
+    expect(refused).toThrow(
+      'map.rows[1] must be pairs of a column and a number of dots, each run after the one before',
+    );
+  });
+
+  it.each<[string, unknown]>([
+    ['left out', undefined],
+    ['a string', '[[0,2]]'],
+    ['an object keyed by cell, as in 1.x', { '0;0': { x: 0, y: 0 } }],
+  ])('rows %s stop the constructor, which names them', (_name, rows) => {
+    const refused = () => build(rows);
+    expect(refused).toThrow(TypeError);
+    expect(refused).toThrow('map.rows must be an array');
+  });
+
+  it('runs of more than 1,000,000 dots in all stop the constructor', () => {
+    // A run is two numbers whatever its length: a few bytes ask for 10 ** 15
+    // dots.
+    for (const rows of [[[0, 1e15]], [[0, 600_000], [], [7, 400_001]]]) {
+      const refused = () => build(rows);
+      expect(refused).toThrow(RangeError);
+      expect(refused).toThrow('map.rows must hold at most 1000000 dots');
+    }
+  });
 
   it('changed after the map is built are read as numbers, or written as 0, in circles', () => {
     const svg = changed().getSVG({ color: '#000' });
@@ -262,26 +289,6 @@ describe('coordinates of a precomputed map', () => {
     expect(elements(svg)[1]).toContain(' 3,1 ');
     expect(elements(svg)[2]).toContain(' 0,1 ');
   });
-
-  // The constructor takes a point's svgOptions as they are. getSVG checks them
-  // when it writes the point, and throws (setkernel/dotted-map-next#46); 1.x
-  // wrote #000000 and 0.5.
-  it.each([
-    ['color', RangeError],
-    ['radius', TypeError],
-  ] as const)(
-    "a point's svgOptions.%s stops getSVG, which names it",
-    (option, type) => {
-      const map = build({
-        d: { ...d, svgOptions: { [option]: d.svgOptions[option] } },
-      });
-      for (const shape of ['circle', 'hexagon'] as const) {
-        const draw = () => map.getSVG({ shape, color: '#000' });
-        expect(draw).toThrow(type);
-        expect(draw).toThrow(new RegExp(`^svgOptions\\.${option} must be `));
-      }
-    },
-  );
 });
 
 // 1.x wrote these values into the viewBox as they were. The constructor now
