@@ -154,7 +154,7 @@ describe('getSVG', () => {
   });
 });
 
-// Each of these states the fixed behaviour and fails today. The fix makes the
+// Each `it.fails` states the fixed behaviour and fails today. The fix makes the
 // test body pass, `it.fails` then reports a failure, and the fix drops `.fails`.
 describe('known bugs', () => {
   it.fails(
@@ -177,37 +177,31 @@ describe('known bugs', () => {
     },
   );
 
-  it.fails(
-    'a pin on a dot of the diagonal grid is drawn once (setkernel/dotted-map-next#14)',
-    () => {
-      // Today: the grid keys a dot by column and row and addPin keys it by
-      // position, so the dot under the pin stays and both are drawn.
-      const map = new DottedMap({
-        height: 8,
-        width: 8,
-        countries: ['ESP'],
-        grid: 'diagonal',
-      });
-      const before = elements(map.getSVG({ color: '#000' })).length;
-      map.addPin({ ...madrid, svgOptions: { color: '#d6ff79' } });
-      expect(elements(map.getSVG({ color: '#000' }))).toHaveLength(before);
-    },
-  );
+  it('a pin on a dot of the diagonal grid is drawn once (setkernel/dotted-map-next#14)', () => {
+    // 1.x: the grid keyed a dot by column and row and addPin keyed it by
+    // position, so the dot under the pin stayed and both were drawn.
+    const map = new DottedMap({
+      height: 8,
+      width: 8,
+      countries: ['ESP'],
+      grid: 'diagonal',
+    });
+    const before = elements(map.getSVG({ color: '#000' })).length;
+    map.addPin({ ...madrid, svgOptions: { color: '#d6ff79' } });
+    expect(elements(map.getSVG({ color: '#000' }))).toHaveLength(before);
+  });
 
-  it.fails(
-    'a pin is not drawn on another map with the same settings (setkernel/dotted-map-next#42)',
-    () => {
-      // Today: addPin writes into the cached grid that both maps share.
-      const settings = { height: 7, width: 7, countries: ['ESP'] };
-      new DottedMap(settings).addPin({
-        ...madrid,
-        svgOptions: { color: '#d6ff79' },
-      });
-      expect(new DottedMap(settings).getSVG({ color: '#000' })).not.toContain(
-        '#d6ff79',
-      );
-    },
-  );
+  it('a pin is not drawn on another map with the same settings (setkernel/dotted-map-next#42)', () => {
+    // 1.x: addPin wrote into the cached grid that both maps shared.
+    const settings = { height: 7, width: 7, countries: ['ESP'] };
+    new DottedMap(settings).addPin({
+      ...madrid,
+      svgOptions: { color: '#d6ff79' },
+    });
+    expect(new DottedMap(settings).getSVG({ color: '#000' })).not.toContain(
+      '#d6ff79',
+    );
+  });
 
   it.fails(
     'a pin that avoidOuterPins rejects is not drawn (setkernel/dotted-map-next#43)',
