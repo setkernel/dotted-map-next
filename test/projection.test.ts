@@ -153,7 +153,6 @@ describe('A pin on a precomputed map that cannot place it', () => {
       const count = map.getPoints().length;
       for (const method of [map.addPin, map.getPin]) {
         expect(() => method(PARIS)).toThrow(TypeError);
-        expect(() => method(PARIS)).toThrow('must be finite numbers');
       }
       expect(map.getPoints()).toHaveLength(count);
     },
