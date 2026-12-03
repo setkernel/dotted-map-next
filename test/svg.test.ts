@@ -2,6 +2,7 @@
 // 2.0 changes this output, so every element is compared in full.
 import { describe, expect, it } from 'vitest';
 import DottedMap from '../src/with-countries.js';
+import type { SvgSettings } from '../src/without-countries.js';
 
 // Maps with the same settings share one cached grid, and a pin is written into
 // it (setkernel/dotted-map-next#42). So the tests that add a pin use settings
@@ -42,7 +43,7 @@ describe('getSVG', () => {
     const svg = map.getSVG({ color: '#000' });
     expect(map.image).toMatchObject({ width: 6, height: 5 });
     expect(svg).toMatch(
-      /^<svg viewBox="0 0 6 5" xmlns="http:\/\/www\.w3\.org\/2000\/svg">\s+<circle /,
+      /^<svg viewBox="0 0 6 5" xmlns="http:\/\/www\.w3\.org\/2000\/svg" aria-hidden="true">\s+<circle /,
     );
     expect(svg).toMatch(/ \/>\s+<\/svg>$/);
     expect(elements(svg)).toEqual(
@@ -252,6 +253,89 @@ describe('getSVG', () => {
         );
         expect(elements(svg)).toContain(draw(4, 4, r, fill));
       },
+    );
+  });
+});
+
+// What a screen reader gets (setkernel/dotted-map-next#48): a map with a title
+// is one named image, and a map without one is hidden.
+describe('title and description', () => {
+  const ROOT = '<svg viewBox="0 0 6 5" xmlns="http://www.w3.org/2000/svg"';
+  // The root's opening tag and its first child, when that is not a dot.
+  const head = (svg: string) =>
+    svg.slice(0, svg.search(/\s+<(rect|circle) /)).split(/\n\s*/);
+
+  it('names the map: role and aria-label on the root, then <title> and <desc>, before the background', () => {
+    const svg = spain().getSVG({
+      title: 'Offices',
+      description: 'Our 4 offices',
+      backgroundColor: '#fff',
+    });
+    expect(head(svg)).toEqual([
+      `${ROOT} role="img" aria-label="Offices">`,
+      '<title>Offices</title>',
+      '<desc>Our 4 offices</desc>',
+    ]);
+    expect(svg).toMatch(/<\/desc>\s+<rect [^>]*\/>\s+<circle /);
+    expect(svg).not.toContain('aria-hidden');
+  });
+
+  it('writes no <desc> for a title alone', () => {
+    expect(head(spain().getSVG({ title: 'Offices' }))).toEqual([
+      `${ROOT} role="img" aria-label="Offices">`,
+      '<title>Offices</title>',
+    ]);
+  });
+
+  it.each<[string, SvgSettings | undefined]>([
+    ['no argument', undefined],
+    ['no option', {}],
+    ['an empty title', { title: '', description: 'Our 4 offices' }],
+    ['a title of white space', { title: ' \n\t' }],
+    ['a description alone', { description: 'Our 4 offices' }],
+  ])(
+    'hides the map with %s: aria-hidden, and no <title> or <desc>',
+    (_, settings) => {
+      const svg = spain().getSVG(settings);
+      expect(head(svg)).toEqual([`${ROOT} aria-hidden="true">`]);
+      expect(svg).not.toMatch(/<title|<desc|role=|aria-label/);
+    },
+  );
+
+  it('escapes <, >, &, " and \' in the attribute and in both elements', () => {
+    const svg = spain().getSVG({
+      title: `Tom & "Jerry" <b>'s</b>`,
+      description: '</desc><script>alert(1)</script>',
+    });
+    const title = 'Tom &amp; &quot;Jerry&quot; &lt;b&gt;&#39;s&lt;/b&gt;';
+    expect(head(svg)).toEqual([
+      `${ROOT} role="img" aria-label="${title}">`,
+      `<title>${title}</title>`,
+      '<desc>&lt;/desc&gt;&lt;script&gt;alert(1)&lt;/script&gt;</desc>',
+    ]);
+    expect(svg).not.toContain('<script');
+  });
+
+  it('leaves out the characters XML cannot hold, and the space around the text', () => {
+    // NUL, a vertical tab, half a surrogate pair and U+FFFF go. The tab, the
+    // line feed and the map emoji (a whole surrogate pair) stay.
+    const title = ' Off\u0000ic\u000Bes\uD83D\uFFFF\t\u{1F5FA}\nmap ';
+    const written = 'Offices\t\u{1F5FA}\nmap';
+    const svg = spain().getSVG({ title });
+    expect(svg).toContain(` aria-label="${written}">`);
+    expect(svg).toContain(`<title>${written}</title>`);
+  });
+
+  it.each<[string, unknown]>([
+    ['title', 5],
+    ['title', null],
+    ['description', ['Our 4 offices']],
+    ['description', false],
+  ])('throws a TypeError that names %s when it is %j', (option, value) => {
+    const settings = { title: 'Offices', [option]: value } as SvgSettings;
+    expect(() => spain().getSVG(settings)).toThrow(TypeError);
+    expect(() => spain().getSVG(settings)).toThrow(
+      new RegExp(`^${option} must be a string, got `),
     );
   });
 });

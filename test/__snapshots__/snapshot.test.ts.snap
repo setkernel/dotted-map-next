@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`SVG snapshot, diagonal grid > circle 1`] = `
-"<svg viewBox="0 0 4 5" xmlns="http://www.w3.org/2000/svg">
+"<svg viewBox="0 0 4 5" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <rect width="100%" height="100%" fill="#020300" />
 <circle cx="1" cy="0.8660254037844386" r="0.22" fill="#423B38" />
 <circle cx="1.5" cy="1.7320508075688772" r="0.22" fill="#423B38" />
@@ -11,7 +11,7 @@ exports[`SVG snapshot, diagonal grid > circle 1`] = `
 `;
 
 exports[`SVG snapshot, diagonal grid > hexagon 1`] = `
-"<svg viewBox="0 0 4 5" xmlns="http://www.w3.org/2000/svg">
+"<svg viewBox="0 0 4 5" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <rect width="100%" height="100%" fill="#020300" />
 <polygon points="1.381051177665153,0.6460254037844386 1.381051177665153,1.0860254037844386 1,1.3060254037844385 0.6189488223348469,1.0860254037844386 0.6189488223348469,0.6460254037844386 1,0.4260254037844386" fill="#423B38" />
 <polygon points="1.881051177665153,1.5120508075688772 1.881051177665153,1.9520508075688772 1.5,2.172050807568877 1.118948822334847,1.9520508075688772 1.118948822334847,1.5120508075688772 1.5,1.2920508075688772" fill="#423B38" />
@@ -21,7 +21,7 @@ exports[`SVG snapshot, diagonal grid > hexagon 1`] = `
 `;
 
 exports[`SVG snapshot, vertical grid > circle 1`] = `
-"<svg viewBox="0 0 4 5" xmlns="http://www.w3.org/2000/svg">
+"<svg viewBox="0 0 4 5" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <rect width="100%" height="100%" fill="#020300" />
 <circle cx="1" cy="1" r="0.22" fill="#423B38" />
 <circle cx="2" cy="2" r="0.22" fill="#423B38" />
@@ -30,7 +30,7 @@ exports[`SVG snapshot, vertical grid > circle 1`] = `
 `;
 
 exports[`SVG snapshot, vertical grid > hexagon 1`] = `
-"<svg viewBox="0 0 4 5" xmlns="http://www.w3.org/2000/svg">
+"<svg viewBox="0 0 4 5" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <rect width="100%" height="100%" fill="#020300" />
 <polygon points="1.381051177665153,0.78 1.381051177665153,1.22 1,1.44 0.6189488223348469,1.22 0.6189488223348469,0.78 1,0.56" fill="#423B38" />
 <polygon points="2.381051177665153,1.78 2.381051177665153,2.22 2,2.44 1.618948822334847,2.22 1.618948822334847,1.78 2,1.56" fill="#423B38" />
