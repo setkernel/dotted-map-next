@@ -151,29 +151,34 @@ const computeGeojsonBox = (
   }
 };
 
+// Web Mercator's latitude limit: the projection has no value at the poles.
+const MAX_LATITUDE = 85.0511287798066;
+const MAX_LONGITUDE = 180;
+const MAX_CELLS = 1_000_000;
+
+const validateSize = (name: 'height' | 'width', value: unknown) => {
+  if (
+    value !== undefined &&
+    (typeof value !== 'number' || !Number.isFinite(value) || value <= 0)
+  ) {
+    const got = typeof value === 'number' ? value : typeof value;
+    throw new RangeError(
+      `${name} must be a positive finite number, got ${got}`,
+    );
+  }
+};
+
 const validateMapSettings = ({
   height,
   width,
   countries,
   region,
   grid,
-}: MapSettings) => {
-  if ((height as number) <= 0 && (width as number) <= 0) {
-    throw new Error('Either height or width must be positive');
-  }
-
-  if (
-    height !== undefined &&
-    (typeof height !== 'number' || height < 0 || height > 10000)
-  ) {
-    throw new Error('Height must be a number between 0 and 10000');
-  }
-
-  if (
-    width !== undefined &&
-    (typeof width !== 'number' || width < 0 || width > 10000)
-  ) {
-    throw new Error('Width must be a number between 0 and 10000');
+}: MapSettings = {}) => {
+  validateSize('height', height);
+  validateSize('width', width);
+  if (height === undefined && width === undefined) {
+    throw new Error('height or width is required');
   }
 
   if (countries && !Array.isArray(countries)) {
@@ -206,6 +211,21 @@ const validateMapSettings = ({
       throw new Error('Region coordinates must be numbers');
     }
 
+    for (const [axis, limit] of [
+      ['lat', MAX_LATITUDE],
+      ['lng', MAX_LONGITUDE],
+    ] as const) {
+      for (const bound of ['min', 'max'] as const) {
+        const value = region[axis][bound];
+        // Written so that NaN fails too.
+        if (!(value >= -limit && value <= limit)) {
+          throw new RangeError(
+            `region.${axis}.${bound} must be between ${-limit} and ${limit}, got ${value}`,
+          );
+        }
+      }
+    }
+
     if (region.lat.min >= region.lat.max || region.lng.min >= region.lng.max) {
       throw new Error('Region min values must be less than max values');
     }
@@ -213,18 +233,12 @@ const validateMapSettings = ({
 };
 
 const getMap = ({
-  height = 0,
-  width = 0,
+  height,
+  width,
   countries = [],
   region,
   grid = 'vertical',
 }: MapSettings) => {
-  validateMapSettings({ height, width, countries, region, grid });
-
-  if (height <= 0 && width <= 0) {
-    throw new Error('height or width is required');
-  }
-
   let geojson = geojsonWorld;
   if (countries.length > 0) {
     geojson = {
@@ -245,14 +259,22 @@ const getMap = ({
   const X_RANGE = X_MAX - X_MIN;
   const Y_RANGE = Y_MAX - Y_MIN;
 
-  if (width <= 0) {
-    width = Math.round((height * X_RANGE) / Y_RANGE);
-  } else if (height <= 0) {
-    height = Math.round((width * Y_RANGE) / X_RANGE);
-  }
+  // The callers validate the settings: one of the two sizes is given.
+  width ??= Math.round(((height as number) * X_RANGE) / Y_RANGE);
+  height ??= Math.round((width * Y_RANGE) / X_RANGE);
 
   const points: Record<string, { x: number; y: number }> = {};
   const ystep = grid === 'diagonal' ? Math.sqrt(3) / 2 : 1;
+
+  // The loop below runs a point-in-polygon test for each cell, so the limit
+  // is checked before it starts.
+  const columns = Math.ceil(width);
+  const rows = Math.ceil(height / ystep);
+  if (columns * rows > MAX_CELLS) {
+    throw new RangeError(
+      `The map grid has ${columns} columns × ${rows} rows = ${columns * rows} cells, above the limit of ${MAX_CELLS}: lower height or width`,
+    );
+  }
 
   for (let y = 0; y * ystep < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -290,8 +312,10 @@ const getMap = ({
 
 type ComputedMap = ReturnType<typeof getMap>;
 
-export const getMapJSON = (props: MapSettings): string =>
-  JSON.stringify(getMap(props));
+export const getMapJSON = (props: MapSettings): string => {
+  validateMapSettings(props);
+  return JSON.stringify(getMap(props));
+};
 
 const getCacheKey = ({
   height = 0,
@@ -312,7 +336,9 @@ const getCacheKey = ({
 function createDottedMap({
   avoidOuterPins = false,
   ...args
-}: Settings): DottedMapInstance {
+}: Settings = {}): DottedMapInstance {
+  // Before the cache lookup: `width: 0` has the cache key of no width.
+  validateMapSettings(args);
   const cacheKey = getCacheKey(args);
 
   if (!CACHE[cacheKey]) {
