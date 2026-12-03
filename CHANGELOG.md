@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **BREAKING:** `grid` defaults to `'diagonal'` (1.x: `'vertical'`). `new DottedMap({ height: 60 })` and `getMapJSON({ height: 60 })` build the diagonal grid. `grid: 'vertical'` gives the same points as 1.x.
+
+### Migrating from 1.x to 2.0
+
+| Change | What a 1.x caller does |
+| --- | --- |
+| `grid` defaults to `'diagonal'` | Pass `grid: 'vertical'`. |
+
 ## [1.0.0] - 2024-07-09
 
 ### 🚀 **INITIAL RELEASE - @setkernel/dotted-map-next**
