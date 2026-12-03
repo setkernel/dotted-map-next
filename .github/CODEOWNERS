@@ -1,2 +1,21 @@
-# Every change needs Raghav's review (enforced by branch protection on main).
-* @realRaghavGupta
+# Raghav reviews the owner-class paths only (hq#951; the list confirmed on hq#799). The money
+# globs are the gate Worker's money words (OWNER_GLOBS in hq workers/gate/src/rule.ts); keep the two lists in step.
+policy/** @realRaghavGupta
+**/*billing* @realRaghavGupta
+**/*billing*/** @realRaghavGupta
+**/*payment* @realRaghavGupta
+**/*payment*/** @realRaghavGupta
+**/*stripe* @realRaghavGupta
+**/*stripe*/** @realRaghavGupta
+**/*checkout* @realRaghavGupta
+**/*checkout*/** @realRaghavGupta
+**/*invoice* @realRaghavGupta
+**/*invoice*/** @realRaghavGupta
+**/*refund* @realRaghavGupta
+**/*refund*/** @realRaghavGupta
+**/*subscription* @realRaghavGupta
+**/*subscription*/** @realRaghavGupta
+**/*monet* @realRaghavGupta
+**/*monet*/** @realRaghavGupta
+**/*money* @realRaghavGupta
+**/*money*/** @realRaghavGupta
