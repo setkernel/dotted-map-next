@@ -78,10 +78,20 @@ type InsidePolygon = Parameters<typeof inside>[1];
 
 const geojsonWorld = geojsonWorldData as unknown as FeatureCollection;
 
+// Northern Cyprus and Somaliland have no ISO 3166-1 code, and both carry the
+// id `-99` in the data: an index by that id keeps only the last of the two.
+// Each gets its own code here, by feature name, so the data file is not edited.
+const SHARED_ID = '-99';
+const CODES_BY_NAME = new Map([
+  ['Northern Cyprus', 'CYN'],
+  ['Somaliland', 'SOL'],
+]);
+
 const geojsonByCountry = geojsonWorld.features.reduce<
   Record<string, CountryFeature>
 >((countries, feature) => {
-  countries[feature.id] = feature;
+  const code = CODES_BY_NAME.get(feature.properties.name) ?? feature.id;
+  countries[code] = feature;
   return countries;
 }, {});
 
@@ -189,7 +199,12 @@ const validateMapSettings = ({
     const validCountries = new Set(Object.keys(geojsonByCountry));
     const invalidCountries = countries.filter((c) => !validCountries.has(c));
     if (invalidCountries.length > 0) {
-      throw new Error(`Invalid country codes: ${invalidCountries.join(', ')}`);
+      const hint = invalidCountries.includes(SHARED_ID)
+        ? ` (${SHARED_ID} was the id of two territories: use CYN for Northern Cyprus or SOL for Somaliland)`
+        : '';
+      throw new Error(
+        `Invalid country codes: ${invalidCountries.join(', ')}${hint}`,
+      );
     }
   }
 
