@@ -82,8 +82,9 @@ export interface DottedMapInstance {
   /**
    * Stores the pin on the grid cell nearest to it and returns its point.
    * Returns `undefined` and stores nothing for a pin that `avoidOuterPins`
-   * rejects. Throws as `getPin` does. A pin outside the map's region is
-   * stored like any other: its `x` or `y` is outside the viewBox.
+   * rejects. Throws as `getPin` does, and as `getSVG` does for a colour or a
+   * radius in `svgOptions` that cannot be drawn. A pin outside the map's
+   * region is stored like any other: its `x` or `y` is outside the viewBox.
    */
   addPin(pin: Pin): Point | undefined;
   /**
@@ -94,7 +95,13 @@ export interface DottedMapInstance {
    */
   getPin(pin: Pin): Point | undefined;
   getPoints(): Point[];
-  getSVG(settings: SvgSettings): string;
+  /**
+   * Writes the map as an SVG string. With no argument, every setting has its
+   * default: circles of radius 0.5 in `currentColor`. Throws a `TypeError` or
+   * a `RangeError` that names the option when a `shape`, `color`,
+   * `backgroundColor` or `radius`, or a point's `svgOptions`, cannot be drawn.
+   */
+  getSVG(settings?: SvgSettings): string;
   image: Image;
 }
 
@@ -117,13 +124,68 @@ export declare namespace DottedMapWithoutCountriesLib {
 
 type InsidePolygon = Parameters<typeof inside>[1];
 
-// SVG sanitization functions to prevent XSS
-const sanitizeColor = (color: unknown): string => {
-  if (typeof color !== 'string') return '#000000';
-  // Allow hex colors (#000, #000000), named colors, rgb(), rgba(), hsl(), hsla()
-  const validColorRegex =
-    /^(#[0-9A-Fa-f]{3,6}|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*[\d.]+\s*\)|hsl\(\s*\d+\s*,\s*\d+%\s*,\s*\d+%\s*\)|hsla\(\s*\d+\s*,\s*\d+%\s*,\s*\d+%\s*,\s*[\d.]+\s*\)|transparent|currentColor|inherit|[a-zA-Z]+)$/;
-  return validColorRegex.test(color.trim()) ? color.trim() : '#000000';
+// How an error shows the value it refuses.
+const got = (value: unknown): string =>
+  typeof value === 'string'
+    ? JSON.stringify(value)
+    : typeof value === 'number'
+      ? String(value)
+      : typeof value;
+
+// A hex colour of 3, 4, 6 or 8 digits, or a word of letters: a named colour,
+// `currentColor`, `transparent`, `inherit`.
+const HEX_OR_WORD = /^(#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|[a-z]+)$/i;
+// A CSS colour function, or `var()`, with nothing inside but letters, digits,
+// spaces, brackets and `. , % / + - #`.
+const COLOR_FUNCTION =
+  /^(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|var)\([a-z\d .,%/+\-#()]*\)$/i;
+
+const isColor = (color: string): boolean => {
+  if (HEX_OR_WORD.test(color)) return true;
+  if (!COLOR_FUNCTION.test(color) || /url\(/i.test(color)) return false;
+  // The brackets are balanced: the function's own bracket closes at the end
+  // of the value and not before.
+  let depth = 0;
+  for (let i = 0; i < color.length; i += 1) {
+    if (color[i] === '(') depth += 1;
+    else if (color[i] === ')' && --depth === 0) return i === color.length - 1;
+  }
+  return false;
+};
+
+// These checks are for correct output: a value that is not a colour, a radius
+// or a shape throws an error that names its option, and nothing is drawn in
+// its place. `escapeAttribute` stays the security boundary.
+const checkColor = (option: string, value: unknown): string => {
+  const color = typeof value === 'string' ? value.trim() : value;
+  if (typeof color !== 'string' || !isColor(color)) {
+    const Refused = typeof color === 'string' ? RangeError : TypeError;
+    throw new Refused(`${option} must be a CSS colour, got ${got(value)}`);
+  }
+  return color;
+};
+
+const checkRadius = (option: string, value: unknown): number => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new TypeError(`${option} must be a finite number, got ${got(value)}`);
+  }
+  if (value < 0) {
+    throw new RangeError(`${option} must be 0 or more, got ${value}`);
+  }
+  return value;
+};
+
+// A pin's own colour and radius; each is `undefined` where the pin sets none.
+// `addPin` checks them, so the error points at the pin. `getSVG` checks them
+// again as it writes them: a point may have changed since, or have come with
+// a precomputed map.
+const checkSvgOptions = (svgOptions: SvgOptions): SvgOptions => {
+  const { color, radius } = svgOptions;
+  return {
+    color: color === undefined ? color : checkColor('svgOptions.color', color),
+    radius:
+      radius === undefined ? radius : checkRadius('svgOptions.radius', radius),
+  };
 };
 
 const XML_ENTITIES: Record<string, string> = {
@@ -139,13 +201,9 @@ const XML_ENTITIES: Record<string, string> = {
 const escapeAttribute = (value: string): string =>
   value.replace(/[&<>"']/g, (char) => XML_ENTITIES[char]);
 
-// Every number written into the SVG is finite and comes from `Number`, which
-// reads the whole value or none of it (`parseFloat` reads '5px' as 5).
-const sanitizeRadius = (radius: unknown): number => {
-  const num = Number(radius);
-  return !Number.isFinite(num) || num < 0 || num > 1000 ? 0.5 : num;
-};
-
+// A coordinate or a size written into the SVG is finite and comes from
+// `Number`, which reads the whole value or none of it (`parseFloat` reads
+// '5px' as 5).
 const sanitizeNumericValue = (value: unknown, fallback = 0): number => {
   const num = Number(value);
   return Number.isFinite(num) ? num : fallback;
@@ -268,6 +326,7 @@ function createDottedMapWithoutCountries({
   const mapInstance: DottedMapInstance = {
     addPin(pin) {
       const placed = mapInstance.getPin(pin);
+      if (pin.svgOptions) checkSvgOptions(pin.svgOptions);
       // Nothing is stored for a pin that has no position.
       if (placed === undefined) return undefined;
       const point = { ...placed, data: pin.data, svgOptions: pin.svgOptions };
@@ -315,30 +374,31 @@ function createDottedMapWithoutCountries({
     },
     getSVG({
       shape = 'circle',
-      color = 'current',
+      color = 'currentColor',
       backgroundColor = 'transparent',
       radius = 0.5,
-    }) {
-      // Sanitize main parameters
-      const sanitizedShape = ['circle', 'hexagon'].includes(shape)
-        ? shape
-        : 'circle';
-      const sanitizedColor = sanitizeColor(color);
-      const sanitizedBackgroundColor = sanitizeColor(backgroundColor);
-      const sanitizedRadius = sanitizeRadius(radius);
+    } = {}) {
+      if (shape !== 'circle' && shape !== 'hexagon') {
+        const Refused = typeof shape === 'string' ? RangeError : TypeError;
+        throw new Refused(
+          `shape must be 'circle' or 'hexagon', got ${got(shape)}`,
+        );
+      }
+      const mapColor = checkColor('color', color);
+      const mapBackgroundColor = checkColor('backgroundColor', backgroundColor);
+      const mapRadius = checkRadius('radius', radius);
 
-      const getPoint = ({ x, y, svgOptions = {} }: Point) => {
-        // Sanitize coordinates and options
+      const getPoint = ({ x, y, svgOptions }: Point) => {
         const sanitizedX = sanitizeNumericValue(x, 0);
         const sanitizedY = sanitizeNumericValue(y, 0);
-        const pointRadius = sanitizeRadius(
-          svgOptions.radius || sanitizedRadius,
-        );
-        const pointColor = sanitizeColor(svgOptions.color || sanitizedColor);
+        // A pin's radius of 0 is its own: only `undefined` takes the map's.
+        const own = svgOptions && checkSvgOptions(svgOptions);
+        const pointRadius = own?.radius ?? mapRadius;
+        const pointColor = own?.color ?? mapColor;
 
-        if (sanitizedShape === 'circle') {
+        if (shape === 'circle') {
           return `<circle cx="${sanitizedX}" cy="${sanitizedY}" r="${pointRadius}" fill="${escapeAttribute(pointColor)}" />`;
-        } else if (sanitizedShape === 'hexagon') {
+        } else {
           const sqrt3radius = Math.sqrt(3) * pointRadius;
 
           const polyPoints = [
@@ -356,7 +416,7 @@ function createDottedMapWithoutCountries({
         }
       };
 
-      return `<svg viewBox="0 0 ${sanitizeNumericValue(width)} ${sanitizeNumericValue(height)}" xmlns="http://www.w3.org/2000/svg" style="background-color: ${escapeAttribute(sanitizedBackgroundColor)}">
+      return `<svg viewBox="0 0 ${sanitizeNumericValue(width)} ${sanitizeNumericValue(height)}" xmlns="http://www.w3.org/2000/svg" style="background-color: ${escapeAttribute(mapBackgroundColor)}">
         ${mergePoints((dot) => dot)
           .map(getPoint)
           .join('\n')}

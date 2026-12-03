@@ -125,10 +125,10 @@ describe('Region of a cached grid', () => {
   });
 });
 
-// setkernel/dotted-map-next#43. France at height 40 has 759 dots, and New
-// York is outside it.
+// setkernel/dotted-map-next#43. France at height 40 has 759 dots on the
+// vertical grid, and New York is outside it.
 const NEW_YORK: Pin = { lat: 40.7, lng: -74 };
-const FRANCE = { height: 40, countries: ['FRA'] };
+const FRANCE: Settings = { height: 40, countries: ['FRA'], grid: 'vertical' };
 
 describe.each([
   ['the main entry', (settings: Settings) => new DottedMap(settings)],
@@ -217,9 +217,10 @@ describe('A pin with a bad lat or lng', () => {
 });
 
 // setkernel/dotted-map-next#56. Only avoidOuterPins reads the country
-// polygons, and they were 79% of the world map's JSON at height 60.
+// polygons, and they were 79% of the world map's JSON at height 60 on the
+// vertical grid.
 describe('The country polygons of a precomputed map', () => {
-  const WORLD = { height: 60 };
+  const WORLD: Settings = { height: 60, grid: 'vertical' };
 
   it('are left out by getMapJSON: the world at height 60 is under 70,000 B', () => {
     const json = getMapJSON(WORLD);

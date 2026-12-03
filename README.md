@@ -38,7 +38,7 @@ This is an enhanced version of the original `dotted-map` with significant improv
 ### 🔐 **Security Enhancements**
 - **XSS Protection**: All user inputs are sanitized to prevent script injection
 - **Input Validation**: Comprehensive validation with helpful error messages
-- **Secure Defaults**: Safe fallbacks for all user-provided values
+- **No Silent Fallbacks**: A colour, radius or shape that cannot be drawn throws an error that names the option
 
 ### ⚡ **Performance Improvements**
 - **99.9% Cache Performance Boost**: Repeated map generation now takes 0ms instead of 796ms
@@ -117,6 +117,19 @@ In `@setkernel/dotted-map-next`, the caching system has been completely fixed:
 - **Subsequent identical maps**: **0ms** (was 796ms in original)
 - **99.9% performance improvement** for repeated operations
 
+The cache holds at most 16 grids, one for each combination of `height`, `width`, `countries`, `region` and `grid`. The 17th pushes out the least recently used one, which is computed again the next time it is asked for. `getMapJSON()` reads and fills the same cache as `new DottedMap()`.
+
+`clearCache()` empties the cache, for a server that wants the memory back or a test that needs a cold start:
+
+```js
+import DottedMap, { clearCache } from '@setkernel/dotted-map-next';
+
+new DottedMap({ height: 60 }); // computed
+new DottedMap({ height: 60 }); // from the cache
+clearCache();
+new DottedMap({ height: 60 }); // computed again
+```
+
 ### Performance Comparison
 | Operation | Original dotted-map | @setkernel/dotted-map-next | Improvement |
 |-----------|-------------------|----------------|-------------|
@@ -160,7 +173,7 @@ console.log(mapJsonString);
 // Save this string to a file for your frontend
 ```
 
-`getMapJSON` leaves the country polygons out, because only `avoidOuterPins` reads them and they are most of the data: the world map at `height: 60` on the default grid is 64 KB without them and 302 KB with them. Pass `avoidOuterPins: true` to `getMapJSON` only when the app builds the map with `avoidOuterPins: true`:
+`getMapJSON` leaves the country polygons out, because only `avoidOuterPins` reads them and they are most of the data: the world map at `height: 60` on the default grid is 125 KB without them and 362 KB with them. Pass `avoidOuterPins: true` to `getMapJSON` only when the app builds the map with `avoidOuterPins: true`:
 
 ```js
 const mapJsonString = getMapJSON({ height: 60, grid: 'diagonal', avoidOuterPins: true });
@@ -219,7 +232,7 @@ const map = new DottedMap({
     lat: { min: 20, max: 50 },
     lng: { min: -130, max: -60 }
   },
-  grid: 'vertical',     // 'vertical' | 'diagonal'
+  grid: 'diagonal',     // 'diagonal' (default) | 'vertical' (the 1.x default)
   avoidOuterPins: false // Prevent pins outside region/countries
 });
 ```
@@ -258,16 +271,24 @@ const points = map.getPoints();
 ```
 
 #### `map.getSVG(options)`
-Generate SVG string.
+Generate SVG string. Every option can be left out, and so can the argument: `map.getSVG()` draws circles of radius 0.5 in `currentColor`. An SVG that is inline in a page then takes the page's text colour; in a file or an `<img>` it is black.
 
 ```js
 const svg = map.getSVG({
-  shape: 'circle',          // 'circle' | 'hexagon'
-  backgroundColor: '#f0f0f0', // Background color
-  color: '#333333',         // Default point color
-  radius: 0.5               // Default point radius
+  shape: 'circle',          // 'circle' | 'hexagon' (default: 'circle')
+  backgroundColor: '#f0f0f0', // Background color (default: 'transparent')
+  color: '#333333',         // Point color (default: 'currentColor')
+  radius: 0.5               // Point radius, a finite number of 0 or more (default: 0.5)
 });
 ```
+
+A colour (`color`, `backgroundColor` and a pin's `svgOptions.color`) is written as given when it is one of:
+
+- a hex colour of 3, 4, 6 or 8 digits: `#abc`, `#abcd`, `#a1b2c3`, `#a1b2c3d4`;
+- a word of letters: a named colour, `currentColor`, `transparent`, `inherit`;
+- `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`, `color-mix()` or `var()`, such as `rgb(0 0 0 / 50%)`, `oklch(60% 0.15 50)` or `var(--dot)`. Inside the brackets it takes letters, digits, spaces, balanced brackets and `. , % / + - #`, and never `url(`.
+
+Anything else throws: see [Options that cannot be drawn](#options-that-cannot-be-drawn).
 
 ### Static Methods
 
@@ -282,26 +303,62 @@ const mapData = getMapJSON({ height: 60, grid: 'diagonal' });
 
 It takes the map options of `new DottedMap()`. With `avoidOuterPins: true` the result also holds the country polygons, which `avoidOuterPins` needs on a precomputed map (see [Precomputing the map](#precomputing-the-map)).
 
-## Security Features
-
-### Input Sanitization
-All user inputs are automatically sanitized:
+#### `clearCache()`
+Empties the cache of computed grids, which holds at most 16 of them (see [Performance](#performance)). It takes no argument and returns nothing.
 
 ```js
-// Malicious input is safely handled
-map.addPin({ 
-  lat: 40.7, 
-  lng: -73.9, 
-  svgOptions: { 
-    color: 'javascript:alert(1)' // → Sanitized to '#000000'
-  }
-});
+import { clearCache } from '@setkernel/dotted-map-next';
 
-// XSS attempts are blocked
-const svg = map.getSVG({ 
-  color: '<script>alert(1)</script>' // → Sanitized to '#000000'
-});
+clearCache();
 ```
+
+## Security Features
+
+### Escaped Output
+Every string written into the SVG is escaped, and every number written is a finite number, so no option can add markup or script to the output.
+
+### Options that cannot be drawn
+A colour, a radius or a shape that cannot be drawn is not replaced by a default. `getSVG()` and `addPin()` throw an error whose message names the option, and nothing is written or stored:
+
+| Option | Valid | Error |
+| --- | --- | --- |
+| `shape` | `'circle'` or `'hexagon'`. | `RangeError`; `TypeError` when it is not a string |
+| `color`, `backgroundColor`, `svgOptions.color` | A colour in CSS syntax: the forms are listed under [`map.getSVG(options)`](#mapgetsvgoptions). | `RangeError`; `TypeError` when it is not a string |
+| `radius`, `svgOptions.radius` | A finite number of 0 or more. A string such as `'5px'` is not read as a number. | `TypeError` when it is not a finite number; `RangeError` when it is negative |
+
+A pin's `svgOptions` are checked in `addPin()`, so the error points at the pin. `getSVG()` checks them again when it writes them, for a point that changed after it was added or that came with a precomputed map.
+
+```js
+try {
+  map.addPin({
+    lat: 40.7,
+    lng: -73.9,
+    svgOptions: { color: 'javascript:alert(1)' },
+  });
+} catch (error) {
+  console.error(error.message); // 'svgOptions.color must be a CSS colour, got "javascript:alert(1)"'
+}
+
+try {
+  map.getSVG({ color: '#12345' });
+} catch (error) {
+  console.error(error.message); // 'color must be a CSS colour, got "#12345"'
+}
+
+try {
+  map.getSVG({ radius: '5px' });
+} catch (error) {
+  console.error(error.message); // 'radius must be a finite number, got "5px"'
+}
+
+try {
+  map.getSVG({ shape: 'square' });
+} catch (error) {
+  console.error(error.message); // "shape must be 'circle' or 'hexagon', got \"square\""
+}
+```
+
+Upgrading from 1.x: the default `color` is `currentColor` (1.x wrote `current`, which is not a colour, and browsers drew black), so pass `color: '#000'` to keep black dots when the SVG is inline in a page whose text is not black. A colour, a radius or a shape that 1.x replaced without a word by `#000000`, `0.5` or circles now throws: fix the value, or catch the error where the value comes from user input. A radius above 1000 is drawn as given. A pin's `svgOptions.radius` of `0` is drawn with `r="0"` (1.x drew the map's radius): leave it out to get the map's radius. `getSVG()` can be called with no argument.
 
 ### Input Validation
 `new DottedMap()` and `getMapJSON()` check their settings and throw before any map is computed:
@@ -313,7 +370,7 @@ const svg = map.getSVG({
 | `region.lng.min`, `region.lng.max` | Between −180 and 180. | `RangeError` |
 | Grid size | At most 1,000,000 cells (columns × rows). The world map reaches it at a height of about 690 on the vertical grid and about 640 on the diagonal grid, which has more rows. | `RangeError` |
 | `countries` | An array of country codes: the ids of `countries.geo.json`, which are ISO 3166-1 alpha-3 codes in capitals (`FRA`). Northern Cyprus and Somaliland have no ISO code: they are `CYN` and `SOL`. Kosovo is `CS-KM`. | `Error` |
-| `grid` | `'vertical'` or `'diagonal'`. | `Error` |
+| `grid` | `'diagonal'` (the default) or `'vertical'` (the default in 1.x). | `Error` |
 
 A map of `countries` without a `region` uses the countries' own bounding box, which may pass the latitude limit (Antarctica does).
 
@@ -336,7 +393,7 @@ try {
 try {
   new DottedMap({ height: 2000 });
 } catch (error) {
-  console.error(error.message); // "The map grid has 4204 columns × 2000 rows = 8408000 cells, above the limit of 1000000: lower height or width"
+  console.error(error.message); // "The map grid has 4204 columns × 2310 rows = 9711240 cells, above the limit of 1000000: lower height or width"
 }
 
 try {

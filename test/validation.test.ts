@@ -73,8 +73,9 @@ describe('cell limit', () => {
   // Each of these would run for minutes if the grid loop started, so the
   // test timeout shows that the check comes first.
   it('rejects the world map at height 2000 with the computed size', () => {
-    expect(() => new DottedMap({ height: 2000 })).toThrow(RangeError);
-    expect(() => new DottedMap({ height: 2000 })).toThrow(
+    const settings: Settings = { height: 2000, grid: 'vertical' };
+    expect(() => new DottedMap(settings)).toThrow(RangeError);
+    expect(() => new DottedMap(settings)).toThrow(
       /\d+ columns × 2000 rows = \d+ cells, above the limit of 1000000/,
     );
   });
@@ -87,7 +88,8 @@ describe('cell limit', () => {
   });
 
   it('applies to getMapJSON', () => {
-    expect(() => getMapJSON({ height: 1001, width: 1000 })).toThrow(
+    const settings: Settings = { height: 1001, width: 1000, grid: 'vertical' };
+    expect(() => getMapJSON(settings)).toThrow(
       '1000 columns × 1001 rows = 1001000 cells',
     );
   });

@@ -1,5 +1,8 @@
 // Port of the 1.x scripts test.js and test.enhanced.js. Every original
-// assertion is kept, in the original order, with the original messages.
+// assertion is kept, in the original order, with the original messages. The
+// exceptions are the four tests named "Rejects …" about a colour, a radius and
+// a shape: 1.x drew a fallback there, and they now assert the error that 2.0
+// throws (setkernel/dotted-map-next#46).
 import { describe, expect, it } from 'vitest';
 import DottedMap, { getMapJSON } from '../src/with-countries.js';
 import DottedMapWithoutCountries from '../src/without-countries.js';
@@ -133,23 +136,28 @@ describe('Input Validation Tests', () => {
 });
 
 describe('SVG Security Tests', () => {
-  it('Sanitizes malicious color input', () => {
+  it('Rejects malicious color input', () => {
     const map = new DottedMap({ height: 5, width: 5 });
-    map.addPin({
-      lat: 0,
-      lng: 0,
-      svgOptions: { color: 'javascript:alert(1)' },
-    });
+    expect(
+      () =>
+        map.addPin({
+          lat: 0,
+          lng: 0,
+          svgOptions: { color: 'javascript:alert(1)' },
+        }),
+      'Should throw for a pin color that is not a colour',
+    ).toThrow('svgOptions.color must be a CSS colour');
     const svg = map.getSVG({ shape: 'circle' });
     expect(svg, 'Should not contain javascript:').not.toContain('javascript:');
     expect(svg, 'Should not contain alert').not.toContain('alert');
   });
 
-  it('Sanitizes script tags in color', () => {
+  it('Rejects script tags in color', () => {
     const map = new DottedMap({ height: 5, width: 5 });
-    const svg = map.getSVG({ color: '<script>alert(1)</script>' });
-    expect(svg, 'Should not contain script tags').not.toContain('<script');
-    expect(svg, 'Should not contain alert').not.toContain('alert');
+    expect(
+      () => map.getSVG({ color: '<script>alert(1)</script>' }),
+      'Should throw for a color that is not a colour',
+    ).toThrow('color must be a CSS colour');
   });
 
   it('Allows valid hex colors', () => {
@@ -164,18 +172,17 @@ describe('SVG Security Tests', () => {
     expect(svg, 'Should preserve valid RGB colors').toContain('rgb(255, 0, 0)');
   });
 
-  it('Sanitizes invalid radius values', () => {
+  it('Rejects invalid radius values', () => {
     const map = new DottedMap({ height: 5, width: 5 });
-    map.addPin({
-      lat: 0,
-      lng: 0,
-      svgOptions: { radius: 'invalid' as unknown as number },
-    });
-    const svg = map.getSVG({ shape: 'circle' });
     expect(
-      svg,
-      'Should fallback to default radius for invalid input',
-    ).toContain('r="0.5"');
+      () =>
+        map.addPin({
+          lat: 0,
+          lng: 0,
+          svgOptions: { radius: 'invalid' as unknown as number },
+        }),
+      'Should throw for a pin radius that is not a number',
+    ).toThrow('svgOptions.radius must be a finite number');
   });
 });
 
@@ -196,12 +203,12 @@ describe('Shape Generation Tests', () => {
     expect(svg, 'Should have points attribute').toContain('points=');
   });
 
-  it('Defaults to circles for invalid shape', () => {
+  it('Rejects invalid shape', () => {
     const map = new DottedMap({ height: 5, width: 5 });
-    const svg = map.getSVG({ shape: 'invalid' as unknown as 'circle' });
-    expect(svg, 'Should fallback to circles for invalid shape').toContain(
-      '<circle',
-    );
+    expect(
+      () => map.getSVG({ shape: 'invalid' as unknown as 'circle' }),
+      'Should throw for invalid shape',
+    ).toThrow("shape must be 'circle' or 'hexagon'");
   });
 });
 
