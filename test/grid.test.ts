@@ -89,25 +89,38 @@ describe("grid: 'vertical'", () => {
 // setkernel/dotted-map-next#54. The world at height 200, recorded on main at
 // b11a929, where each cell was tested against every polygon of every country.
 // The bounding-box check that came after must give the same dots.
+// setkernel/dotted-map-next#55. The bundle holds the outlines rounded to 3
+// decimals of a degree, and each grid lost one dot on a coast by that: `gone`,
+// as `[x, y]`. It lost or gained no other: with that dot put back, the grid is
+// the recorded one.
 const WORLD_200 = [
   {
     grid: 'vertical',
     dots: 29563,
     sha256: '3e19514a4e604d332cade9dcc07b39fb54186654b7ac05df4f3d245626270228',
+    // Row 30, at 146.61° W 60.70° N: Prince William Sound, Alaska.
+    gone: [38, 30],
   },
   {
     grid: 'diagonal',
     dots: 34167,
     sha256: 'd74a9d04805d19518b7fce12ad459e53e38373cc022b68fd3f2df569be706557',
+    // Row 126, at 60.95° W 9.46° N: the Orinoco delta, Venezuela.
+    gone: [138.5, 109.11920087683926],
   },
 ] as const;
 
 describe.each(WORLD_200)(
   'The world at height 200 on a $grid grid',
-  ({ grid, dots, sha256: recorded }) => {
-    it(`has the ${dots} dots it had before the bounding-box check`, () => {
+  ({ grid, dots, sha256: recorded, gone }) => {
+    it(`has the ${dots} dots it had before the bounding-box check, but one`, () => {
       const points = cells({ height: 200, grid });
-      expect(points).toHaveLength(dots);
+      expect(points).toHaveLength(dots - 1);
+      // The dots are in rows from the top, and from the left in a row.
+      const next = points.findIndex(
+        ([x, y]) => y > gone[1] || (y === gone[1] && x > gone[0]),
+      );
+      points.splice(next, 0, [...gone]);
       expect(sha256(points)).toBe(recorded);
     });
   },

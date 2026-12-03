@@ -1,4 +1,6 @@
 import inside from '@turf/boolean-point-in-polygon';
+import compactCountries from './countries';
+import type { CompactCountries } from './countries';
 import { fromMercator, toMercator } from './projection';
 import { DottedMap as DottedMapWithoutCountries } from './without-countries';
 import type {
@@ -11,9 +13,6 @@ import type {
   SvgOptions,
   SvgSettings,
 } from './without-countries';
-
-// The JSON is bundled into the build output.
-import geojsonWorldData from './countries.geo.json';
 
 export type {
   DottedMapInstance,
@@ -67,8 +66,7 @@ type MultiPolygon = { type: 'MultiPolygon'; coordinates: number[][][][] };
 type CountryFeature = {
   type: 'Feature';
   id: string;
-  properties: { name: string };
-  geometry: Polygon | MultiPolygon;
+  geometry: MultiPolygon;
 };
 type FeatureCollection = {
   type: 'FeatureCollection';
@@ -77,36 +75,77 @@ type FeatureCollection = {
 // A polygon with its GeoJSON `bbox`: west, south, east, north.
 type BoxedPolygon = Polygon & { bbox: [number, number, number, number] };
 
-const geojsonWorld = geojsonWorldData as unknown as FeatureCollection;
+// The outlines as GeoJSON, one MultiPolygon for each country in the order of
+// `ids`, read from the compact form: `CompactCountries` says how it is written.
+const decodeCountries = ({
+  scale,
+  ids,
+  outlines,
+}: CompactCountries): FeatureCollection => {
+  let at = 0;
+  // The next number: its digits in base 45, the lowest first.
+  const read = (): number => {
+    let value = 0;
+    let place = 1;
+    let digit: number;
+    do {
+      const code = outlines.charCodeAt(at++);
+      digit = code - (code < 92 ? 35 : 36);
+      value += (digit % 45) * place;
+      place *= 45;
+    } while (digit >= 45);
+    return value;
+  };
+  // The next step from one vertex to the next, in units of `1 / scale` degrees.
+  const readStep = (): number => {
+    const value = read();
+    return value % 2 ? -(value + 1) / 2 : value / 2;
+  };
+  // The next list: the number of its items, then each item.
+  const readList = <T>(item: () => T): T[] => {
+    const list: T[] = [];
+    for (let left = read(); left > 0; left -= 1) list.push(item());
+    return list;
+  };
+  const readRing = (): number[][] => {
+    let lng = 0;
+    let lat = 0;
+    const ring = readList(() => [
+      (lng += readStep()) / scale,
+      (lat += readStep()) / scale,
+    ]);
+    // GeoJSON closes a ring: its last vertex is its first again.
+    ring.push([...ring[0]]);
+    return ring;
+  };
+  return {
+    type: 'FeatureCollection',
+    features: ids.map((id) => ({
+      type: 'Feature',
+      id,
+      geometry: {
+        type: 'MultiPolygon',
+        coordinates: readList(() => readList(readRing)),
+      },
+    })),
+  };
+};
 
-// Northern Cyprus and Somaliland have no ISO 3166-1 code, and both carry the
-// id `-99` in the data: an index by that id keeps only the last of the two.
-// Each gets its own code here, by feature name, so the data file is not edited.
+// Decoded for the first grid that is built, and not when the module is
+// imported: an import that builds no map costs nothing.
+let geojsonWorld: FeatureCollection | undefined;
+const getWorld = (): FeatureCollection =>
+  (geojsonWorld ??= decodeCountries(compactCountries));
+
+// The id that Northern Cyprus and Somaliland shared in 1.x: `./countries`
+// gives each its own code.
 const SHARED_ID = '-99';
-const CODES_BY_NAME = new Map([
-  ['Northern Cyprus', 'CYN'],
-  ['Somaliland', 'SOL'],
-]);
-
-const geojsonByCountry = geojsonWorld.features.reduce<
-  Record<string, CountryFeature>
->((countries, feature) => {
-  const code = CODES_BY_NAME.get(feature.properties.name) ?? feature.id;
-  countries[code] = feature;
-  return countries;
-}, {});
 
 const geojsonToMultiPolygons = (
   geojson: FeatureCollection,
 ): MultiPolygonFeature => {
-  const coordinates = geojson.features.reduce<number[][][][]>(
-    (poly, feature) =>
-      poly.concat(
-        feature.geometry.type === 'Polygon'
-          ? [feature.geometry.coordinates]
-          : feature.geometry.coordinates,
-      ),
-    [],
+  const coordinates = geojson.features.flatMap(
+    (feature) => feature.geometry.coordinates,
   );
   return { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates } };
 };
@@ -203,7 +242,7 @@ const validateMapSettings = ({
   }
 
   if (countries && countries.length > 0) {
-    const validCountries = new Set(Object.keys(geojsonByCountry));
+    const validCountries = new Set(compactCountries.ids);
     const invalidCountries = countries.filter((c) => !validCountries.has(c));
     if (invalidCountries.length > 0) {
       const hint = invalidCountries.includes(SHARED_ID)
@@ -261,11 +300,14 @@ const getMap = ({
   region,
   grid = DEFAULT_GRID,
 }: MapSettings): MapData & { land: BoxedPolygon[] } => {
-  let geojson = geojsonWorld;
+  const world = getWorld();
+  let geojson = world;
   if (countries.length > 0) {
     geojson = {
       type: 'FeatureCollection',
-      features: countries.map((country) => geojsonByCountry[country]),
+      features: countries.map(
+        (country) => world.features[compactCountries.ids.indexOf(country)],
+      ),
     };
     if (!region) {
       region = computeGeojsonBox(geojson);
