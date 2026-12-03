@@ -68,7 +68,7 @@ describe('colour', () => {
     "a pin's svgOptions.color %j is written as #000000",
     (color) => {
       const map = pinned();
-      const pin = map.addPin({ ...berlin, svgOptions: { color } });
+      const pin = map.addPin({ ...berlin, svgOptions: { color } })!;
       const svg = map.getSVG({ color: '#fff' });
       assertClean(svg);
       expect(svg).toContain(
@@ -121,7 +121,7 @@ describe('radius', () => {
       const pin = map.addPin({
         ...berlin,
         svgOptions: { radius: radius as number },
-      });
+      })!;
       const svg = map.getSVG({ color: '#000', radius: 0.2 });
       assertClean(svg);
       expect(svg).toContain(
@@ -168,7 +168,7 @@ describe('shape', () => {
 describe('strings that are not written', () => {
   it("a pin's data is not in the SVG", () => {
     const map = pinned();
-    const pin = map.addPin({ ...berlin, data: '<script>alert(1)</script>' });
+    const pin = map.addPin({ ...berlin, data: '<script>alert(1)</script>' })!;
     const svg = map.getSVG({ color: '#000' });
     assertClean(svg);
     expect(svg).toContain(

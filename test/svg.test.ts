@@ -137,7 +137,7 @@ describe('getSVG', () => {
       'with svgOptions %o is drawn in %s at radius %s',
       (svgOptions, fill, r) => {
         const map = new DottedMap({ height: 8, width: 8, countries: ['ESP'] });
-        const pin = map.addPin({ ...madrid, svgOptions });
+        const pin = map.addPin({ ...madrid, svgOptions })!;
         const svg = map.getSVG({ shape, color: '#000', radius: 0.2 });
         expect(elements(svg)).toEqual(
           map
@@ -170,7 +170,7 @@ describe('known bugs', () => {
     () => {
       // Today: the pin gets the map's radius.
       const map = new DottedMap({ height: 9, width: 9, countries: ['ESP'] });
-      const pin = map.addPin({ ...madrid, svgOptions: { radius: 0 } });
+      const pin = map.addPin({ ...madrid, svgOptions: { radius: 0 } })!;
       expect(map.getSVG({ color: '#000', radius: 0.2 })).toContain(
         `<circle cx="${pin.x}" cy="${pin.y}" r="0" `,
       );

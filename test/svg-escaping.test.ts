@@ -217,7 +217,7 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
 
   it('adds no markup through the x and y of a point changed after the map was built', () => {
     const map = build();
-    Object.assign(map.addPin(PARIS), { x: payload, y: payload });
+    Object.assign(map.addPin(PARIS)!, { x: payload, y: payload });
     for (const shape of SHAPES) {
       expectNoNewMarkup(map.getSVG({ shape }), shape);
     }
@@ -319,7 +319,7 @@ describe('Numbers written into the SVG', () => {
     'are finite for a point whose x and y became %s after the map was built',
     (value) => {
       const map = build();
-      Object.assign(map.addPin(PARIS), { x: value, y: value });
+      Object.assign(map.addPin(PARIS)!, { x: value, y: value });
       for (const shape of SHAPES) {
         expectNoNewMarkup(map.getSVG({ shape }), shape);
       }

@@ -40,14 +40,14 @@ describe('Basic Functionality Tests', () => {
 
   it('Adds pin successfully', () => {
     const map = new DottedMap({ height: 10 });
-    const pin = map.addPin({ lat: 0, lng: 0 });
+    const pin = map.addPin({ lat: 0, lng: 0 })!;
     expect(pin.x, 'Pin should have x coordinate').not.toBeUndefined();
     expect(pin.y, 'Pin should have y coordinate').not.toBeUndefined();
   });
 
   it('Gets pin coordinates', () => {
     const map = new DottedMap({ height: 10 });
-    const pin = map.getPin({ lat: 0, lng: 0 });
+    const pin = map.getPin({ lat: 0, lng: 0 })!;
     expect(typeof pin.x, 'Pin x should be a number').toBe('number');
     expect(typeof pin.y, 'Pin y should be a number').toBe('number');
   });

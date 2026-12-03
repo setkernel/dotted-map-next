@@ -17,7 +17,7 @@ const ATLANTIC: Pin = { lat: 0, lng: -30 };
 const PIN_COLOR = '#abcdef';
 
 const dotsAt = (map: DottedMapInstance, pin: Pin) => {
-  const { x, y } = map.getPin(pin);
+  const { x, y } = map.getPin(pin)!;
   return map.getPoints().filter((point) => point.x === x && point.y === y);
 };
 
@@ -46,7 +46,7 @@ describe.each(['vertical', 'diagonal'] as const)(
       const count = map.getPoints().length;
       expect(dotsAt(map, PARIS)).toHaveLength(1);
 
-      const pin = map.addPin({ ...PARIS, svgOptions: { color: PIN_COLOR } });
+      const pin = map.addPin({ ...PARIS, svgOptions: { color: PIN_COLOR } })!;
       expect(map.getPoints()).toHaveLength(count);
       expect(dotsAt(map, PARIS)).toEqual([pin]);
       const drawn = map.getSVG({}).split(`cx="${pin.x}" cy="${pin.y}"`);

@@ -74,9 +74,20 @@ export interface Image {
 
 /** What `new DottedMap()` and `new DottedMapWithoutCountries()` return. */
 export interface DottedMapInstance {
-  addPin(pin: Pin): Point;
-  /** Returns `undefined` for a pin that `avoidOuterPins` rejects. */
-  getPin(pin: Pin): Point;
+  /**
+   * Stores the pin on the grid cell nearest to it and returns its point.
+   * Returns `undefined` and stores nothing for a pin that `avoidOuterPins`
+   * rejects. Throws as `getPin` does. A pin outside the map's region is
+   * stored like any other: its `x` or `y` is outside the viewBox.
+   */
+  addPin(pin: Pin): Point | undefined;
+  /**
+   * Returns the point of the grid cell nearest to the pin, and `undefined`
+   * for a pin that `avoidOuterPins` rejects. Throws a `TypeError` when `lat`
+   * or `lng` is not a finite number, and a `RangeError` when `lat` is outside
+   * the Web Mercator range (±85.0511287798066) or `lng` outside ±180.
+   */
+  getPin(pin: Pin): Point | undefined;
   getPoints(): Point[];
   getSVG(settings: SvgSettings): string;
   image: Image;
@@ -137,6 +148,29 @@ const sanitizeNumericValue = (value: unknown, fallback = 0): number => {
 
 const notFinite = (field: string): TypeError =>
   new TypeError(`${field} must be a finite number`);
+
+// Web Mercator's latitude limit: the projection has no value at the poles.
+const MAX_LATITUDE = 85.0511287798066;
+const MAX_LONGITUDE = 180;
+
+// A pin's `lat` or `lng`, checked before proj4 reads it: proj4's own error
+// names neither the pin nor the field, and it takes a longitude past 180.
+const checkCoordinate = (
+  field: 'lat' | 'lng',
+  value: unknown,
+  limit: number,
+): number => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    const got = typeof value === 'number' ? value : typeof value;
+    throw new TypeError(`${field} must be a finite number, got ${got}`);
+  }
+  if (value < -limit || value > limit) {
+    throw new RangeError(
+      `${field} must be between ${-limit} and ${limit}, got ${value}`,
+    );
+  }
+  return value;
+};
 
 // Grids whose points passed `checkMap`. The main entry builds every map from
 // one cached grid, and a map only reads its grid. So the points of a grid are
@@ -221,24 +255,27 @@ function createDottedMapWithoutCountries({
   };
 
   const mapInstance: DottedMapInstance = {
-    addPin({ lat, lng, data, svgOptions }) {
-      const pin = mapInstance.getPin({ lat, lng });
-      const point = { ...pin, data, svgOptions };
+    addPin(pin) {
+      const placed = mapInstance.getPin(pin);
+      // Nothing is stored for a pin that has no position.
+      if (placed === undefined) return undefined;
+      const point = { ...placed, data: pin.data, svgOptions: pin.svgOptions };
 
       pins.set(cellKey(point), point);
 
       return point;
     },
-    getPin({ lat, lng }) {
+    getPin(pin) {
+      // `pin?.`: a call with no argument names `lat` too.
+      const lat = checkCoordinate('lat', pin?.lat, MAX_LATITUDE);
+      const lng = checkCoordinate('lng', pin?.lng, MAX_LONGITUDE);
       const [googleX, googleY] = proj4(def('GOOGLE'), [lng, lat]);
       if (avoidOuterPins && poly) {
         const wgs84Point = proj4(def('GOOGLE'), def('WGS84'), [
           googleX,
           googleY,
         ]);
-        // Kept from 1.x: callers get undefined here although the type says Point.
-        if (!inside(wgs84Point, poly as InsidePolygon))
-          return undefined as unknown as Point;
+        if (!inside(wgs84Point, poly as InsidePolygon)) return undefined;
       }
       let [rawX, rawY] = [
         (width * (googleX - X_MIN)) / X_RANGE,
@@ -259,9 +296,7 @@ function createDottedMapWithoutCountries({
         Y_MAX - (localy * Y_RANGE) / height,
       ]);
 
-      const pin = { x: localx, y: localy, lat: localLat, lng: localLng };
-
-      return pin;
+      return { x: localx, y: localy, lat: localLat, lng: localLng };
     },
     getPoints() {
       // Dots are copied, so a caller who changes one changes no other map.
