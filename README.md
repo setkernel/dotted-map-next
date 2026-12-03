@@ -279,7 +279,7 @@ const pin = map.addPin({
   lng: -73.9851,        // Longitude
   svgOptions: {         // Visual options
     color: '#ff0000',   // Pin color
-    radius: 0.4         // Pin size
+    radius: 0.4         // Pin size: see `radius` under map.getSVG(options)
   },
   data: { name: 'NYC' } // Custom data
 });
@@ -309,11 +309,22 @@ const svg = map.getSVG({
   shape: 'circle',          // 'circle' | 'hexagon' (default: 'circle')
   backgroundColor: '#f0f0f0', // Background color (default: 'transparent')
   color: '#333333',         // Point color (default: 'currentColor')
-  radius: 0.5,              // Point radius, a finite number of 0 or more (default: 0.5)
+  radius: 0.5,              // Point size in grid units, a finite number of 0 or more (default: 0.5); see below
   title: 'Offices',         // The map's name for screen readers (default: none)
   description: 'Our 4 offices' // What the map shows, for screen readers; needs a title (default: none)
 });
 ```
+
+`radius` is in grid units: one unit is the distance between two neighbouring dots in a row. It means the same size for both shapes:
+
+| `shape` | `radius` is | A dot is | At `radius: 0.5` |
+| --- | --- | --- | --- |
+| `'circle'` | the radius of the circle | 2 × `radius` wide and tall | a circle touches the next one in its row |
+| `'hexagon'` | the distance from the centre to the middle of a side | 2 × `radius` wide, and 4 × `radius` ÷ √3 (about 2.31 × `radius`) tall | on the diagonal grid, the hexagons tile edge to edge |
+
+A hexagon has a corner straight up, a corner straight down, and a flat side on the left and on the right. Its corners are at `(x, y ± 2r/√3)` and `(x ± r, y ± r/√3)`, so it wraps exactly around the circle of the same `radius`. A pin's `svgOptions.radius` means the same.
+
+Upgrading from 1.x: a hexagon is drawn smaller for the same `radius`. 1.x put its corners 2 × `radius` from the centre, which is √3 times (about 1.73) the size above. Multiply a hexagon's `radius`, and a pin's `svgOptions.radius` on a hexagon map, by 1.732 to keep the same picture: `0.22` becomes `0.38`. Circles are drawn as before.
 
 `title` and `description` say what a screen reader gets:
 

@@ -19,14 +19,14 @@ const circle: Draw = (x, y, r, fill) =>
   `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" />`;
 
 const hexagon: Draw = (x, y, r, fill) => {
-  const w = Math.sqrt(3) * r;
+  const h = r / Math.sqrt(3);
   const corners = [
-    [x + w, y - r],
-    [x + w, y + r],
-    [x, y + 2 * r],
-    [x - w, y + r],
-    [x - w, y - r],
-    [x, y - 2 * r],
+    [x + r, y - h],
+    [x + r, y + h],
+    [x, y + 2 * h],
+    [x - r, y + h],
+    [x - r, y - h],
+    [x, y - 2 * h],
   ];
   return `<polygon points="${corners.join(' ')}" fill="${fill}" />`;
 };
@@ -52,13 +52,13 @@ describe('getSVG', () => {
     );
   });
 
-  it('draws a hexagon √3 × radius wide to each side and 2 × radius up and down', () => {
+  it('draws a hexagon radius wide to each side and 2 × radius / √3 up and down', () => {
     const map = spain();
     expect(map.getPoints()[0]).toEqual({ x: 1, y: 1 });
     expect(
       elements(map.getSVG({ shape: 'hexagon', color: '#000', radius: 1 }))[0],
     ).toBe(
-      '<polygon points="2.732050807568877,0 2.732050807568877,2 1,3 -0.7320508075688772,2 -0.7320508075688772,0 1,-1" fill="#000" />',
+      '<polygon points="2,0.42264973081037416 2,1.5773502691896257 1,2.1547005383792515 0,1.5773502691896257 0,0.42264973081037416 1,-0.15470053837925168" fill="#000" />',
     );
   });
 

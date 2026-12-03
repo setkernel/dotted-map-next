@@ -159,7 +159,7 @@ describe('radius', () => {
     });
     assertClean(hexagons);
     expect(elements(hexagons)[0]).toContain(
-      ` ${x},${y + 2 * 1001} ${x - Math.sqrt(3) * 1001},`,
+      ` ${x},${y + 2 * (1001 / Math.sqrt(3))} ${x - 1001},`,
     );
 
     const withPin = pinned();
@@ -285,9 +285,12 @@ describe('coordinates of a precomputed map', () => {
     const svg = changed().getSVG({ shape: 'hexagon', color: '#000' });
     assertClean(svg);
     expect(elements(svg)).toHaveLength(3);
-    expect(elements(svg)[0]).toContain(' 0,3 ');
-    expect(elements(svg)[1]).toContain(' 3,1 ');
-    expect(elements(svg)[2]).toContain(' 0,1 ');
+    // The lowest corner of each hexagon of radius 0.5: 2 × 0.5 / √3 under
+    // its centre.
+    const drop = 2 * (0.5 / Math.sqrt(3));
+    expect(elements(svg)[0]).toContain(` 0,${2 + drop} `);
+    expect(elements(svg)[1]).toContain(` 3,${drop} `);
+    expect(elements(svg)[2]).toContain(` 0,${drop} `);
   });
 });
 
