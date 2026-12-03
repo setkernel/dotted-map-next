@@ -110,14 +110,65 @@ const sanitizeColor = (color: unknown): string => {
   return validColorRegex.test(color.trim()) ? color.trim() : '#000000';
 };
 
+const XML_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+// Every string written into an attribute goes through this one function,
+// whatever filter ran before it.
+const escapeAttribute = (value: string): string =>
+  value.replace(/[&<>"']/g, (char) => XML_ENTITIES[char]);
+
+// Every number written into the SVG is finite and comes from `Number`, which
+// reads the whole value or none of it (`parseFloat` reads '5px' as 5).
 const sanitizeRadius = (radius: unknown): number => {
-  const num = parseFloat(radius as string);
-  return isNaN(num) || num < 0 || num > 1000 ? 0.5 : num;
+  const num = Number(radius);
+  return !Number.isFinite(num) || num < 0 || num > 1000 ? 0.5 : num;
 };
 
 const sanitizeNumericValue = (value: unknown, fallback = 0): number => {
-  const num = parseFloat(value as string);
-  return isNaN(num) ? fallback : num;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : fallback;
+};
+
+const notFinite = (field: string): TypeError =>
+  new TypeError(`${field} must be a finite number`);
+
+// Grids whose points passed `checkMap`. The main entry builds every map from
+// one cached grid, and a map only reads its grid. So the points of a grid are
+// checked once, when it is first used: a map from the cache then costs no
+// walk over every point.
+const checkedPoints = new WeakSet<object>();
+
+// `width` and `height` go into the viewBox and `x` and `y` into every dot. In
+// the precomputed entry they come from the caller's JSON, so a value that is
+// not a finite number is refused here, before a map exists.
+const checkMap = (
+  width: unknown,
+  height: unknown,
+  points: Record<string, Point>,
+): void => {
+  if (!Number.isFinite(width)) throw notFinite('map.width');
+  if (!Number.isFinite(height)) throw notFinite('map.height');
+
+  if (typeof points !== 'object' || points === null) {
+    throw new TypeError('map.points must be an object');
+  }
+  if (checkedPoints.has(points)) return;
+  for (const key of Object.keys(points)) {
+    const point = points[key];
+    if (!Number.isFinite(point?.x)) {
+      throw notFinite(`map.points[${JSON.stringify(key)}].x`);
+    }
+    if (!Number.isFinite(point?.y)) {
+      throw notFinite(`map.points[${JSON.stringify(key)}].y`);
+    }
+  }
+  checkedPoints.add(points);
 };
 
 function createDottedMapWithoutCountries({
@@ -140,6 +191,7 @@ function createDottedMapWithoutCountries({
   // Never written to: it is the caller's object, or the cached grid that other
   // maps share.
   const dots = map.points as unknown as Record<string, Point>;
+  checkMap(width, height, dots);
   // This map's own pins, by cell.
   const pins = new Map<string, Point>();
 
@@ -239,7 +291,7 @@ function createDottedMapWithoutCountries({
         const pointColor = sanitizeColor(svgOptions.color || sanitizedColor);
 
         if (sanitizedShape === 'circle') {
-          return `<circle cx="${sanitizedX}" cy="${sanitizedY}" r="${pointRadius}" fill="${pointColor}" />`;
+          return `<circle cx="${sanitizedX}" cy="${sanitizedY}" r="${pointRadius}" fill="${escapeAttribute(pointColor)}" />`;
         } else if (sanitizedShape === 'hexagon') {
           const sqrt3radius = Math.sqrt(3) * pointRadius;
 
@@ -254,11 +306,11 @@ function createDottedMapWithoutCountries({
 
           return `<polygon points="${polyPoints
             .map((point) => point.join(','))
-            .join(' ')}" fill="${pointColor}" />`;
+            .join(' ')}" fill="${escapeAttribute(pointColor)}" />`;
         }
       };
 
-      return `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" style="background-color: ${sanitizedBackgroundColor}">
+      return `<svg viewBox="0 0 ${sanitizeNumericValue(width)} ${sanitizeNumericValue(height)}" xmlns="http://www.w3.org/2000/svg" style="background-color: ${escapeAttribute(sanitizedBackgroundColor)}">
         ${mergePoints((dot) => dot)
           .map(getPoint)
           .join('\n')}
