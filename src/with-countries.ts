@@ -237,6 +237,8 @@ const getMap = ({
   } else if (!region) {
     region = DEFAULT_WORLD_REGION;
   }
+  // The grid is cached and shared: it keeps a copy, never the caller's object.
+  region = { ...region, lat: { ...region.lat }, lng: { ...region.lng } };
 
   const poly = geojsonToMultiPolygons(geojson);
 
@@ -321,7 +323,8 @@ function createDottedMap({
 
   return new DottedMapWithoutCountries({
     avoidOuterPins,
-    // Grid points are keyed by position and carry only x and y.
+    // The cached grid is shared by every map with these settings, and a map
+    // only reads it. Its dots are keyed by cell and carry only x and y.
     map: CACHE[cacheKey] as unknown as MapData,
   });
 }
