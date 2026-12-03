@@ -66,8 +66,24 @@ describe('getSVG', () => {
     'hsla(120, 50%, 50%, 0.3)',
     'transparent',
     'currentColor',
+    // CSS syntax that 1.x replaced by #000000 (setkernel/dotted-map-next#46).
+    '#11223344',
+    '#abcd',
+    'rgb(0 0 0 / 50%)',
+    'rgb(10%, 20%, 30%)',
+    'hsl(210.5, 50%, 50%)',
+    'var(--dot)',
+    'oklch(60% 0.15 50)',
+    'hwb(194 0% 0% / .5)',
+    'lab(50% 40 59.5)',
+    'lch(52.2% 72.2 50)',
+    'oklab(59% 0.1 -0.1)',
+    'color(display-p3 1 0.5 0)',
+    'color-mix(in srgb, #34c9eb 25%, white)',
+    'color-mix(in oklch, var(--dot, rgb(0 0 0 / 50%)) 40%, RGB(1e2 +0 0))',
+    'inherit',
   ])(
-    'writes the colour %s as given, as color and as backgroundColor',
+    "writes the colour %s as given, as color, as backgroundColor and as a pin's svgOptions.color",
     (color) => {
       const map = spain();
       expect(elements(map.getSVG({ color }))).toEqual(
@@ -76,6 +92,11 @@ describe('getSVG', () => {
       const svg = map.getSVG({ color: '#000', backgroundColor: color });
       expect(svg).toContain(`style="background-color: ${color}"`);
       expect(svg).toContain('fill="#000"');
+
+      const pin = map.addPin({ ...madrid, svgOptions: { color } })!;
+      expect(map.getSVG({ color: '#000' })).toContain(
+        circle(pin.x, pin.y, 0.5, color),
+      );
     },
   );
 
@@ -90,8 +111,22 @@ describe('getSVG', () => {
     );
   });
 
+  it.each([0, 0.22, 2000])(
+    'writes the radius %s as given, for the dots and for a pin',
+    (radius) => {
+      const map = spain();
+      expect(elements(map.getSVG({ color: '#000', radius }))).toEqual(
+        map.getPoints().map(({ x, y }) => circle(x, y, radius, '#000')),
+      );
+      const pin = map.addPin({ ...madrid, svgOptions: { radius } })!;
+      expect(map.getSVG({ color: '#000' })).toContain(
+        circle(pin.x, pin.y, radius, '#000'),
+      );
+    },
+  );
+
   // Every combination of shape, radius and backgroundColor, each one left out
-  // or set. The colour is always set: its default is a known bug (below).
+  // or set. The colour is always set; its default is tested below.
   const combinations = ([undefined, 'circle', 'hexagon'] as const).flatMap(
     (shape) =>
       [undefined, 0.22].flatMap((radius) =>
@@ -164,25 +199,29 @@ describe('getSVG', () => {
 // Each `it.fails` states the fixed behaviour and fails today. The fix makes the
 // test body pass, `it.fails` then reports a failure, and the fix drops `.fails`.
 describe('known bugs', () => {
-  it.fails(
-    'the default colour is currentColor (setkernel/dotted-map-next#46)',
-    () => {
-      // Today: fill="current", which is not a colour.
-      expect(spain().getSVG({})).toContain('fill="currentColor"');
-    },
-  );
-
-  it.fails(
-    'a pin with svgOptions.radius 0 is drawn with r="0" (setkernel/dotted-map-next#46)',
-    () => {
-      // Today: the pin gets the map's radius.
-      const map = new DottedMap({ height: 9, width: 9, countries: ['ESP'] });
-      const pin = map.addPin({ ...madrid, svgOptions: { radius: 0 } })!;
-      expect(map.getSVG({ color: '#000', radius: 0.2 })).toContain(
-        `<circle cx="${pin.x}" cy="${pin.y}" r="0" `,
+  // 1.x: getSVG({}) wrote fill="current", which is not a colour, and getSVG()
+  // threw "Cannot read properties of undefined (reading 'shape')".
+  it.each<[string, (map: ReturnType<typeof spain>) => string]>([
+    ['getSVG({})', (map) => map.getSVG({})],
+    ['getSVG()', (map) => map.getSVG()],
+  ])(
+    '%s draws every dot in currentColor, the default (setkernel/dotted-map-next#46)',
+    (_call, draw) => {
+      const map = spain();
+      expect(elements(draw(map))).toEqual(
+        map.getPoints().map(({ x, y }) => circle(x, y, 0.5, 'currentColor')),
       );
     },
   );
+
+  it('a pin with svgOptions.radius 0 is drawn with r="0" (setkernel/dotted-map-next#46)', () => {
+    // 1.x: the pin got the map's radius.
+    const map = new DottedMap({ height: 9, width: 9, countries: ['ESP'] });
+    const pin = map.addPin({ ...madrid, svgOptions: { radius: 0 } })!;
+    expect(map.getSVG({ color: '#000', radius: 0.2 })).toContain(
+      `<circle cx="${pin.x}" cy="${pin.y}" r="0" `,
+    );
+  });
 
   it('a pin on a dot of the diagonal grid is drawn once (setkernel/dotted-map-next#14)', () => {
     // 1.x: the grid keyed a dot by column and row and addPin keyed it by
@@ -221,5 +260,129 @@ describe('known bugs', () => {
     const before = elements(map.getSVG({ color: '#000' })).length;
     map.addPin({ lat: 0, lng: -30 });
     expect(elements(map.getSVG({ color: '#000' }))).toHaveLength(before);
+  });
+});
+
+// 2.0 refuses an option that it cannot draw. 1.x drew #000000, a radius of 0.5
+// or circles in its place (setkernel/dotted-map-next#46).
+describe('an option that cannot be drawn', () => {
+  // Nothing of a refused pin is stored.
+  const expectNoPin = (map: ReturnType<typeof spain>) =>
+    expect(map.getPoints()).toEqual(spain().getPoints());
+
+  it.each([
+    '#12345',
+    '#1234567',
+    '#12',
+    '#ggg',
+    'notacolour(',
+    'notacolour(1)',
+    'url(#a)',
+    'URL(#a)',
+    'var(--dot, url(#a))',
+    'red; x',
+    'two words',
+    'rgb(0 0 0',
+    'rgb(0 0 0))',
+    'rgb(0) (0)',
+    'rgb(0 0 0) red',
+    'rgb(0 0 0); x',
+    'rgb("0" 0 0)',
+    'rgb(0\n0 0)',
+    '',
+  ])('the colour %j throws a RangeError that names the option', (color) => {
+    const map = spain();
+    for (const option of ['color', 'backgroundColor'] as const) {
+      const draw = () => map.getSVG({ [option]: color });
+      expect(draw).toThrow(RangeError);
+      expect(draw).toThrow(new RegExp(`^${option} must be a CSS colour, got `));
+    }
+    const add = () => map.addPin({ ...madrid, svgOptions: { color } });
+    expect(add).toThrow(RangeError);
+    expect(add).toThrow(/^svgOptions\.color must be a CSS colour, got /);
+    expectNoPin(map);
+  });
+
+  it.each<[string, unknown]>([
+    ['123', 123],
+    ['null', null],
+    ['true', true],
+    ["['red']", ['red']],
+    ["{ toString: () => 'red' }", { toString: () => 'red' }],
+  ])(
+    'the colour %s, which is not a string, throws a TypeError that names the option',
+    (_name, value) => {
+      const color = value as string;
+      const map = spain();
+      for (const option of ['color', 'backgroundColor'] as const) {
+        const draw = () => map.getSVG({ [option]: color });
+        expect(draw).toThrow(TypeError);
+        expect(draw).toThrow(
+          new RegExp(`^${option} must be a CSS colour, got `),
+        );
+      }
+      const add = () => map.addPin({ ...madrid, svgOptions: { color } });
+      expect(add).toThrow(TypeError);
+      expect(add).toThrow(/^svgOptions\.color must be a CSS colour, got /);
+      expectNoPin(map);
+    },
+  );
+
+  it.each<[string, unknown, ErrorConstructor, string]>([
+    ["'5px'", '5px', TypeError, 'a finite number'],
+    ["'5'", '5', TypeError, 'a finite number'],
+    ['NaN', NaN, TypeError, 'a finite number'],
+    ['Infinity', Infinity, TypeError, 'a finite number'],
+    ['null', null, TypeError, 'a finite number'],
+    ['-1', -1, RangeError, '0 or more'],
+    ['-0.001', -0.001, RangeError, '0 or more'],
+  ])(
+    'the radius %s throws an error that names the option',
+    (_name, value, type, rule) => {
+      const radius = value as number;
+      const map = spain();
+      for (const shape of ['circle', 'hexagon'] as const) {
+        const draw = () => map.getSVG({ shape, radius });
+        expect(draw).toThrow(type);
+        expect(draw).toThrow(new RegExp(`^radius must be ${rule}, got `));
+      }
+      const add = () => map.addPin({ ...madrid, svgOptions: { radius } });
+      expect(add).toThrow(type);
+      expect(add).toThrow(
+        new RegExp(`^svgOptions\\.radius must be ${rule}, got `),
+      );
+      expectNoPin(map);
+    },
+  );
+
+  it.each<[string, unknown, ErrorConstructor]>([
+    ["'square'", 'square', RangeError],
+    ["'Circle'", 'Circle', RangeError],
+    ["''", '', RangeError],
+    ['null', null, TypeError],
+    ['1', 1, TypeError],
+  ])(
+    'the shape %s throws an error that names the option',
+    (_name, shape, type) => {
+      const draw = () => spain().getSVG({ shape: shape as 'circle' });
+      expect(draw).toThrow(type);
+      expect(draw).toThrow(/^shape must be 'circle' or 'hexagon', got /);
+    },
+  );
+
+  it("stops getSVG when it is a pin's svgOptions that changed after addPin", () => {
+    const map = spain();
+    const pin = map.addPin({ ...madrid, svgOptions: { color: 'red' } })!;
+
+    pin.svgOptions = { color: '#12345' };
+    expect(() => map.getSVG()).toThrow(RangeError);
+    expect(() => map.getSVG()).toThrow(/^svgOptions\.color must be /);
+
+    pin.svgOptions = { radius: '5px' as unknown as number };
+    expect(() => map.getSVG()).toThrow(TypeError);
+    expect(() => map.getSVG()).toThrow(/^svgOptions\.radius must be /);
+
+    pin.svgOptions = { color: 'red', radius: 0 };
+    expect(map.getSVG()).toContain(circle(pin.x, pin.y, 0, 'red'));
   });
 });
