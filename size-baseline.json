@@ -2,9 +2,9 @@
   "description": "Gzipped sizes in bytes of the minified bundles from the tsup build. npm run size fails when a bundle grows by more than maxGrowth over its baseline. To accept a new size, copy the gzip column of its output here.",
   "maxGrowth": 0.1,
   "files": {
-    "index.js": 106134,
-    "index.mjs": 105735,
-    "without-countries.js": 2011,
-    "without-countries.mjs": 1707
+    "index.js": 106883,
+    "index.mjs": 106495,
+    "without-countries.js": 2430,
+    "without-countries.mjs": 2129
   }
 }

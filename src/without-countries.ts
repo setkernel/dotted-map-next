@@ -1,6 +1,5 @@
-import proj4 from 'proj4';
 import inside from '@turf/boolean-point-in-polygon';
-import { def } from './projection';
+import { fromMercator, toMercator } from './projection';
 
 export interface Region {
   lat: { min: number; max: number };
@@ -144,13 +143,24 @@ export declare namespace DottedMapWithoutCountriesLib {
 
 type InsidePolygon = Parameters<typeof inside>[1];
 
-// How an error shows the value it refuses.
-const got = (value: unknown): string =>
-  typeof value === 'string'
-    ? JSON.stringify(value)
-    : typeof value === 'number'
-      ? String(value)
-      : typeof value;
+// The error for a value that an option refuses. It shows a string in quotes,
+// a number as it is, and the type of anything else. Unless `Kind` says which,
+// it is a RangeError for a string and a TypeError for any other type.
+const refused = (
+  option: string,
+  rule: string,
+  value: unknown,
+  Kind = typeof value === 'string' ? RangeError : TypeError,
+): Error =>
+  new Kind(
+    `${option} must be ${rule}, got ${
+      typeof value === 'string'
+        ? JSON.stringify(value)
+        : typeof value === 'number'
+          ? value
+          : typeof value
+    }`,
+  );
 
 // A hex colour of 3, 4, 6 or 8 digits, or a word of letters: a named colour,
 // `currentColor`, `transparent`, `inherit`.
@@ -179,19 +189,16 @@ const isColor = (color: string): boolean => {
 const checkColor = (option: string, value: unknown): string => {
   const color = typeof value === 'string' ? value.trim() : value;
   if (typeof color !== 'string' || !isColor(color)) {
-    const Refused = typeof color === 'string' ? RangeError : TypeError;
-    throw new Refused(`${option} must be a CSS colour, got ${got(value)}`);
+    throw refused(option, 'a CSS colour', value);
   }
   return color;
 };
 
 const checkRadius = (option: string, value: unknown): number => {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new TypeError(`${option} must be a finite number, got ${got(value)}`);
+    throw refused(option, 'a finite number', value, TypeError);
   }
-  if (value < 0) {
-    throw new RangeError(`${option} must be 0 or more, got ${value}`);
-  }
+  if (value < 0) throw refused(option, '0 or more', value, RangeError);
   return value;
 };
 
@@ -232,18 +239,17 @@ const NOT_XML = /[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 // '' when there is none: left out, empty or only white space.
 const checkText = (option: string, value: unknown): string => {
   if (value === undefined) return '';
-  if (typeof value !== 'string') {
-    throw new TypeError(`${option} must be a string, got ${got(value)}`);
-  }
+  if (typeof value !== 'string') throw refused(option, 'a string', value);
   return escapeAttribute(value.replace(NOT_XML, '').trim());
 };
 
-// A coordinate or a size written into the SVG is finite and comes from
-// `Number`, which reads the whole value or none of it (`parseFloat` reads
-// '5px' as 5).
-const sanitizeNumericValue = (value: unknown, fallback = 0): number => {
+// A coordinate written into the SVG is finite and comes from `Number`, which
+// reads the whole value or none of it (`parseFloat` reads '5px' as 5). The
+// viewBox goes through it too: `checkMap` took `width` and `height` only as
+// finite numbers, but it does not check `ystep`, which sets the viewBox height.
+const sanitizeNumericValue = (value: unknown): number => {
   const num = Number(value);
-  return Number.isFinite(num) ? num : fallback;
+  return Number.isFinite(num) ? num : 0;
 };
 
 const notFinite = (field: string): TypeError =>
@@ -253,8 +259,8 @@ const notFinite = (field: string): TypeError =>
 const MAX_LATITUDE = 85.0511287798066;
 const MAX_LONGITUDE = 180;
 
-// A pin's `lat` or `lng`, checked before proj4 reads it: proj4's own error
-// names neither the pin nor the field, and it takes a longitude past 180.
+// A pin's `lat` or `lng`, checked before it is projected: the maths takes any
+// number, and gives NaN or a position off the map for one out of range.
 const checkCoordinate = (
   field: 'lat' | 'lng',
   value: unknown,
@@ -265,9 +271,7 @@ const checkCoordinate = (
     throw new TypeError(`${field} must be a finite number, got ${got}`);
   }
   if (value < -limit || value > limit) {
-    throw new RangeError(
-      `${field} must be between ${-limit} and ${limit}, got ${value}`,
-    );
+    throw refused(field, `between ${-limit} and ${limit}`, value, RangeError);
   }
   return value;
 };
@@ -329,7 +333,7 @@ function createDottedMapWithoutCountries({
   // 1.x ignored `avoidOuterPins` here, and placed every pin.
   if (avoidOuterPins && !poly) {
     throw new Error(
-      'avoidOuterPins needs the country polygons, and this map has none: pass avoidOuterPins: true to getMapJSON and use the map it returns',
+      'avoidOuterPins needs map.poly: pass avoidOuterPins: true to getMapJSON',
     );
   }
   // This map's own pins, by cell.
@@ -393,13 +397,9 @@ function createDottedMapWithoutCountries({
       // `pin?.`: a call with no argument names `lat` too.
       const lat = checkCoordinate('lat', pin?.lat, MAX_LATITUDE);
       const lng = checkCoordinate('lng', pin?.lng, MAX_LONGITUDE);
-      const [googleX, googleY] = proj4(def('GOOGLE'), [lng, lat]);
+      const [googleX, googleY] = toMercator(lng, lat);
       if (avoidOuterPins) {
-        const wgs84Point = proj4(def('GOOGLE'), def('WGS84'), [
-          googleX,
-          googleY,
-        ]);
-        if (!inside(wgs84Point, poly as InsidePolygon)) return undefined;
+        if (!inside([lng, lat], poly as InsidePolygon)) return undefined;
       }
       let [rawX, rawY] = [
         (width * (googleX - X_MIN)) / X_RANGE,
@@ -415,10 +415,16 @@ function createDottedMapWithoutCountries({
         localx += 0.5;
       }
 
-      const [localLng, localLat] = proj4(def('GOOGLE'), def('WGS84'), [
-        (localx * X_RANGE) / width + X_MIN,
-        Y_MAX - (localy * Y_RANGE) / height,
-      ]);
+      const cellX = (localx * X_RANGE) / width + X_MIN;
+      const cellY = Y_MAX - (localy * Y_RANGE) / height;
+      // The cell comes from the map's own numbers. In the precomputed entry
+      // they are the caller's JSON, and a missing or zero one gives the pin no
+      // position. It is refused here, so `addPin` never stores a pin at NaN.
+      // The sum is finite only when both parts are.
+      if (!Number.isFinite(cellX + cellY)) {
+        throw notFinite("the pin's position on this map");
+      }
+      const [localLng, localLat] = fromMercator(cellX, cellY);
 
       return { x: localx, y: localy, lat: localLat, lng: localLng };
     },
@@ -435,10 +441,7 @@ function createDottedMapWithoutCountries({
       description,
     } = {}) {
       if (shape !== 'circle' && shape !== 'hexagon') {
-        const Refused = typeof shape === 'string' ? RangeError : TypeError;
-        throw new Refused(
-          `shape must be 'circle' or 'hexagon', got ${got(shape)}`,
-        );
+        throw refused('shape', "'circle' or 'hexagon'", shape);
       }
       const mapColor = checkColor('color', color);
       const mapBackgroundColor = checkColor('backgroundColor', backgroundColor);
@@ -447,8 +450,8 @@ function createDottedMapWithoutCountries({
       const about = checkText('description', description);
 
       const getPoint = ({ x, y, svgOptions }: Point) => {
-        const sanitizedX = sanitizeNumericValue(x, 0);
-        const sanitizedY = sanitizeNumericValue(y, 0);
+        const sanitizedX = sanitizeNumericValue(x);
+        const sanitizedY = sanitizeNumericValue(y);
         // A pin's radius of 0 is its own: only `undefined` takes the map's.
         const own = svgOptions && checkSvgOptions(svgOptions);
         const pointRadius = own?.radius ?? mapRadius;
