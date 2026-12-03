@@ -1,6 +1,7 @@
 // The README says user input cannot put markup or script into the SVG. These
 // tests give hostile input to each sanitizer in getSVG: colour, radius, shape
-// and coordinates. They pin what 1.x writes in its place.
+// and coordinates. They pin what is written in its place, or the error that
+// is thrown.
 import { describe, expect, it } from 'vitest';
 import DottedMap, { getMapJSON } from '../src/with-countries.js';
 import DottedMapWithoutCountries from '../src/without-countries.js';
@@ -91,10 +92,11 @@ describe('colour', () => {
   );
 });
 
-// A string is read up to its leading number; anything else, and a number
-// below 0 or above 1000, is written as 0.5.
+// A value is read with `Number`, whole or not at all
+// (setkernel/dotted-map-next#45). What is not a number from 0 to 1000 is
+// written as 0.5.
 const radii = [
-  ['1" onload="alert(1)', 1],
+  ['1" onload="alert(1)', 0.5],
   ['<script>alert(1)</script>', 0.5],
   ['abc', 0.5],
   [-1, 0.5],
@@ -175,55 +177,87 @@ describe('strings that are not written', () => {
   });
 });
 
-// A precomputed map can be edited by hand, so its points are input too.
+// A precomputed map can be edited by hand, so its points are input too. The
+// constructor refuses a coordinate that is not a finite number
+// (setkernel/dotted-map-next#45). getSVG still converts each coordinate when
+// it writes it, for a point that changes after the map is built.
 describe('coordinates of a precomputed map', () => {
-  const hostile = () => {
+  const hostile = {
+    a: { x: '1" onload="alert(1)', y: 2 },
+    b: { x: 3, y: '<script>alert(1)</script>' },
+    c: { x: null, y: {} },
+  };
+  // Numbers in x and y, so the constructor takes it with its svgOptions.
+  const d = {
+    x: 4,
+    y: 5,
+    svgOptions: { color: '"><script>', radius: '2" x="' },
+  };
+  const build = (points: Record<string, unknown>) => {
     const map = JSON.parse(getMapJSON({ height: 5, width: 5 }));
-    map.points = {
-      a: { x: '1" onload="alert(1)', y: 2 },
-      b: { x: 3, y: '<script>alert(1)</script>' },
-      c: { x: null, y: {} },
-      d: {
-        x: 4,
-        y: 5,
-        svgOptions: { color: '"><script>', radius: '2" x="' },
-      },
-    };
+    map.points = points;
     return new DottedMapWithoutCountries({ map });
   };
+  // The map is built from ordinary points, which then get the hostile values.
+  const changed = () => {
+    const points = {
+      a: { x: 0, y: 0 },
+      b: { x: 0, y: 0 },
+      c: { x: 0, y: 0 },
+      d,
+    };
+    const map = build(points);
+    Object.assign(points, hostile);
+    return map;
+  };
 
-  it('are read as numbers, or written as 0, in circles', () => {
-    const svg = hostile().getSVG({ color: '#000' });
+  it.each([
+    ['a', 'x'],
+    ['b', 'y'],
+    ['c', 'x'],
+  ] as const)(
+    'point %s stops the constructor, which names its %s',
+    (key, field) => {
+      const refused = () => build({ d, [key]: hostile[key] });
+      expect(refused).toThrow(TypeError);
+      expect(refused).toThrow(
+        `map.points["${key}"].${field} must be a finite number`,
+      );
+    },
+  );
+
+  it('changed after the map is built are read as numbers, or written as 0, in circles', () => {
+    const svg = changed().getSVG({ color: '#000' });
     assertClean(svg);
     expect(elements(svg)).toEqual([
-      '<circle cx="1" cy="2" r="0.5" fill="#000" />',
+      '<circle cx="0" cy="2" r="0.5" fill="#000" />',
       '<circle cx="3" cy="0" r="0.5" fill="#000" />',
       '<circle cx="0" cy="0" r="0.5" fill="#000" />',
-      '<circle cx="4" cy="5" r="2" fill="#000000" />',
+      '<circle cx="4" cy="5" r="0.5" fill="#000000" />',
     ]);
   });
 
-  it('are read as numbers, or written as 0, in hexagons', () => {
-    const svg = hostile().getSVG({ shape: 'hexagon', color: '#000' });
+  it('changed after the map is built are read as numbers, or written as 0, in hexagons', () => {
+    const svg = changed().getSVG({ shape: 'hexagon', color: '#000' });
     assertClean(svg);
-    expect(elements(svg)[0]).toContain(' 1,3 ');
+    expect(elements(svg)[0]).toContain(' 0,3 ');
     expect(elements(svg)[1]).toContain(' 3,1 ');
     expect(elements(svg)[2]).toContain(' 0,1 ');
-    expect(elements(svg)[3]).toMatch(/ 4,9 .* fill="#000000" \/>$/);
+    expect(elements(svg)[3]).toMatch(/ 4,6 .* fill="#000000" \/>$/);
   });
 });
 
-// Each of these states the fixed behaviour and fails today. The fix makes the
-// test body pass, `it.fails` then reports a failure, and the fix drops `.fails`.
-describe('known bugs', () => {
-  it.fails.each(['width', 'height'] as const)(
-    'markup in the %s of a precomputed map is not in the viewBox (setkernel/dotted-map-next#45)',
+// 1.x wrote these values into the viewBox as they were. The constructor now
+// refuses them, so no SVG is written (setkernel/dotted-map-next#45).
+describe('width and height of a precomputed map', () => {
+  it.each(['width', 'height'] as const)(
+    'markup in the %s of a precomputed map stops the constructor, which names the field',
     (field) => {
-      // Today: the value goes into the viewBox as it is.
       const map = JSON.parse(getMapJSON({ height: 5, width: 5 }));
       map[field] = '5"><script>alert(1)</script><svg x="';
-      const svg = new DottedMapWithoutCountries({ map }).getSVG({});
-      expect(svg).not.toContain('<script>');
+      const refused = () => new DottedMapWithoutCountries({ map });
+      expect(refused).toThrow(TypeError);
+      expect(refused).toThrow(`map.${field} must be a finite number`);
     },
   );
 });
