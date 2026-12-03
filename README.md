@@ -38,7 +38,7 @@ This is an enhanced version of the original `dotted-map` with significant improv
 ### 🔐 **Security Enhancements**
 - **XSS Protection**: All user inputs are sanitized to prevent script injection
 - **Input Validation**: Comprehensive validation with helpful error messages
-- **Secure Defaults**: Safe fallbacks for all user-provided values
+- **No Silent Fallbacks**: A colour, radius or shape that cannot be drawn throws an error that names the option
 
 ### ⚡ **Performance Improvements**
 - **99.9% Cache Performance Boost**: Repeated map generation now takes 0ms instead of 796ms
@@ -271,16 +271,24 @@ const points = map.getPoints();
 ```
 
 #### `map.getSVG(options)`
-Generate SVG string.
+Generate SVG string. Every option can be left out, and so can the argument: `map.getSVG()` draws circles of radius 0.5 in `currentColor`. An SVG that is inline in a page then takes the page's text colour; in a file or an `<img>` it is black.
 
 ```js
 const svg = map.getSVG({
-  shape: 'circle',          // 'circle' | 'hexagon'
-  backgroundColor: '#f0f0f0', // Background color
-  color: '#333333',         // Default point color
-  radius: 0.5               // Default point radius
+  shape: 'circle',          // 'circle' | 'hexagon' (default: 'circle')
+  backgroundColor: '#f0f0f0', // Background color (default: 'transparent')
+  color: '#333333',         // Point color (default: 'currentColor')
+  radius: 0.5               // Point radius, a finite number of 0 or more (default: 0.5)
 });
 ```
+
+A colour (`color`, `backgroundColor` and a pin's `svgOptions.color`) is written as given when it is one of:
+
+- a hex colour of 3, 4, 6 or 8 digits: `#abc`, `#abcd`, `#a1b2c3`, `#a1b2c3d4`;
+- a word of letters: a named colour, `currentColor`, `transparent`, `inherit`;
+- `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`, `color-mix()` or `var()`, such as `rgb(0 0 0 / 50%)`, `oklch(60% 0.15 50)` or `var(--dot)`. Inside the brackets it takes letters, digits, spaces, balanced brackets and `. , % / + - #`, and never `url(`.
+
+Anything else throws: see [Options that cannot be drawn](#options-that-cannot-be-drawn).
 
 ### Static Methods
 
@@ -306,24 +314,51 @@ clearCache();
 
 ## Security Features
 
-### Input Sanitization
-All user inputs are automatically sanitized:
+### Escaped Output
+Every string written into the SVG is escaped, and every number written is a finite number, so no option can add markup or script to the output.
+
+### Options that cannot be drawn
+A colour, a radius or a shape that cannot be drawn is not replaced by a default. `getSVG()` and `addPin()` throw an error whose message names the option, and nothing is written or stored:
+
+| Option | Valid | Error |
+| --- | --- | --- |
+| `shape` | `'circle'` or `'hexagon'`. | `RangeError`; `TypeError` when it is not a string |
+| `color`, `backgroundColor`, `svgOptions.color` | A colour in CSS syntax: the forms are listed under [`map.getSVG(options)`](#mapgetsvgoptions). | `RangeError`; `TypeError` when it is not a string |
+| `radius`, `svgOptions.radius` | A finite number of 0 or more. A string such as `'5px'` is not read as a number. | `TypeError` when it is not a finite number; `RangeError` when it is negative |
+
+A pin's `svgOptions` are checked in `addPin()`, so the error points at the pin. `getSVG()` checks them again when it writes them, for a point that changed after it was added or that came with a precomputed map.
 
 ```js
-// Malicious input is safely handled
-map.addPin({ 
-  lat: 40.7, 
-  lng: -73.9, 
-  svgOptions: { 
-    color: 'javascript:alert(1)' // → Sanitized to '#000000'
-  }
-});
+try {
+  map.addPin({
+    lat: 40.7,
+    lng: -73.9,
+    svgOptions: { color: 'javascript:alert(1)' },
+  });
+} catch (error) {
+  console.error(error.message); // 'svgOptions.color must be a CSS colour, got "javascript:alert(1)"'
+}
 
-// XSS attempts are blocked
-const svg = map.getSVG({ 
-  color: '<script>alert(1)</script>' // → Sanitized to '#000000'
-});
+try {
+  map.getSVG({ color: '#12345' });
+} catch (error) {
+  console.error(error.message); // 'color must be a CSS colour, got "#12345"'
+}
+
+try {
+  map.getSVG({ radius: '5px' });
+} catch (error) {
+  console.error(error.message); // 'radius must be a finite number, got "5px"'
+}
+
+try {
+  map.getSVG({ shape: 'square' });
+} catch (error) {
+  console.error(error.message); // "shape must be 'circle' or 'hexagon', got \"square\""
+}
 ```
+
+Upgrading from 1.x: the default `color` is `currentColor` (1.x wrote `current`, which is not a colour, and browsers drew black), so pass `color: '#000'` to keep black dots when the SVG is inline in a page whose text is not black. A colour, a radius or a shape that 1.x replaced without a word by `#000000`, `0.5` or circles now throws: fix the value, or catch the error where the value comes from user input. A radius above 1000 is drawn as given. A pin's `svgOptions.radius` of `0` is drawn with `r="0"` (1.x drew the map's radius): leave it out to get the map's radius. `getSVG()` can be called with no argument.
 
 ### Input Validation
 `new DottedMap()` and `getMapJSON()` check their settings and throw before any map is computed:

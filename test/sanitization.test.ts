@@ -1,7 +1,8 @@
 // The README says user input cannot put markup or script into the SVG. These
-// tests give hostile input to each sanitizer in getSVG: colour, radius, shape
-// and coordinates. They pin what is written in its place, or the error that
-// is thrown.
+// tests give hostile input to each check in getSVG and addPin: colour, radius,
+// shape and coordinates. A colour, a radius or a shape that cannot be drawn
+// throws (setkernel/dotted-map-next#46); for a coordinate they pin what is
+// written in its place, or the error that is thrown.
 import { describe, expect, it } from 'vitest';
 import DottedMap, { getMapJSON } from '../src/with-countries.js';
 import DottedMapWithoutCountries from '../src/without-countries.js';
@@ -46,122 +47,140 @@ const assertClean = (svg: string) => {
 };
 
 describe('colour', () => {
-  it.each(payloads)('color %j is written as #000000', (color) => {
-    const svg = germany().getSVG({ color });
-    assertClean(svg);
-    expect(elements(svg)).not.toHaveLength(0);
-    expect(elements(svg).every((el) => el.endsWith(' fill="#000000" />'))).toBe(
-      true,
-    );
-  });
-
   it.each(payloads)(
-    'backgroundColor %j is written as #000000',
-    (backgroundColor) => {
-      const svg = germany().getSVG({ color: '#fff', backgroundColor });
-      assertClean(svg);
-      expect(svg).toContain(' style="background-color: #000000">');
+    'color %j throws a RangeError that names color',
+    (color) => {
+      const draw = () => germany().getSVG({ color });
+      expect(draw).toThrow(RangeError);
+      expect(draw).toThrow(/^color must be a CSS colour, got /);
     },
   );
 
   it.each(payloads)(
-    "a pin's svgOptions.color %j is written as #000000",
+    'backgroundColor %j throws a RangeError that names backgroundColor',
+    (backgroundColor) => {
+      const draw = () => germany().getSVG({ color: '#fff', backgroundColor });
+      expect(draw).toThrow(RangeError);
+      expect(draw).toThrow(/^backgroundColor must be a CSS colour, got /);
+    },
+  );
+
+  it.each(payloads)(
+    "a pin's svgOptions.color %j stops addPin with a RangeError, and no pin is drawn",
     (color) => {
       const map = pinned();
-      const pin = map.addPin({ ...berlin, svgOptions: { color } })!;
+      const add = () => map.addPin({ ...berlin, svgOptions: { color } });
+      expect(add).toThrow(RangeError);
+      expect(add).toThrow(/^svgOptions\.color must be a CSS colour, got /);
       const svg = map.getSVG({ color: '#fff' });
       assertClean(svg);
-      expect(svg).toContain(
-        `<circle cx="${pin.x}" cy="${pin.y}" r="0.5" fill="#000000" />`,
-      );
+      expect(svg).toBe(pinned().getSVG({ color: '#fff' }));
     },
   );
 
   it.each([[{ toString: () => 'red' }], [['red']], [123], [true], [null]])(
-    'a color that is not a string (%j) is written as #000000',
+    'a color that is not a string (%j) throws a TypeError that names the option',
     (color) => {
-      const svg = germany().getSVG({
-        color: color as never,
-        backgroundColor: color as never,
-      });
-      expect(svg).toContain(' style="background-color: #000000">');
-      expect(
-        elements(svg).every((el) => el.endsWith(' fill="#000000" />')),
-      ).toBe(true);
+      const draw = () => germany().getSVG({ color: color as never });
+      expect(draw).toThrow(TypeError);
+      expect(draw).toThrow(/^color must be a CSS colour, got /);
+      const drawBackground = () =>
+        germany().getSVG({ backgroundColor: color as never });
+      expect(drawBackground).toThrow(TypeError);
+      expect(drawBackground).toThrow(
+        /^backgroundColor must be a CSS colour, got /,
+      );
     },
   );
 });
 
-// A value is read with `Number`, whole or not at all
-// (setkernel/dotted-map-next#45). What is not a number from 0 to 1000 is
-// written as 0.5.
+// A radius is a finite number of 0 or more (setkernel/dotted-map-next#46).
+// Anything else throws: no string is read as a number, and nothing is written
+// in its place.
 const radii = [
-  ['1" onload="alert(1)', 0.5],
-  ['<script>alert(1)</script>', 0.5],
-  ['abc', 0.5],
-  [-1, 0.5],
-  [1001, 0.5],
-  [Infinity, 0.5],
+  ['1" onload="alert(1)', TypeError, 'a finite number'],
+  ['<script>alert(1)</script>', TypeError, 'a finite number'],
+  ['abc', TypeError, 'a finite number'],
+  [-1, RangeError, '0 or more'],
+  [Infinity, TypeError, 'a finite number'],
 ] as const;
 
 describe('radius', () => {
-  it.each(radii)('radius %s is written as %s', (radius, expected) => {
-    const svg = germany().getSVG({ color: '#000', radius: radius as number });
-    assertClean(svg);
-    expect(elements(svg)).not.toHaveLength(0);
-    expect(elements(svg).every((el) => el.includes(` r="${expected}" `))).toBe(
-      true,
-    );
-  });
-
   it.each(radii)(
-    "a pin's svgOptions.radius %s is written as %s",
-    (radius, expected) => {
-      const map = pinned();
-      const pin = map.addPin({
-        ...berlin,
-        svgOptions: { radius: radius as number },
-      })!;
-      const svg = map.getSVG({ color: '#000', radius: 0.2 });
-      assertClean(svg);
-      expect(svg).toContain(
-        `<circle cx="${pin.x}" cy="${pin.y}" r="${expected}" fill="#000" />`,
-      );
+    'radius %s throws an error that names radius',
+    (radius, type, rule) => {
+      const draw = () =>
+        germany().getSVG({ color: '#000', radius: radius as number });
+      expect(draw).toThrow(type);
+      expect(draw).toThrow(new RegExp(`^radius must be ${rule}, got `));
     },
   );
 
-  it.each(radii)('radius %s sizes a hexagon as %s', (radius, expected) => {
+  it.each(radii)(
+    "a pin's svgOptions.radius %s stops addPin, and no pin is drawn",
+    (radius, type, rule) => {
+      const map = pinned();
+      const add = () =>
+        map.addPin({ ...berlin, svgOptions: { radius: radius as number } });
+      expect(add).toThrow(type);
+      expect(add).toThrow(
+        new RegExp(`^svgOptions\\.radius must be ${rule}, got `),
+      );
+      const svg = map.getSVG({ color: '#000', radius: 0.2 });
+      assertClean(svg);
+      expect(svg).toBe(pinned().getSVG({ color: '#000', radius: 0.2 }));
+    },
+  );
+
+  it.each(radii)('radius %s throws for a hexagon too', (radius, type, rule) => {
+    const draw = () =>
+      germany().getSVG({
+        shape: 'hexagon',
+        color: '#000',
+        radius: radius as number,
+      });
+    expect(draw).toThrow(type);
+    expect(draw).toThrow(new RegExp(`^radius must be ${rule}, got `));
+  });
+
+  // 1.x wrote 0.5 for a radius above 1000.
+  it('radius 1001 is written as given: a radius has no upper limit', () => {
     const map = germany();
     const [{ x, y }] = map.getPoints();
-    const svg = map.getSVG({
+    const svg = map.getSVG({ color: '#000', radius: 1001 });
+    assertClean(svg);
+    expect(elements(svg)).not.toHaveLength(0);
+    expect(elements(svg).every((el) => el.includes(' r="1001" '))).toBe(true);
+
+    const hexagons = map.getSVG({
       shape: 'hexagon',
       color: '#000',
-      radius: radius as number,
+      radius: 1001,
     });
-    assertClean(svg);
-    expect(elements(svg)[0]).toContain(
-      ` ${x},${y + 2 * expected} ${x - Math.sqrt(3) * expected},`,
+    assertClean(hexagons);
+    expect(elements(hexagons)[0]).toContain(
+      ` ${x},${y + 2 * 1001} ${x - Math.sqrt(3) * 1001},`,
+    );
+
+    const withPin = pinned();
+    const pin = withPin.addPin({ ...berlin, svgOptions: { radius: 1001 } })!;
+    expect(withPin.getSVG({ color: '#000', radius: 0.2 })).toContain(
+      `<circle cx="${pin.x}" cy="${pin.y}" r="1001" fill="#000" />`,
     );
   });
 });
 
 describe('shape', () => {
   it.each([
-    '<script>alert(1)</script>',
-    'hexagon" onload="alert(1)',
-    'square',
-    null,
-  ])('shape %j draws circles', (shape) => {
-    const map = germany();
-    const svg = map.getSVG({ shape: shape as never, color: '#000' });
-    assertClean(svg);
-    expect(elements(svg)).toEqual(
-      map
-        .getPoints()
-        .map(
-          ({ x, y }) => `<circle cx="${x}" cy="${y}" r="0.5" fill="#000" />`,
-        ),
-    );
+    ['<script>alert(1)</script>', RangeError],
+    ['hexagon" onload="alert(1)', RangeError],
+    ['square', RangeError],
+    [null, TypeError],
+  ] as const)('shape %j throws an error that names shape', (shape, type) => {
+    const draw = () =>
+      germany().getSVG({ shape: shape as never, color: '#000' });
+    expect(draw).toThrow(type);
+    expect(draw).toThrow(/^shape must be 'circle' or 'hexagon', got /);
   });
 });
 
@@ -204,7 +223,6 @@ describe('coordinates of a precomputed map', () => {
       a: { x: 0, y: 0 },
       b: { x: 0, y: 0 },
       c: { x: 0, y: 0 },
-      d,
     };
     const map = build(points);
     Object.assign(points, hostile);
@@ -233,18 +251,37 @@ describe('coordinates of a precomputed map', () => {
       '<circle cx="0" cy="2" r="0.5" fill="#000" />',
       '<circle cx="3" cy="0" r="0.5" fill="#000" />',
       '<circle cx="0" cy="0" r="0.5" fill="#000" />',
-      '<circle cx="4" cy="5" r="0.5" fill="#000000" />',
     ]);
   });
 
   it('changed after the map is built are read as numbers, or written as 0, in hexagons', () => {
     const svg = changed().getSVG({ shape: 'hexagon', color: '#000' });
     assertClean(svg);
+    expect(elements(svg)).toHaveLength(3);
     expect(elements(svg)[0]).toContain(' 0,3 ');
     expect(elements(svg)[1]).toContain(' 3,1 ');
     expect(elements(svg)[2]).toContain(' 0,1 ');
-    expect(elements(svg)[3]).toMatch(/ 4,6 .* fill="#000000" \/>$/);
   });
+
+  // The constructor takes a point's svgOptions as they are. getSVG checks them
+  // when it writes the point, and throws (setkernel/dotted-map-next#46); 1.x
+  // wrote #000000 and 0.5.
+  it.each([
+    ['color', RangeError],
+    ['radius', TypeError],
+  ] as const)(
+    "a point's svgOptions.%s stops getSVG, which names it",
+    (option, type) => {
+      const map = build({
+        d: { ...d, svgOptions: { [option]: d.svgOptions[option] } },
+      });
+      for (const shape of ['circle', 'hexagon'] as const) {
+        const draw = () => map.getSVG({ shape, color: '#000' });
+        expect(draw).toThrow(type);
+        expect(draw).toThrow(new RegExp(`^svgOptions\\.${option} must be `));
+      }
+    },
+  );
 });
 
 // 1.x wrote these values into the viewBox as they were. The constructor now
