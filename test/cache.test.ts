@@ -110,3 +110,18 @@ describe('getMapJSON and the cache', () => {
     expect(getMapJSON(settings)).toBe(before);
   });
 });
+
+// setkernel/dotted-map-next#54. A cell is tested only against the polygons
+// whose bounding box holds it: where no box reaches, no test runs.
+describe('A grid over open sea', () => {
+  it('runs no point-in-polygon test and has no dots', () => {
+    // The South Atlantic, between Brazil and Namibia.
+    const sea: Settings = {
+      height: 20,
+      region: { lat: { min: -40, max: -10 }, lng: { min: -30, max: -10 } },
+    };
+    let dots: unknown[] = [];
+    expect(computes(() => (dots = new DottedMap(sea).getPoints()))).toBe(false);
+    expect(dots).toEqual([]);
+  });
+});

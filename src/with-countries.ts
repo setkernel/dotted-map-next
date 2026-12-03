@@ -75,7 +75,8 @@ type FeatureCollection = {
   type: 'FeatureCollection';
   features: CountryFeature[];
 };
-type InsidePolygon = Parameters<typeof inside>[1];
+// A polygon with its GeoJSON `bbox`: west, south, east, north.
+type BoxedPolygon = Polygon & { bbox: [number, number, number, number] };
 
 const geojsonWorld = geojsonWorldData as unknown as FeatureCollection;
 
@@ -277,6 +278,15 @@ const getMap = ({
   region = { ...region, lat: { ...region.lat }, lng: { ...region.lng } };
 
   const poly = geojsonToMultiPolygons(geojson);
+  // Each polygon with its bounding box, worked out once for the grid. A point
+  // is tested only against the polygons whose box holds it, so open sea costs
+  // no point-in-polygon test. A point in or on a polygon is in its box: the
+  // dots are those of a test against every polygon.
+  const land = poly.geometry.coordinates.map((coordinates): BoxedPolygon => {
+    const polygon = { type: 'Polygon' as const, coordinates };
+    const { lat, lng } = computeGeojsonBox(polygon);
+    return { ...polygon, bbox: [lng.min, lat.min, lng.max, lat.max] };
+  });
 
   const [X_MIN, Y_MIN] = toMercator(region.lng.min, region.lat.min);
   const [X_MAX, Y_MAX] = toMercator(region.lng.max, region.lat.max);
@@ -309,8 +319,18 @@ const getMap = ({
         (localx / width) * X_RANGE + X_MIN,
         Y_MAX - (localy / height) * Y_RANGE,
       );
+      const [lng, lat] = wgs84Point;
 
-      if (inside(wgs84Point, poly as InsidePolygon)) {
+      if (
+        land.some(
+          (polygon) =>
+            lng >= polygon.bbox[0] &&
+            lat >= polygon.bbox[1] &&
+            lng <= polygon.bbox[2] &&
+            lat <= polygon.bbox[3] &&
+            inside(wgs84Point, polygon),
+        )
+      ) {
         points[[x, y].join(';')] = { x: localx, y: localy };
       }
     }
@@ -330,6 +350,7 @@ const getMap = ({
     width,
     ystep,
     poly, // include polygon data for avoidOuterPins feature
+    land, // the same polygons with their boxes, for the same feature
   };
 };
 
@@ -376,12 +397,15 @@ export const clearCache = (): void => {
 
 // Only `avoidOuterPins` reads the country polygons, and they are most of the
 // JSON (79% of the world map at height 60), so they are written only for it.
+// `land` is never written: it is `poly` again, and the JSON is as it was.
 export const getMapJSON = (settings: Settings): string => {
   validateMapSettings(settings);
   const map = getCachedMap(settings);
-  return JSON.stringify(
-    settings.avoidOuterPins ? map : { ...map, poly: undefined },
-  );
+  return JSON.stringify({
+    ...map,
+    poly: settings.avoidOuterPins ? map.poly : undefined,
+    land: undefined,
+  });
 };
 
 function createDottedMap({
