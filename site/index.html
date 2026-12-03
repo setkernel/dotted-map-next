@@ -3,12 +3,33 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Dotted World Map: world maps in dots or hexagons, as SVG</title>
+    <title>Dotted World Map: dotted and hexagon SVG maps for JavaScript</title>
     <meta
       name="description"
-      content="A small JavaScript library that draws the world, a region or any country as an SVG of dots or hexagons, with pins. Typed, and it runs in Node, the browser and at the edge."
+      content="Dotted World Map draws the world, a region or any country as an SVG of dots or hexagons, with pins. Typed, free and open source, for any JavaScript framework."
     />
     <link rel="canonical" href="https://dotted-world-map.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Dotted World Map" />
+    <meta property="og:url" content="https://dotted-world-map.com/" />
+    <meta
+      property="og:title"
+      content="Dotted World Map: dotted and hexagon SVG maps for JavaScript"
+    />
+    <meta
+      property="og:description"
+      content="Draw the world, a region or any country as an SVG of dots or hexagons, with pins. Typed, free and open source."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta
+      name="twitter:title"
+      content="Dotted World Map: dotted and hexagon SVG maps for JavaScript"
+    />
+    <meta
+      name="twitter:description"
+      content="Draw the world, a region or any country as an SVG of dots or hexagons, with pins. Typed, free and open source."
+    />
+    <!--jsonld-->
     <meta name="color-scheme" content="light dark" />
     <link
       rel="preload"
@@ -34,10 +55,10 @@
       <section class="hero">
         <h1>World maps, drawn in dots.</h1>
         <p class="lede">
-          A small library that turns the world, a region or any country into an
-          SVG of dots or hexagons, with pins where you want them. It returns a
-          string, so it works in Node, in the browser and at the edge, with any
-          framework or none.
+          Dotted World Map draws the world, a region or any country as an SVG of
+          dots or hexagons, with pins where you want them. It returns a string,
+          so it works on the server and in the browser, with any framework or
+          none.
         </p>
         <p class="install">
           <code>npm install @setkernel/dotted-map-next</code>
@@ -140,6 +161,11 @@ const svg = map.getSVG({ shape: 'circle', radius: 0.3, color: '#1f2328' });</cod
         </dl>
       </section>
 
+      <section class="faq" aria-labelledby="questions">
+        <h2 id="questions">Questions</h2>
+        <!--faq-->
+      </section>
+
       <section class="next" aria-labelledby="coming">
         <h2 id="coming">2.0 is on its way</h2>
         <p>
@@ -153,9 +179,11 @@ const svg = map.getSVG({ shape: 'circle', radius: 0.3, color: '#1f2328' });</cod
 
     <footer class="foot">
       <p>
-        MIT licence. Built on
-        <a href="https://github.com/NTag/dotted-map">dotted-map</a> by NTag.
-        Maintained by <a href="https://github.com/setkernel">setkernel</a>.
+        Free and open source under the MIT licence. Made by
+        <a href="https://github.com/setkernel">setkernel</a>.
+        <a href="https://github.com/setkernel/dotted-map-next"
+          >Source on GitHub</a
+        >.
       </p>
     </footer>
   </body>
