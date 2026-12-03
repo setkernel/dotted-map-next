@@ -77,9 +77,13 @@ jobs:
 
       - name: 🧪 Execute comprehensive pre-release testing
         run: |
-          npm run format:check || echo "⚠️ Code formatting issues found"
+          npm run format:check
+          npm run lint
+          npm run typecheck
+          npm run test:vitest:coverage
           npm run build
-          npm run test:all
+          npm run smoke
+          npm run size
 
       - name: 📤 Upload validated build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
