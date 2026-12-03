@@ -1,7 +1,9 @@
 // The Web Mercator projection behind the grid and the pins
 // (setkernel/dotted-map-next#52). Every value here was recorded on main at
 // 97e0473, where proj4 2.22.0 did the projection, so these tests hold the
-// built-in maths to the same dots and the same pins.
+// built-in maths to the same dots and the same pins. The default grid was
+// 'vertical' then (setkernel/dotted-map-next#72 made it 'diagonal'), so a map
+// whose values were recorded on the default names 'vertical' here.
 //
 // `x` and `y` are grid positions and are compared exactly. `lat` and `lng`
 // are compared to nine decimal places of a degree, under a millimetre on the
@@ -111,6 +113,7 @@ describe('A pin on the 180th meridian', () => {
   it('keeps lng: 180 for a cell on the meridian', () => {
     const map = new DottedMap({
       height: 20,
+      grid: 'vertical',
       region: {
         lat: { min: -85.0511, max: 85.0511 },
         lng: { min: -180, max: 180 },
@@ -131,6 +134,7 @@ describe('A pin at lng: -0', () => {
   it('gets x: 0 and not -0, which toEqual tells apart', () => {
     const map = new DottedMap({
       height: 20,
+      grid: 'vertical',
       region: { lat: { min: 0, max: 40 }, lng: { min: 0, max: 40 } },
     });
     expectPoint(map.getPin({ lat: 10, lng: -0 }), {
