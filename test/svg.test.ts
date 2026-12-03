@@ -6,7 +6,9 @@ import DottedMap from '../src/with-countries.js';
 // Maps with the same settings share one cached grid, and a pin is written into
 // it (setkernel/dotted-map-next#42). So the tests that add a pin use settings
 // that no other test in this file uses.
-const spain = () => new DottedMap({ height: 5, countries: ['ESP'] });
+// On the vertical grid, the 1.x default: these tests pin its output.
+const spain = () =>
+  new DottedMap({ height: 5, countries: ['ESP'], grid: 'vertical' });
 const madrid = { lat: 40.4, lng: -3.7 };
 
 type Draw = (x: number, y: number, r: number, fill: string) => string;
@@ -171,7 +173,12 @@ describe('getSVG', () => {
     ])(
       'with svgOptions %o is drawn in %s at radius %s',
       (svgOptions, fill, r) => {
-        const map = new DottedMap({ height: 8, width: 8, countries: ['ESP'] });
+        const map = new DottedMap({
+          height: 8,
+          width: 8,
+          countries: ['ESP'],
+          grid: 'vertical',
+        });
         const pin = map.addPin({ ...madrid, svgOptions })!;
         const svg = map.getSVG({ shape, color: '#000', radius: 0.2 });
         expect(elements(svg)).toEqual(
