@@ -58,11 +58,16 @@ export interface MapData {
   width: number;
   height: number;
   ystep: number;
+  /**
+   * The country polygons. `getMapJSON` writes them only when it is given
+   * `avoidOuterPins: true`.
+   */
   poly?: MultiPolygonFeature;
 }
 
 export interface WithoutCountriesSettings {
   map: MapData;
+  /** Needs `map.poly`: the constructor throws when the map has none. */
   avoidOuterPins?: boolean;
 }
 
@@ -226,6 +231,12 @@ function createDottedMapWithoutCountries({
   // maps share.
   const dots = map.points as unknown as Record<string, Point>;
   checkMap(width, height, dots);
+  // 1.x ignored `avoidOuterPins` here, and placed every pin.
+  if (avoidOuterPins && !poly) {
+    throw new Error(
+      'avoidOuterPins needs the country polygons, and this map has none: pass avoidOuterPins: true to getMapJSON and use the map it returns',
+    );
+  }
   // This map's own pins, by cell.
   const pins = new Map<string, Point>();
 
@@ -270,7 +281,7 @@ function createDottedMapWithoutCountries({
       const lat = checkCoordinate('lat', pin?.lat, MAX_LATITUDE);
       const lng = checkCoordinate('lng', pin?.lng, MAX_LONGITUDE);
       const [googleX, googleY] = proj4(def('GOOGLE'), [lng, lat]);
-      if (avoidOuterPins && poly) {
+      if (avoidOuterPins) {
         const wgs84Point = proj4(def('GOOGLE'), def('WGS84'), [
           googleX,
           googleY,

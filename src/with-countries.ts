@@ -314,9 +314,14 @@ const getMap = ({
 
 type ComputedMap = ReturnType<typeof getMap>;
 
-export const getMapJSON = (props: MapSettings): string => {
-  validateMapSettings(props);
-  return JSON.stringify(getMap(props));
+// Only `avoidOuterPins` reads the country polygons, and they are most of the
+// JSON (79% of the world map at height 60), so they are written only for it.
+export const getMapJSON = (settings: Settings): string => {
+  validateMapSettings(settings);
+  const map = getMap(settings);
+  return JSON.stringify(
+    settings.avoidOuterPins ? map : { ...map, poly: undefined },
+  );
 };
 
 const getCacheKey = ({
