@@ -278,9 +278,19 @@ const svg = map.getSVG({
   shape: 'circle',          // 'circle' | 'hexagon' (default: 'circle')
   backgroundColor: '#f0f0f0', // Background color (default: 'transparent')
   color: '#333333',         // Point color (default: 'currentColor')
-  radius: 0.5               // Point radius, a finite number of 0 or more (default: 0.5)
+  radius: 0.5,              // Point radius, a finite number of 0 or more (default: 0.5)
+  title: 'Offices',         // The map's name for screen readers (default: none)
+  description: 'Our 4 offices' // What the map shows, for screen readers; needs a title (default: none)
 });
 ```
+
+`title` and `description` say what a screen reader gets:
+
+- With a `title`, the map is one named image. The root has `role="img"` and `aria-label` with the title, a `<title>` is its first child, and a `<desc>` with the `description` follows when there is one:
+  `<svg … role="img" aria-label="Offices"><title>Offices</title><desc>Our 4 offices</desc>…`
+- Without a `title`, the root has `aria-hidden="true"`: an unnamed picture of dots is decoration, and a screen reader skips it. Thousands of unnamed shapes are not read out. A `title` that is empty or only white space counts as none, and a `description` is written only with a `title`.
+
+Pass a `title` when the map carries meaning, such as office locations. A map inside an element that has its own label, or in an `<img>` with an `alt`, needs none. Both texts are trimmed and XML-escaped, and the characters XML cannot hold (such as NUL) are left out. A `title` or a `description` that is not a string throws a `TypeError` that names the option.
 
 A colour (`color`, `backgroundColor` and a pin's `svgOptions.color`) is written as given when it is one of:
 

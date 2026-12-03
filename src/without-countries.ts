@@ -29,6 +29,17 @@ export interface SvgSettings {
   color?: string;
   backgroundColor?: string;
   radius?: number;
+  /**
+   * The map's name for a screen reader. With it the root has `role="img"` and
+   * `aria-label`, and a `<title>` is its first child. Without it, or when it
+   * is empty or only white space, the root has `aria-hidden="true"`.
+   */
+  title?: string;
+  /**
+   * A sentence that says what the map shows, in a `<desc>` after the
+   * `<title>`. Written only with a `title`.
+   */
+  description?: string;
 }
 
 export interface Point {
@@ -101,7 +112,8 @@ export interface DottedMapInstance {
    * Writes the map as an SVG string. With no argument, every setting has its
    * default: circles of radius 0.5 in `currentColor`. Throws a `TypeError` or
    * a `RangeError` that names the option when a `shape`, `color`,
-   * `backgroundColor` or `radius`, or a point's `svgOptions`, cannot be drawn.
+   * `backgroundColor` or `radius`, or a point's `svgOptions`, cannot be drawn,
+   * and a `TypeError` when a `title` or a `description` is not a string.
    */
   getSVG(settings?: SvgSettings): string;
   image: Image;
@@ -199,10 +211,27 @@ const XML_ENTITIES: Record<string, string> = {
   "'": '&#39;',
 };
 
-// Every string written into an attribute goes through this one function,
-// whatever filter ran before it.
+// Every string written into the SVG, in an attribute or as text, goes through
+// this one function, whatever filter ran before it.
 const escapeAttribute = (value: string): string =>
   value.replace(/[&<>"']/g, (char) => XML_ENTITIES[char]);
+
+// What XML 1.0 cannot hold, not even as `&#0;`: the control characters other
+// than tab, line feed and carriage return, half a surrogate pair, U+FFFE and
+// U+FFFF. One of them stops an XML parser, and the map in a file or an
+// `<img>` is then not drawn at all.
+const NOT_XML = /[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
+
+// A `title` or a `description` as it is written, in an attribute or as text.
+// It is free text: cleaned and escaped, and never refused for what it says.
+// '' when there is none: left out, empty or only white space.
+const checkText = (option: string, value: unknown): string => {
+  if (value === undefined) return '';
+  if (typeof value !== 'string') {
+    throw new TypeError(`${option} must be a string, got ${got(value)}`);
+  }
+  return escapeAttribute(value.replace(NOT_XML, '').trim());
+};
 
 // A coordinate or a size written into the SVG is finite and comes from
 // `Number`, which reads the whole value or none of it (`parseFloat` reads
@@ -380,6 +409,8 @@ function createDottedMapWithoutCountries({
       color = 'currentColor',
       backgroundColor = 'transparent',
       radius = 0.5,
+      title,
+      description,
     } = {}) {
       if (shape !== 'circle' && shape !== 'hexagon') {
         const Refused = typeof shape === 'string' ? RangeError : TypeError;
@@ -390,6 +421,8 @@ function createDottedMapWithoutCountries({
       const mapColor = checkColor('color', color);
       const mapBackgroundColor = checkColor('backgroundColor', backgroundColor);
       const mapRadius = checkRadius('radius', radius);
+      const name = checkText('title', title);
+      const about = checkText('description', description);
 
       const getPoint = ({ x, y, svgOptions }: Point) => {
         const sanitizedX = sanitizeNumericValue(x, 0);
@@ -431,7 +464,17 @@ function createDottedMapWithoutCountries({
         );
       }
 
-      return `<svg viewBox="0 0 ${sanitizeNumericValue(width)} ${sanitizeNumericValue(height)}" xmlns="http://www.w3.org/2000/svg">
+      // A map with a name is one image to a screen reader: the name, then the
+      // description, and none of the dots. A map with no name is decoration,
+      // and hidden: its thousands of unnamed shapes are not read out.
+      let accessibility = 'aria-hidden="true"';
+      if (name) {
+        if (about) drawn.unshift(`<desc>${about}</desc>`);
+        drawn.unshift(`<title>${name}</title>`);
+        accessibility = `role="img" aria-label="${name}"`;
+      }
+
+      return `<svg viewBox="0 0 ${sanitizeNumericValue(width)} ${sanitizeNumericValue(height)}" xmlns="http://www.w3.org/2000/svg" ${accessibility}>
         ${drawn.join('\n')}
       </svg>`;
     },
