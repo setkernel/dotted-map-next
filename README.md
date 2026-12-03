@@ -117,6 +117,19 @@ In `@setkernel/dotted-map-next`, the caching system has been completely fixed:
 - **Subsequent identical maps**: **0ms** (was 796ms in original)
 - **99.9% performance improvement** for repeated operations
 
+The cache holds at most 16 grids, one for each combination of `height`, `width`, `countries`, `region` and `grid`. The 17th pushes out the least recently used one, which is computed again the next time it is asked for. `getMapJSON()` reads and fills the same cache as `new DottedMap()`.
+
+`clearCache()` empties the cache, for a server that wants the memory back or a test that needs a cold start:
+
+```js
+import DottedMap, { clearCache } from '@setkernel/dotted-map-next';
+
+new DottedMap({ height: 60 }); // computed
+new DottedMap({ height: 60 }); // from the cache
+clearCache();
+new DottedMap({ height: 60 }); // computed again
+```
+
 ### Performance Comparison
 | Operation | Original dotted-map | @setkernel/dotted-map-next | Improvement |
 |-----------|-------------------|----------------|-------------|
@@ -281,6 +294,15 @@ const mapData = getMapJSON({ height: 60, grid: 'diagonal' });
 ```
 
 It takes the map options of `new DottedMap()`. With `avoidOuterPins: true` the result also holds the country polygons, which `avoidOuterPins` needs on a precomputed map (see [Precomputing the map](#precomputing-the-map)).
+
+#### `clearCache()`
+Empties the cache of computed grids, which holds at most 16 of them (see [Performance](#performance)). It takes no argument and returns nothing.
+
+```js
+import { clearCache } from '@setkernel/dotted-map-next';
+
+clearCache();
+```
 
 ## Security Features
 

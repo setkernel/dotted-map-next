@@ -100,7 +100,10 @@ const geojsonToMultiPolygons = (
   return { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates } };
 };
 
-const CACHE: Record<string, ComputedMap> = {};
+// The computed grids, least recently used first: a Map keeps its keys in the
+// order they were set, and a hit sets its key again.
+const CACHE_LIMIT = 16;
+const CACHE = new Map<string, ComputedMap>();
 
 const DEFAULT_WORLD_REGION: Region = {
   lat: { min: -56, max: 71 },
@@ -314,16 +317,6 @@ const getMap = ({
 
 type ComputedMap = ReturnType<typeof getMap>;
 
-// Only `avoidOuterPins` reads the country polygons, and they are most of the
-// JSON (79% of the world map at height 60), so they are written only for it.
-export const getMapJSON = (settings: Settings): string => {
-  validateMapSettings(settings);
-  const map = getMap(settings);
-  return JSON.stringify(
-    settings.avoidOuterPins ? map : { ...map, poly: undefined },
-  );
-};
-
 const getCacheKey = ({
   height = 0,
   width = 0,
@@ -340,23 +333,50 @@ const getCacheKey = ({
   ].join(' ');
 };
 
+// The callers validate the settings before the lookup: `width: 0` has the
+// cache key of no width.
+const getCachedMap = (settings: MapSettings): ComputedMap => {
+  const cacheKey = getCacheKey(settings);
+  let map = CACHE.get(cacheKey);
+  if (map) {
+    CACHE.delete(cacheKey);
+  } else {
+    // Computed before a grid is dropped: settings that throw drop nothing.
+    map = getMap(settings);
+    if (CACHE.size >= CACHE_LIMIT) {
+      CACHE.delete(CACHE.keys().next().value as string);
+    }
+  }
+  CACHE.set(cacheKey, map);
+  return map;
+};
+
+/** Empties the cache of computed grids, which holds at most 16 of them. */
+export const clearCache = (): void => {
+  CACHE.clear();
+};
+
+// Only `avoidOuterPins` reads the country polygons, and they are most of the
+// JSON (79% of the world map at height 60), so they are written only for it.
+export const getMapJSON = (settings: Settings): string => {
+  validateMapSettings(settings);
+  const map = getCachedMap(settings);
+  return JSON.stringify(
+    settings.avoidOuterPins ? map : { ...map, poly: undefined },
+  );
+};
+
 function createDottedMap({
   avoidOuterPins = false,
   ...args
 }: Settings = {}): DottedMapInstance {
-  // Before the cache lookup: `width: 0` has the cache key of no width.
   validateMapSettings(args);
-  const cacheKey = getCacheKey(args);
-
-  if (!CACHE[cacheKey]) {
-    CACHE[cacheKey] = getMap(args);
-  }
 
   return new DottedMapWithoutCountries({
     avoidOuterPins,
     // The cached grid is shared by every map with these settings, and a map
     // only reads it. Its dots are keyed by cell and carry only x and y.
-    map: CACHE[cacheKey] as unknown as MapData,
+    map: getCachedMap(args) as unknown as MapData,
   });
 }
 
