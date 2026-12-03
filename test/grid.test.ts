@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import DottedMap, { getMapJSON } from '../src/with-countries.js';
+import DottedMapWithoutCountries from '../src/without-countries.js';
 import type { Settings } from '../src/with-countries.js';
 
 const cells = (settings: Settings) =>
@@ -48,9 +49,11 @@ describe('The default grid', () => {
 
   it('is diagonal for getMapJSON({ height: 60 })', () => {
     const json = getMapJSON(WORLD);
-    const { grid, points } = JSON.parse(json);
-    expect(grid).toBe('diagonal');
-    expect(Object.keys(points)).toHaveLength(WORLD_1X.diagonal.dots);
+    const map = JSON.parse(json);
+    expect(map.grid).toBe('diagonal');
+    expect(new DottedMapWithoutCountries({ map }).getPoints()).toHaveLength(
+      WORLD_1X.diagonal.dots,
+    );
     expect(json).toBe(getMapJSON({ ...WORLD, grid: 'diagonal' }));
   });
 
@@ -73,12 +76,12 @@ describe("grid: 'vertical'", () => {
   });
 
   it('gives the points of 1.x in getMapJSON', () => {
-    const { grid, points } = JSON.parse(
-      getMapJSON({ ...FRANCE, grid: 'vertical' }),
-    );
-    expect(grid).toBe('vertical');
+    const map = JSON.parse(getMapJSON({ ...FRANCE, grid: 'vertical' }));
+    expect(map.grid).toBe('vertical');
     expect(
-      Object.values<{ x: number; y: number }>(points).map(({ x, y }) => [x, y]),
+      new DottedMapWithoutCountries({ map })
+        .getPoints()
+        .map(({ x, y }) => [x, y]),
     ).toEqual(FRANCE_1X_VERTICAL);
   });
 });

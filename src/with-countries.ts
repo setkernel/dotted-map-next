@@ -260,7 +260,7 @@ const getMap = ({
   countries = [],
   region,
   grid = DEFAULT_GRID,
-}: MapSettings) => {
+}: MapSettings): MapData => {
   let geojson = geojsonWorld;
   if (countries.length > 0) {
     geojson = {
@@ -287,7 +287,7 @@ const getMap = ({
   width ??= Math.round(((height as number) * X_RANGE) / Y_RANGE);
   height ??= Math.round((width * Y_RANGE) / X_RANGE);
 
-  const points: Record<string, { x: number; y: number }> = {};
+  const runsByRow: number[][] = [];
   const ystep = grid === 'diagonal' ? Math.sqrt(3) / 2 : 1;
 
   // The loop below runs a point-in-polygon test for each cell, so the limit
@@ -301,6 +301,9 @@ const getMap = ({
   }
 
   for (let y = 0; y * ystep < height; y += 1) {
+    // The dots of this row as runs: the column of a run's first dot, then the
+    // number of dots in the run.
+    const runs: number[] = [];
     for (let x = 0; x < width; x += 1) {
       const localx = y % 2 === 0 && grid === 'diagonal' ? x + 0.5 : x;
       const localy = y * ystep;
@@ -311,25 +314,26 @@ const getMap = ({
       );
 
       if (inside(wgs84Point, poly as InsidePolygon)) {
-        points[[x, y].join(';')] = { x: localx, y: localy };
+        const last = runs.length - 1;
+        // A dot in the column after a run makes that run one dot longer.
+        if (last > 0 && runs[last - 1] + runs[last] === x) runs[last] += 1;
+        else runs.push(x, 1);
       }
     }
+    runsByRow.push(runs);
   }
 
+  // The format of a precomputed map, and the cached grid too. Nothing that
+  // follows from these fields is stored: the `without-countries` entry
+  // rebuilds each dot and the projection values from them.
   return {
-    points,
-    X_MIN,
-    Y_MIN,
-    X_MAX,
-    Y_MAX,
-    X_RANGE,
-    Y_RANGE,
-    region,
+    version: 2,
     grid,
-    height,
     width,
-    ystep,
-    poly, // include polygon data for avoidOuterPins feature
+    height,
+    region,
+    rows: runsByRow,
+    poly, // the country polygons, for avoidOuterPins
   };
 };
 
@@ -374,8 +378,9 @@ export const clearCache = (): void => {
   CACHE.clear();
 };
 
-// Only `avoidOuterPins` reads the country polygons, and they are most of the
-// JSON (79% of the world map at height 60), so they are written only for it.
+// Only `avoidOuterPins` reads the country polygons, and they are nearly all of
+// the JSON (99% of the world map at height 60), so they are written only for
+// it.
 export const getMapJSON = (settings: Settings): string => {
   validateMapSettings(settings);
   const map = getCachedMap(settings);
@@ -393,8 +398,8 @@ function createDottedMap({
   return new DottedMapWithoutCountries({
     avoidOuterPins,
     // The cached grid is shared by every map with these settings, and a map
-    // only reads it. Its dots are keyed by cell and carry only x and y.
-    map: getCachedMap(args) as unknown as MapData,
+    // only reads it.
+    map: getCachedMap(args),
   });
 }
 

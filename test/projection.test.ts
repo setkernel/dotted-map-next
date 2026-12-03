@@ -146,12 +146,21 @@ describe('A pin at lng: -0', () => {
   });
 });
 
+// The precomputed entry rebuilds the projection values from the region
+// (setkernel/dotted-map-next#57). 1.x read `X_MIN`, `Y_MAX`, `X_RANGE`,
+// `Y_RANGE` and `ystep` from the map.
 describe('A pin on a precomputed map that cannot place it', () => {
-  it.each(['X_MIN', 'Y_MAX', 'X_RANGE', 'Y_RANGE', 'ystep'])(
-    'without map.%s: addPin and getPin throw, and no pin is stored',
-    (field) => {
-      const data = JSON.parse(getMapJSON({ height: 10 }));
-      delete data[field];
+  const lat = { min: 0, max: 40 };
+  const lng = { min: 0, max: 40 };
+
+  it.each([
+    ['no height', { lat: { min: 10, max: 10 }, lng }],
+    ['no width', { lat, lng: { min: 10, max: 10 } }],
+    ['the South Pole, which has no value', { lat: { min: -90, max: 40 }, lng }],
+  ])(
+    'with a region of %s: addPin and getPin throw, and no pin is stored',
+    (_name, region) => {
+      const data = { ...JSON.parse(getMapJSON({ height: 10 })), region };
 
       const map = new DottedMapWithoutCountries({ map: data });
       const count = map.getPoints().length;
@@ -159,6 +168,25 @@ describe('A pin on a precomputed map that cannot place it', () => {
         expect(() => method(PARIS)).toThrow(TypeError);
       }
       expect(map.getPoints()).toHaveLength(count);
+    },
+  );
+
+  it.each([
+    ['lat', 'min'],
+    ['lat', 'max'],
+    ['lng', 'min'],
+    ['lng', 'max'],
+  ] as const)(
+    'without map.region.%s.%s: the constructor throws a TypeError that names it',
+    (axis, bound) => {
+      const data = JSON.parse(getMapJSON({ height: 10 }));
+      delete data.region[axis][bound];
+
+      const build = () => new DottedMapWithoutCountries({ map: data });
+      expect(build).toThrow(TypeError);
+      expect(build).toThrow(
+        `map.region.${axis}.${bound} must be a finite number`,
+      );
     },
   );
 });

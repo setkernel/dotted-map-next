@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import DottedMap, { getMapJSON } from '../src/with-countries.js';
 import DottedMapWithoutCountries from '../src/without-countries.js';
-import type { Pin, Settings } from '../src/with-countries.js';
+import type { MapData, Pin, Settings } from '../src/with-countries.js';
 
 const GRIDS = ['vertical', 'diagonal'] as const;
 const MAPS: [string, Settings][] = [
@@ -58,19 +58,43 @@ describe.each(CASES)(
       expect(light.getSVG(svgSettings)).toBe(full.getSVG(svgSettings));
     });
 
-    it('is keyed by column and row, and carries the size, the grid and the region', () => {
+    it('holds the version, the grid, the size, the region and the dots of each row as runs (setkernel/dotted-map-next#57)', () => {
       const map = JSON.parse(getMapJSON(settings));
-      const { image } = new DottedMap(settings);
+      const full = new DottedMap(settings);
       const ystep = grid === 'diagonal' ? Math.sqrt(3) / 2 : 1;
 
-      expect(map).toMatchObject({ ...image, grid, ystep });
-      const keys = Object.keys(map.points);
-      expect(keys.length).toBeGreaterThan(0);
-      for (const key of keys) {
-        const [column, row] = key.split(';').map(Number);
+      // 1.x wrote each dot as `"x;y": { x, y }`, and seven numbers that follow
+      // from the region and the grid.
+      expect(Object.keys(map)).toEqual([
+        'version',
+        'grid',
+        'width',
+        'height',
+        'region',
+        'rows',
+      ]);
+      expect(map).toMatchObject({ version: 2, grid, ...full.image });
+
+      // One array for each row of the grid. A run is the column of its first
+      // dot, then its number of dots, and a gap comes before the next run.
+      expect(map.rows).toHaveLength(Math.ceil(map.height / ystep));
+      const dots: { x: number; y: number }[] = [];
+      map.rows.forEach((runs: number[], row: number) => {
         const shift = grid === 'diagonal' && row % 2 === 0 ? 0.5 : 0;
-        expect(map.points[key]).toEqual({ x: column + shift, y: row * ystep });
-      }
+        expect(runs.length % 2).toBe(0);
+        let end = -1;
+        for (let i = 0; i < runs.length; i += 2) {
+          const [start, length] = [runs[i], runs[i + 1]];
+          expect(start).toBeGreaterThan(end);
+          expect(length).toBeGreaterThanOrEqual(1);
+          end = start + length;
+          for (let column = start; column < end; column += 1) {
+            dots.push({ x: column + shift, y: row * ystep });
+          }
+        }
+        expect(end).toBeLessThanOrEqual(Math.ceil(map.width));
+      });
+      expect(dots).toEqual(full.getPoints());
     });
 
     it('places each pin on the cell the main entry places it on', () => {
@@ -118,28 +142,77 @@ describe.each(CASES)(
       }
       expect(light.getSVG(svgSettings)).toBe(full.getSVG(svgSettings));
     });
+  },
+);
 
-    it('reads the output of getPoints, pins included, as the points of a map', () => {
-      const full = new DottedMap(settings);
-      for (const pin of PINS) full.addPin(pin);
-      const points = full.getPoints();
+// setkernel/dotted-map-next#57: the four maps the format was measured on. A
+// grid at height 200 takes about 3 s to compute, and over 30 s under coverage.
+describe.each(GRIDS)(
+  'the world on the %s grid, in the compact format',
+  (grid) => {
+    it.each([60, 200])(
+      'at height %d has the points of the main entry',
+      (height) => {
+        const settings = { height, grid };
+        const points = new DottedMap(settings).getPoints();
 
-      const map = JSON.parse(getMapJSON(settings));
-      const light = new DottedMapWithoutCountries({
-        map: { ...map, points: JSON.parse(JSON.stringify(points)) },
-      });
-      expect(light.getPoints()).toEqual(points);
-      expect(light.getSVG(svgSettings)).toBe(full.getSVG(svgSettings));
+        expect(points.length).toBeGreaterThan(2000);
+        expect(precomputed(settings).getPoints()).toEqual(points);
+      },
+      300_000,
+    );
 
-      // A cell that came with a pin is still one cell: a new pin replaces it.
-      const again = light.addPin({ ...PINS[0], data: 'again' });
-      expect(light.getPoints()).toHaveLength(points.length);
-      expect(light.getPoints().filter(({ data }) => data === 'again')).toEqual([
-        again,
-      ]);
+    it('at height 60 is under 3,000 B without the polygons', () => {
+      // 1.x, points only: 64,135 B on the vertical grid, 124,200 B on the
+      // diagonal one.
+      const json = getMapJSON({ height: 60, grid });
+      expect(json).not.toContain('Polygon');
+      expect(Buffer.byteLength(json)).toBeLessThan(3000);
     });
   },
 );
+
+// What getMapJSON wrote before the format had a version (1.x, and main up to
+// b11a929) for the world at `height: 2, width: 2` on the vertical grid,
+// without its polygons.
+const MAP_OF_1X = {
+  points: { '0;0': { x: 0, y: 0 }, '1;1': { x: 1, y: 1 } },
+  X_MIN: -19926188.85199597,
+  Y_MIN: -7558415.656081783,
+  X_MAX: 19926188.85199597,
+  Y_MAX: 11402272.159297233,
+  X_RANGE: 39852377.70399194,
+  Y_RANGE: 18960687.815379016,
+  region: { lat: { min: -56, max: 71 }, lng: { min: -179, max: 179 } },
+  grid: 'vertical',
+  height: 2,
+  width: 2,
+  ystep: 1,
+};
+const REGENERATE = 'regenerate the map with getMapJSON from 2.x';
+
+describe('A map in a format that is not version 2 (setkernel/dotted-map-next#57)', () => {
+  const build = (map: unknown) => () =>
+    new DottedMapWithoutCountries({ map: map as MapData });
+
+  it('made by 1.x, with no version and a points object, throws the regenerate error', () => {
+    expect(build(MAP_OF_1X)).toThrow(
+      `map.version must be 2, got undefined: ${REGENERATE}`,
+    );
+  });
+
+  it.each<[string, unknown, string]>([
+    ['an older version', 1, '1'],
+    ['a newer version', 3, '3'],
+    ['the version as a string', '2', '"2"'],
+    ['a version that is not a number', null, 'object'],
+  ])('with %s throws the regenerate error', (_name, version, got) => {
+    const map = { ...JSON.parse(getMapJSON({ height: 12 })), version };
+    expect(build(map)).toThrow(
+      `map.version must be 2, got ${got}: ${REGENERATE}`,
+    );
+  });
+});
 
 describe('getSVG of a precomputed map', () => {
   it.each<[string, (map: DottedMap) => string]>([

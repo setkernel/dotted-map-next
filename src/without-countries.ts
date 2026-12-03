@@ -57,19 +57,23 @@ export interface MultiPolygonFeature {
   geometry: { type: 'MultiPolygon'; coordinates: number[][][][] };
 }
 
-/** A precomputed map, for example `JSON.parse(getMapJSON(settings))`. */
+/** A precomputed map: `JSON.parse(getMapJSON(settings))`. */
 export interface MapData {
-  /** Typed as in 1.x; `getMapJSON` gives an object keyed by `"x;y"`. */
-  points: Point[];
-  X_MIN: number;
-  Y_MAX: number;
-  X_RANGE: number;
-  Y_RANGE: number;
-  region: Region;
+  /**
+   * The format of the map. `getMapJSON` of 2.x writes 2, and a map with no
+   * version (1.x wrote none) or with another one is refused.
+   */
+  version: 2;
   grid: Grid;
   width: number;
   height: number;
-  ystep: number;
+  region: Region;
+  /**
+   * The dots: one array for each row of the grid, from the top. A row holds
+   * its runs of dots from the left, two numbers for each run: the column of
+   * its first dot, then the number of dots in it.
+   */
+  rows: number[][];
   /**
    * The country polygons. `getMapJSON` writes them only when it is given
    * `avoidOuterPins: true`.
@@ -78,6 +82,10 @@ export interface MapData {
 }
 
 export interface WithoutCountriesSettings {
+  /**
+   * Read and never changed. Its dots are read once, for the first map built
+   * from the object: a change made to it after that may not be seen.
+   */
   map: MapData;
   /** Needs `map.poly`: the constructor throws when the map has none. */
   avoidOuterPins?: boolean;
@@ -199,8 +207,7 @@ const checkRadius = (option: string, value: unknown): number => {
 
 // A pin's own colour and radius; each is `undefined` where the pin sets none.
 // `addPin` checks them, so the error points at the pin. `getSVG` checks them
-// again as it writes them: a point may have changed since, or have come with
-// a precomputed map.
+// again as it writes them: a point may have changed since.
 const checkSvgOptions = (svgOptions: SvgOptions): SvgOptions => {
   const { color, radius } = svgOptions;
   return {
@@ -240,8 +247,8 @@ const checkText = (option: string, value: unknown): string => {
 
 // A coordinate written into the SVG is finite and comes from `Number`, which
 // reads the whole value or none of it (`parseFloat` reads '5px' as 5). The
-// viewBox needs none of this: `checkMap` took `width` and `height` only as
-// finite numbers, and a map never reads them again.
+// viewBox needs none of this: the constructor took `width` and `height` only
+// as finite numbers, and a map never reads them again.
 const sanitizeNumericValue = (value: unknown): number => {
   const num = Number(value);
   return Number.isFinite(num) ? num : 0;
@@ -271,37 +278,56 @@ const checkCoordinate = (
   return value;
 };
 
-// Grids whose points passed `checkMap`. The main entry builds every map from
-// one cached grid, and a map only reads its grid. So the points of a grid are
-// checked once, when it is first used: a map from the cache then costs no
-// walk over every point.
-const checkedPoints = new WeakSet<object>();
+// The most dots one map holds: the main entry builds no grid with more cells.
+// A run is two numbers whatever its length, so without a limit a few bytes of
+// `rows` could ask for any number of dots.
+const MAX_DOTS = 1_000_000;
 
-// `width` and `height` go into the viewBox and `x` and `y` into every dot. In
-// the precomputed entry they come from the caller's JSON, so a value that is
-// not a finite number is refused here, before a map exists.
-const checkMap = (
-  width: unknown,
-  height: unknown,
-  points: Record<string, Point>,
-): void => {
-  if (!Number.isFinite(width)) throw notFinite('map.width');
-  if (!Number.isFinite(height)) throw notFinite('map.height');
+// The dots of each map that was read. The main entry builds every map from one
+// cached grid, and a map only reads its dots. So the rows of a map are checked
+// and turned into dots once, when it is first used: a map from the cache then
+// costs no walk over every dot.
+const dotsOf = new WeakMap<MapData, Point[]>();
 
-  if (typeof points !== 'object' || points === null) {
-    throw new TypeError('map.points must be an object');
-  }
-  if (checkedPoints.has(points)) return;
-  for (const key of Object.keys(points)) {
-    const point = points[key];
-    if (!Number.isFinite(point?.x)) {
-      throw notFinite(`map.points[${JSON.stringify(key)}].x`);
+// The dots of `rows`, each where the main entry put it. In the precomputed
+// entry `rows` comes from the caller's JSON, so a row that is not made of runs
+// of whole columns, each after the run before, is refused here, before a map
+// exists: the `x` and `y` of every dot are finite numbers, and no cell has
+// two dots.
+const readDots = ({ rows, grid }: MapData, ystep: number): Point[] => {
+  if (!Array.isArray(rows)) throw new TypeError('map.rows must be an array');
+  const dots: Point[] = [];
+  rows.forEach((runs, row) => {
+    const shift = row % 2 === 0 && grid === 'diagonal' ? 0.5 : 0;
+    // The first column that the next run may start in.
+    let free = 0;
+    // A row that is not an array is read as one run with no numbers.
+    const numbers: number[] = Array.isArray(runs) ? runs : [NaN];
+    for (let i = 0; i < numbers.length; i += 2) {
+      const start = numbers[i];
+      const length = numbers[i + 1];
+      if (
+        !Number.isInteger(start) ||
+        !Number.isInteger(length) ||
+        start < free ||
+        length < 1
+      ) {
+        throw new TypeError(
+          `map.rows[${row}] must be pairs of a column and a number of dots, each run after the one before`,
+        );
+      }
+      if (dots.length + length > MAX_DOTS) {
+        throw new RangeError(`map.rows must hold at most ${MAX_DOTS} dots`);
+      }
+      // Counted, not `column < free`: past 2 ** 53 a column plus one is the
+      // same column.
+      for (let dot = 0; dot < length; dot += 1) {
+        dots.push({ x: start + dot + shift, y: row * ystep } as Point);
+      }
+      free = start + length;
     }
-    if (!Number.isFinite(point?.y)) {
-      throw notFinite(`map.points[${JSON.stringify(key)}].y`);
-    }
-  }
-  checkedPoints.add(points);
+  });
+  return dots;
 };
 
 function createDottedMapWithoutCountries({
@@ -309,22 +335,49 @@ function createDottedMapWithoutCountries({
   avoidOuterPins = false,
 }: WithoutCountriesSettings): DottedMapInstance {
   const {
-    X_MIN,
-    Y_MAX,
-    X_RANGE,
-    Y_RANGE,
-    region,
+    version,
     grid,
     width,
     height,
-    ystep,
+    region,
     poly, // polygon data for avoidOuterPins feature
   } = map;
-  // The grid's dots: an object keyed by cell (from getMapJSON) or an array.
-  // Never written to: it is the caller's object, or the cached grid that other
-  // maps share.
-  const dots = map.points as unknown as Record<string, Point>;
-  checkMap(width, height, dots);
+  // Every field comes from the caller's JSON in the precomputed entry, so each
+  // one a map reads is checked here, before a map exists. 1.x wrote no
+  // version, and its maps are refused by that.
+  if (version !== 2) {
+    throw new Error(
+      `${refused('map.version', '2', version).message}: regenerate the map with getMapJSON from 2.x`,
+    );
+  }
+  // `width` and `height` go into the viewBox.
+  if (!Number.isFinite(width)) throw notFinite('map.width');
+  if (!Number.isFinite(height)) throw notFinite('map.height');
+  if (grid !== 'vertical' && grid !== 'diagonal') {
+    throw refused('map.grid', "'vertical' or 'diagonal'", grid);
+  }
+
+  // What follows from the fields is rebuilt as the main entry computed it:
+  // the row height, the corners of the region in Web Mercator, and the dots.
+  const ystep = grid === 'diagonal' ? Math.sqrt(3) / 2 : 1;
+  const corner = (bound: 'min' | 'max') => {
+    for (const axis of ['lng', 'lat'] as const) {
+      if (!Number.isFinite(region?.[axis]?.[bound])) {
+        throw notFinite(`map.region.${axis}.${bound}`);
+      }
+    }
+    return toMercator(region.lng[bound], region.lat[bound]);
+  };
+  const [X_MIN, Y_MIN] = corner('min');
+  const [X_MAX, Y_MAX] = corner('max');
+  const X_RANGE = X_MAX - X_MIN;
+  const Y_RANGE = Y_MAX - Y_MIN;
+  // Never written to: every map built from this `map` shares the dots.
+  let dots = dotsOf.get(map);
+  if (!dots) {
+    dots = readDots(map, ystep);
+    dotsOf.set(map, dots);
+  }
   // 1.x ignored `avoidOuterPins` here, and placed every pin.
   if (avoidOuterPins && !poly) {
     throw new Error(
@@ -347,9 +400,9 @@ function createDottedMapWithoutCountries({
   // Every point of this map: each dot of the grid, or the pin on its cell,
   // then the pins on cells that have no dot.
   const mergePoints = (ownDot: (dot: Point) => Point): Point[] => {
-    if (pins.size === 0) return Object.values(dots).map(ownDot);
+    if (pins.size === 0) return dots.map(ownDot);
     const unplaced = new Map(pins);
-    const points = Object.values(dots).map((dot) => {
+    const points = dots.map((dot) => {
       const key = cellKey(dot);
       const pin = unplaced.get(key);
       if (pin === undefined) return ownDot(dot);
@@ -395,10 +448,10 @@ function createDottedMapWithoutCountries({
 
       const cellX = (localx * X_RANGE) / width + X_MIN;
       const cellY = Y_MAX - (localy * Y_RANGE) / height;
-      // The cell comes from the map's own numbers. In the precomputed entry
-      // they are the caller's JSON, and a missing or zero one gives the pin no
-      // position. It is refused here, so `addPin` never stores a pin at NaN.
-      // The sum is finite only when both parts are.
+      // The cell comes from the map's region. One with no width or no height,
+      // or with a latitude that has no value on the projection, gives the pin
+      // no position. It is refused here, so `addPin` never stores a pin at
+      // NaN. The sum is finite only when both parts are.
       if (!Number.isFinite(cellX + cellY)) {
         throw notFinite("the pin's position on this map");
       }

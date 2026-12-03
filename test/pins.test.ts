@@ -88,21 +88,11 @@ describe.each(['vertical', 'diagonal'] as const)(
 
       expect(data).toEqual(original);
       expect(map.getPoints()).toHaveLength(
-        Object.keys(original.points).length + 1,
+        new DottedMap(settings).getPoints().length + 1,
       );
       expect(
         new DottedMapWithoutCountries({ map: data }).getSVG({}),
       ).not.toContain(PIN_COLOR);
-    });
-
-    it('A pin replaces its dot when the precomputed points are an array', () => {
-      const data = JSON.parse(getMapJSON(settings));
-      data.points = Object.values(data.points);
-
-      const map = new DottedMapWithoutCountries({ map: data });
-      const pin = map.addPin(PARIS);
-      expect(map.getPoints()).toHaveLength(data.points.length);
-      expect(dotsAt(map, PARIS)).toEqual([pin]);
     });
   },
 );
