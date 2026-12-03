@@ -1,0 +1,112 @@
+// The cache of computed grids: at most 16, the least recently used one goes
+// first, `clearCache()` empties it, and `getMapJSON` shares it.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import inside from '@turf/boolean-point-in-polygon';
+import DottedMap, { clearCache, getMapJSON } from '../src/with-countries.js';
+import type { Settings } from '../src/with-countries.js';
+
+// Computing a grid runs one point-in-polygon test for each cell, and a grid
+// from the cache runs none: the calls tell the two apart, with no timing.
+vi.mock('@turf/boolean-point-in-polygon', async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import('@turf/boolean-point-in-polygon')>();
+  return { ...original, default: vi.fn(original.default) };
+});
+
+const computes = (build: () => unknown) => {
+  vi.mocked(inside).mockClear();
+  build();
+  return vi.mocked(inside).mock.calls.length > 0;
+};
+
+// Distinct settings: 17 small grids, one more than the cache holds.
+const settings: Settings[] = Array.from({ length: 17 }, (_, index) => ({
+  height: 4,
+  width: 4 + index,
+}));
+const [first, second, ...others] = settings;
+const last = others[others.length - 1];
+
+beforeEach(() => {
+  clearCache();
+});
+
+describe('The grid cache', () => {
+  it('holds 16 grids: the 17th pushes the first one out', () => {
+    for (const each of settings) {
+      expect(computes(() => new DottedMap(each))).toBe(true);
+    }
+
+    // The 16 newest are all held.
+    for (const each of settings.slice(1)) {
+      expect(computes(() => new DottedMap(each))).toBe(false);
+    }
+
+    // The first one is computed again, and that pushes the second one out.
+    expect(computes(() => new DottedMap(first))).toBe(true);
+    expect(computes(() => new DottedMap(first))).toBe(false);
+    expect(computes(() => new DottedMap(second))).toBe(true);
+  });
+
+  it('drops the least recently used grid, not the oldest', () => {
+    for (const each of settings.slice(0, 16)) {
+      new DottedMap(each);
+    }
+    expect(computes(() => new DottedMap(first))).toBe(false);
+
+    expect(computes(() => new DottedMap(last))).toBe(true);
+    expect(computes(() => new DottedMap(first))).toBe(false);
+    expect(computes(() => new DottedMap(second))).toBe(true);
+  });
+
+  it('drops nothing for settings that throw', () => {
+    for (const each of settings.slice(0, 16)) {
+      new DottedMap(each);
+    }
+    expect(() => new DottedMap({ height: 1001, width: 1000 })).toThrow(
+      'above the limit',
+    );
+    for (const each of settings.slice(0, 16)) {
+      expect(computes(() => new DottedMap(each))).toBe(false);
+    }
+  });
+});
+
+describe('clearCache', () => {
+  it('empties the cache', () => {
+    expect(computes(() => new DottedMap(first))).toBe(true);
+    expect(computes(() => new DottedMap(first))).toBe(false);
+
+    expect(clearCache()).toBeUndefined();
+    expect(computes(() => new DottedMap(first))).toBe(true);
+  });
+});
+
+describe('getMapJSON and the cache', () => {
+  it('reads the grid that new DottedMap computed', () => {
+    new DottedMap(first);
+    let cached = '';
+    expect(computes(() => (cached = getMapJSON(first)))).toBe(false);
+    // `avoidOuterPins` changes what is written, not the grid.
+    expect(computes(() => getMapJSON({ ...first, avoidOuterPins: true }))).toBe(
+      false,
+    );
+
+    clearCache();
+    expect(getMapJSON(first)).toBe(cached);
+  });
+
+  it('fills the cache for new DottedMap', () => {
+    expect(computes(() => getMapJSON(first))).toBe(true);
+    expect(computes(() => getMapJSON(first))).toBe(false);
+    expect(computes(() => new DottedMap(first))).toBe(false);
+  });
+
+  it('writes no pin of a map with the same settings', () => {
+    const settings = { height: 24 };
+    const before = getMapJSON(settings);
+    const map = new DottedMap(settings);
+    expect(map.addPin({ lat: 48.8566, lng: 2.3522 })).toBeDefined();
+    expect(getMapJSON(settings)).toBe(before);
+  });
+});
