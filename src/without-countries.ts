@@ -93,6 +93,11 @@ export interface WithoutCountriesSettings {
 
 export interface Image {
   region: Region;
+  /**
+   * The size of the grid, in grid units, as it was asked for. It is not the
+   * size of the `viewBox`, which starts at -0.5 and ends half a unit after
+   * the last column and the last row.
+   */
   width: number;
   height: number;
 }
@@ -247,8 +252,11 @@ const checkText = (option: string, value: unknown): string => {
 
 // A coordinate written into the SVG is finite and comes from `Number`, which
 // reads the whole value or none of it (`parseFloat` reads '5px' as 5). The
-// viewBox needs none of this: the constructor took `width` and `height` only
-// as finite numbers, and a map never reads them again.
+// viewBox height goes through it too: the constructor took `width` and
+// `height` only as finite numbers, but on the diagonal grid, where a row is
+// less than a unit high, the row count of a `height` close to
+// `Number.MAX_VALUE` is not finite. The viewBox width comes from `width`
+// alone, so it needs none of this.
 const sanitizeNumericValue = (value: unknown): number => {
   const num = Number(value);
   return Number.isFinite(num) ? num : 0;
@@ -392,6 +400,25 @@ function createDottedMapWithoutCountries({
   // This map's own pins, by cell.
   const pins = new Map<string, Point>();
 
+  // The viewBox holds every dot of the grid whole, up to a radius of 0.5. The
+  // first column and the first row have their centres at 0, so it starts half
+  // a unit before them, and it ends half a unit after the last ones. On the
+  // diagonal grid every other row is half a unit further right, and the rows
+  // are `ystep` apart.
+  //
+  // The grid has a row for each `row * ystep < height`. The division can round
+  // to the other side of a whole number when `height` is a whole number of
+  // rows, or one float away from it, so the count is set right by that test.
+  let rows = Math.ceil(height / ystep);
+  if ((rows - 1) * ystep >= height) rows -= 1;
+  else if (rows * ystep < height) rows += 1;
+  // The last column's centre is at `Math.ceil(width) - 1`, or half a unit
+  // more on the diagonal grid, and the last row's is at `(rows - 1) * ystep`.
+  // The viewBox is one unit more than each. Only its height can be other than
+  // a finite number (see `sanitizeNumericValue`).
+  const boxWidth = Math.ceil(width) + (grid === 'diagonal' ? 0.5 : 0);
+  const viewBox = `-0.5 -0.5 ${boxWidth} ${sanitizeNumericValue((rows - 1) * ystep + 1)}`;
+
   // The cell (column, row) of a drawn position. On a diagonal grid the two
   // differ: x is half a column further on even rows, and y is the row * ystep.
   const cellKey = ({ x, y }: Point) => {
@@ -517,13 +544,13 @@ function createDottedMapWithoutCountries({
 
       const drawn = mergePoints((dot) => dot).map(getPoint);
       // The background is part of the drawing: a rectangle over the whole
-      // viewBox, under the dots, and none for `transparent`, the default. A
-      // `style` attribute on the root is refused by a Content-Security-Policy
-      // whose `style-src` has no 'unsafe-inline', and dropped by tools that
-      // convert the SVG.
+      // viewBox, from its origin, under the dots, and none for `transparent`,
+      // the default. A `style` attribute on the root is refused by a
+      // Content-Security-Policy whose `style-src` has no 'unsafe-inline', and
+      // dropped by tools that convert the SVG.
       if (!/^transparent$/i.test(mapBackgroundColor)) {
         drawn.unshift(
-          `<rect width="100%" height="100%" fill="${escapeAttribute(mapBackgroundColor)}" />`,
+          `<rect x="-0.5" y="-0.5" width="100%" height="100%" fill="${escapeAttribute(mapBackgroundColor)}" />`,
         );
       }
 
@@ -537,7 +564,7 @@ function createDottedMapWithoutCountries({
         accessibility = `role="img" aria-label="${name}"`;
       }
 
-      return `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" ${accessibility}>
+      return `<svg viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg" ${accessibility}>
         ${drawn.join('\n')}
       </svg>`;
     },
