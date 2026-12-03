@@ -1,6 +1,5 @@
-import proj4 from 'proj4';
 import inside from '@turf/boolean-point-in-polygon';
-import { def } from './projection';
+import { fromMercator, toMercator } from './projection';
 import DottedMapWithoutCountries from './without-countries';
 import type {
   DottedMapInstance,
@@ -279,8 +278,8 @@ const getMap = ({
 
   const poly = geojsonToMultiPolygons(geojson);
 
-  const [X_MIN, Y_MIN] = proj4(def('GOOGLE'), [region.lng.min, region.lat.min]);
-  const [X_MAX, Y_MAX] = proj4(def('GOOGLE'), [region.lng.max, region.lat.max]);
+  const [X_MIN, Y_MIN] = toMercator(region.lng.min, region.lat.min);
+  const [X_MAX, Y_MAX] = toMercator(region.lng.max, region.lat.max);
   const X_RANGE = X_MAX - X_MIN;
   const Y_RANGE = Y_MAX - Y_MIN;
 
@@ -306,11 +305,10 @@ const getMap = ({
       const localx = y % 2 === 0 && grid === 'diagonal' ? x + 0.5 : x;
       const localy = y * ystep;
 
-      const pointGoogle = [
+      const wgs84Point = fromMercator(
         (localx / width) * X_RANGE + X_MIN,
         Y_MAX - (localy / height) * Y_RANGE,
-      ];
-      const wgs84Point = proj4(def('GOOGLE'), def('WGS84'), pointGoogle);
+      );
 
       if (inside(wgs84Point, poly as InsidePolygon)) {
         points[[x, y].join(';')] = { x: localx, y: localy };
