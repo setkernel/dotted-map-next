@@ -570,11 +570,15 @@ describe('the viewBox', () => {
       expect(cut).toHaveLength(0);
     });
 
-    // The last two sizes are not a whole number of cells.
+    // The second and third sizes are not a whole number of cells. The last two
+    // are 3 diagonal rows, and one float above 9 of them (so 10 rows): sizes
+    // where `height / ystep` rounds to the wrong side of a whole number.
     it.each<[string, Settings]>([
       ['height: 8', { height: 8 }],
       ['height: 7.5', { height: 7.5 }],
       ['width: 12.5', { width: 12.5 }],
+      ['height: 3 rows', { height: (3 * Math.sqrt(3)) / 2 }],
+      ['height: just over 9 rows', { height: 7.794228634059948 }],
     ])(
       'leaves half a unit around the outermost dot centres on every side, at %s',
       (_name, size) => {

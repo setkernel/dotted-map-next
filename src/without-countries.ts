@@ -341,7 +341,13 @@ function createDottedMapWithoutCountries({
   // diagonal grid every other row is half a unit further right, and the rows
   // are `ystep` apart.
   const lastX = Math.ceil(width) - (grid === 'diagonal' ? 0.5 : 1);
-  const lastY = (Math.ceil(height / ystep) - 1) * ystep;
+  // The grid has a row for each `row * ystep < height`. The division can round
+  // to the other side of a whole number when `height` is a whole number of
+  // rows, or one float away from it, so the count is set right by that test.
+  let rows = Math.ceil(height / ystep);
+  if ((rows - 1) * ystep >= height) rows -= 1;
+  else if (rows * ystep < height) rows += 1;
+  const lastY = (rows - 1) * ystep;
   const viewBox = [-0.5, -0.5, lastX + 1, lastY + 1]
     .map((value) => sanitizeNumericValue(value))
     .join(' ');
