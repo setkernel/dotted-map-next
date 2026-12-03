@@ -139,9 +139,9 @@ const notFinite = (field: string): TypeError =>
   new TypeError(`${field} must be a finite number`);
 
 // Grids whose points passed `checkMap`. The main entry builds every map from
-// one cached grid, and `addPin` writes pins into the grid it is given, also a
-// pin with no `x` and `y` (one that `avoidOuterPins` rejects). So the points
-// of a grid are checked once, when it is first used, not on every `new`.
+// one cached grid, and a map only reads its grid. So the points of a grid are
+// checked once, when it is first used: a map from the cache then costs no
+// walk over every point.
 const checkedPoints = new WeakSet<object>();
 
 // `width` and `height` go into the viewBox and `x` and `y` into every dot. In
