@@ -133,10 +133,15 @@ describe('country codes', () => {
   it('gives each of the 180 features its own code', () => {
     expect(codes).toHaveLength(180);
     expect(new Set(codes).size).toBe(180);
-    // Each code selects its own feature: the map carries that outline.
+    // Each code selects its own feature: the map carries that outline, which
+    // getMapJSON includes only for avoidOuterPins (#56).
     world.features.forEach((feature, index) => {
       const { poly } = JSON.parse(
-        getMapJSON({ height: 1, countries: [codes[index]] }),
+        getMapJSON({
+          height: 1,
+          countries: [codes[index]],
+          avoidOuterPins: true,
+        }),
       );
       expect(poly.geometry.coordinates, codes[index]).toEqual(
         feature.geometry.type === 'Polygon'
