@@ -194,7 +194,7 @@ string is 110,237 bytes against 134,825, with 14% more dots, because the colour 
   <rect x="-0.5" y="-0.5" width="100%" height="100%" fill="…"/>  <!-- only with `backgroundColor` -->
   <g data-country="FRA"><circle cx="64.5" cy="13.86" r=".3"/>…</g>
   <g data-country="DEU" color="…">…</g>                     <!-- `countryColors` sets `color` on the group -->
-  <g data-pin=""><circle cx="65" cy="13.86" r=".6"/><circle cx="37" cy="19.92" r=".4" color="…"/>…</g>
+  <g data-pin=""><circle cx="64" cy="16.45" r=".6"/><circle cx="37" cy="19.92" r=".4" color="…"/>…</g>
 </svg>
 ```
 
