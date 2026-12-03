@@ -34,7 +34,8 @@
     "prepack": "npm run clean && npm run build",
     "format": "prettier --write \"src/**/*.ts\" \"*.{ts,mts}\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"*.{ts,mts}\"",
-    "size": "ls -lh index.js index.mjs without-countries.js without-countries.mjs"
+    "smoke": "node scripts/smoke-pack.mjs",
+    "size": "node scripts/check-size.mjs"
   },
   "keywords": [
     "map",
