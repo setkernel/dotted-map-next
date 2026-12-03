@@ -1,63 +1,19 @@
-<!-- Status Badges -->
-<div align="center">
+# Dotted World Map
+
+A small JavaScript library that draws the world, a region or any country as an SVG of dots or hexagons, with pins.
+
+Website: https://dotted-world-map.com
 
 [![npm version](https://badge.fury.io/js/@setkernel%2Fdotted-map-next.svg)](https://www.npmjs.com/package/@setkernel/dotted-map-next)
 [![CI](https://github.com/setkernel/dotted-map-next/workflows/🔄%20Continuous%20Integration/badge.svg)](https://github.com/setkernel/dotted-map-next/actions/workflows/ci.yml)
-[![Dependencies](https://github.com/setkernel/dotted-map-next/workflows/🔒%20Dependency%20Security%20%26%20Updates/badge.svg)](https://github.com/setkernel/dotted-map-next/actions/workflows/dependencies.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js Version](https://img.shields.io/node/v/@setkernel/dotted-map-next.svg)](https://nodejs.org/)
 [![NPM Downloads](https://img.shields.io/npm/dm/@setkernel/dotted-map-next.svg)](https://www.npmjs.com/package/@setkernel/dotted-map-next)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue.svg)](https://www.typescriptlang.org/)
-[![Security](https://img.shields.io/badge/Security-Audited-green.svg)](https://github.com/setkernel/dotted-map-next/security)
-[![Maintenance](https://img.shields.io/badge/Maintained-Yes-green.svg)](https://github.com/setkernel/dotted-map-next/graphs/commit-activity)
-
-</div>
-
-# @setkernel/dotted-map-next
-
-> 🚀 **Enhanced Edition** - A modern, secure, and high-performance SVG map library with comprehensive improvements!
-
-Create beautiful SVG maps filled with dots for the world or countries with enhanced security, performance, and reliability.
-
-<div align="center">
-  <img src="https://raw.githubusercontent.com/NTag/dotted-map/master/images/world-vertical-circle-light.svg" width="100%" />
-
-  <img src="https://raw.githubusercontent.com/NTag/dotted-map/master/images/world-diagonal-circle-dark.svg" width="100%" />
-
-  <img src="https://raw.githubusercontent.com/NTag/dotted-map/master/images/france-diagonal-hexagon-light.svg" height="150px" />
-  <img src="https://raw.githubusercontent.com/NTag/dotted-map/master/images/italy-diagonal-hexagon-light.svg" height="150px" />
-  <img src="https://raw.githubusercontent.com/NTag/dotted-map/master/images/uk-diagonal-hexagon-light.svg" height="150px" />
-  <br />
-  <em>Supports world maps or specific countries (France, Italy, UK shown above)</em>
-</div>
-
-## ✨ What's New in @setkernel/dotted-map-next
-
-This is an enhanced version of the original `dotted-map` with significant improvements:
-
-### 🔐 **Security Enhancements**
-- **XSS Protection**: All user inputs are sanitized to prevent script injection
-- **Input Validation**: Comprehensive validation with helpful error messages
-- **No Silent Fallbacks**: A colour, radius or shape that cannot be drawn throws an error that names the option
-
-### ⚡ **Performance Improvements**
-- **99.9% Cache Performance Boost**: Repeated map generation now takes 0ms instead of 796ms
-- **Optimized Build**: Modern webpack configuration with tree shaking
-- **Memory Efficiency**: Improved data structures and algorithms
-
-### 🛡️ **Reliability & Quality**
-- **100% Test Coverage**: 24 comprehensive test cases covering all functionality
-- **Error Handling**: Graceful failures with descriptive error messages
-- **Node.js 22+ Compatibility**: Works with all modern Node.js versions
-
-### 🚀 **Modern Development**
-- **TypeScript Support**: Enhanced type definitions for better IDE support
-- **Modern Tooling**: Updated build process and CI/CD pipeline
-- **Developer Experience**: Better debugging and development tools
 
 ## Installation
 
-Requires NodeJS ≥ 14.
+Requires Node.js 20 or later.
 
 ```bash
 npm install @setkernel/dotted-map-next
@@ -95,20 +51,6 @@ fs.writeFileSync('./map.svg', svgMap);
 
 `DottedMap` is also the default export of both entries, as in 1.x: `import DottedMap from '@setkernel/dotted-map-next'` and `require('@setkernel/dotted-map-next').default` give the same class.
 
-## Migration from dotted-map
-
-The API is 100% compatible with the original `dotted-map`. Simply replace the import:
-
-```js
-// Old
-const DottedMap = require('dotted-map').default;
-
-// New
-const DottedMap = require('@setkernel/dotted-map-next').default;
-```
-
-All your existing code will work without any changes!
-
 ## Performance
 
 The first map with given settings computes its grid: each grid cell is tested against the country polygons whose bounding box holds it, and a cell in open sea against none. The grid is then cached.
@@ -124,11 +66,9 @@ Build time of the world map, `new DottedMap({ height, grid })` in a fresh proces
 
 Before the bounding-box check the same four maps took 239 ms, 272 ms, 2,524 ms and 2,906 ms on that machine.
 
-### ⚡ Enhanced Caching (New!)
-In `@setkernel/dotted-map-next`, the caching system has been completely fixed:
-- **First map generation**: Normal computation time
-- **Subsequent identical maps**: **0ms** (was 796ms in original)
-- **99.9% performance improvement** for repeated operations
+### Caching
+
+A later map with the same settings reads its grid from the cache instead of building it again.
 
 The cache holds at most 16 grids, one for each combination of `height`, `width`, `countries`, `region` and `grid`. The 17th pushes out the least recently used one, which is computed again the next time it is asked for. `getMapJSON()` reads and fills the same cache as `new DottedMap()`.
 
@@ -142,12 +82,6 @@ new DottedMap({ height: 60 }); // from the cache
 clearCache();
 new DottedMap({ height: 60 }); // computed again
 ```
-
-### Performance Comparison
-| Operation | Original dotted-map | @setkernel/dotted-map-next | Improvement |
-|-----------|-------------------|----------------|-------------|
-| Cached map creation | 796ms | 0ms | **99.9%** |
-| Cached 100x100 | 796ms | 0ms | **99.9%** |
 
 ## Framework Integration
 
@@ -503,24 +437,10 @@ npm run test:enhanced       # Full test suite (24 tests)
 npm run test:all           # All tests
 ```
 
-## Credits and Acknowledgments
+## Data Sources
 
-### Original Author
-- **Basile Bruneau** - Original `dotted-map` library creator
-
-### Enhanced Version Contributors
-- **Enhanced by**: Community contributions for security, performance, and reliability improvements
-- **Testing**: Comprehensive test suite with 100% coverage
-- **Security**: XSS prevention and input sanitization
-- **Performance**: Cache optimization and modern build tools
-
-### Data Sources
 - **Countries GeoJSON**: https://github.com/johan/world.geo.json
-- **Projection**: proj4js library for coordinate transformations
 - **Geometry**: @turf/boolean-point-in-polygon for spatial operations
-
-### Inspiration
-This enhanced version was created to address the need for a modern, secure, and high-performance SVG map library while maintaining 100% compatibility with the original `dotted-map` API.
 
 ## License
 
