@@ -134,10 +134,10 @@ describe.each([
   ['the main entry', (settings: Settings) => new DottedMap(settings)],
   [
     'the precomputed entry',
-    ({ avoidOuterPins, ...settings }: Settings) =>
+    (settings: Settings) =>
       new DottedMapWithoutCountries({
         map: JSON.parse(getMapJSON(settings)),
-        avoidOuterPins,
+        avoidOuterPins: settings.avoidOuterPins,
       }),
   ],
 ])('A pin outside the countries, on %s', (_entry, build) => {
@@ -212,6 +212,42 @@ describe('A pin with a bad lat or lng', () => {
       const point = map.getPin(pin);
       expect(Number.isFinite(point?.x)).toBe(true);
       expect(Number.isFinite(point?.y)).toBe(true);
+    }
+  });
+});
+
+// setkernel/dotted-map-next#56. Only avoidOuterPins reads the country
+// polygons, and they were 79% of the world map's JSON at height 60.
+describe('The country polygons of a precomputed map', () => {
+  const WORLD = { height: 60 };
+
+  it('are left out by getMapJSON: the world at height 60 is under 70,000 B', () => {
+    const json = getMapJSON(WORLD);
+    expect(JSON.parse(json)).not.toHaveProperty('poly');
+    expect(json).not.toContain('Polygon');
+    expect(Buffer.byteLength(json)).toBeLessThan(70_000);
+  });
+
+  it('are written by getMapJSON with avoidOuterPins: true, and nothing else changes', () => {
+    const { poly, ...grid } = JSON.parse(
+      getMapJSON({ ...WORLD, avoidOuterPins: true }),
+    );
+    expect(poly.type).toBe('Feature');
+    expect(poly.geometry.type).toBe('MultiPolygon');
+    expect(poly.geometry.coordinates.length).toBeGreaterThan(0);
+    expect(grid).toEqual(JSON.parse(getMapJSON(WORLD)));
+  });
+
+  it('are needed by avoidOuterPins: without them the precomputed entry throws and names the fix', () => {
+    const map = JSON.parse(getMapJSON(FRANCE));
+    expect(
+      () => new DottedMapWithoutCountries({ map, avoidOuterPins: true }),
+    ).toThrow('pass avoidOuterPins: true to getMapJSON');
+
+    // Without avoidOuterPins the same map needs no polygons.
+    for (const avoidOuterPins of [false, undefined]) {
+      const plain = new DottedMapWithoutCountries({ map, avoidOuterPins });
+      expect(plain.getPin(NEW_YORK)?.x).toBeLessThan(0);
     }
   });
 });
