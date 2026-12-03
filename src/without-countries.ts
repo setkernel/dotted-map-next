@@ -245,8 +245,9 @@ const checkText = (option: string, value: unknown): string => {
 
 // A coordinate written into the SVG is finite and comes from `Number`, which
 // reads the whole value or none of it (`parseFloat` reads '5px' as 5). The
-// viewBox goes through it too: `checkMap` took `width` and `height` only as
-// finite numbers, but it does not check `ystep`, which sets the viewBox height.
+// viewBox height goes through it too: `checkMap` took `width` and `height`
+// only as finite numbers, but it does not check `ystep`, which sets that
+// height. The viewBox width comes from `width` alone, so it needs none of this.
 const sanitizeNumericValue = (value: unknown): number => {
   const num = Number(value);
   return Number.isFinite(num) ? num : 0;
@@ -349,17 +350,19 @@ function createDottedMapWithoutCountries({
   // a unit before them, and it ends half a unit after the last ones. On the
   // diagonal grid every other row is half a unit further right, and the rows
   // are `ystep` apart.
-  const lastX = Math.ceil(width) - (grid === 'diagonal' ? 0.5 : 1);
+  //
   // The grid has a row for each `row * ystep < height`. The division can round
   // to the other side of a whole number when `height` is a whole number of
   // rows, or one float away from it, so the count is set right by that test.
   let rows = Math.ceil(height / ystep);
   if ((rows - 1) * ystep >= height) rows -= 1;
   else if (rows * ystep < height) rows += 1;
-  const lastY = (rows - 1) * ystep;
-  const viewBox = [-0.5, -0.5, lastX + 1, lastY + 1]
-    .map((value) => sanitizeNumericValue(value))
-    .join(' ');
+  // The last column's centre is at `Math.ceil(width) - 1`, or half a unit
+  // more on the diagonal grid, and the last row's is at `(rows - 1) * ystep`.
+  // The viewBox is one unit more than each. Only its height can be other than
+  // a finite number (see `sanitizeNumericValue`).
+  const boxWidth = Math.ceil(width) + (grid === 'diagonal' ? 0.5 : 0);
+  const viewBox = `-0.5 -0.5 ${boxWidth} ${sanitizeNumericValue((rows - 1) * ystep + 1)}`;
 
   // The cell (column, row) of a drawn position. On a diagonal grid the two
   // differ: x is half a column further on even rows, and y is the row * ystep.
