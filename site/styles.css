@@ -154,11 +154,11 @@ h2 {
   margin: 0;
 }
 
+/* The dots take the text colour, or a colour the page's CSS gives the map. */
 .map svg {
   display: block;
   width: 100%;
   height: auto;
-  color: var(--ink);
 }
 
 .map-hero {
@@ -424,6 +424,84 @@ legend strong + code {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
+}
+
+.guides ul {
+  max-width: var(--measure);
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.guides li + li {
+  margin-top: 0.4rem;
+}
+
+/* A guide page: one question, its answer, then code and the map it draws. */
+.guide {
+  max-width: 52rem;
+}
+
+.crumbs {
+  padding-top: clamp(1rem, 4vw, 2.5rem);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.guide h1 {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  margin-top: 1rem;
+}
+
+.guide h2 {
+  margin-top: 3rem;
+}
+
+.guide p,
+.guide > ul {
+  max-width: var(--measure);
+}
+
+.guide .code {
+  margin: 1.5rem 0 0;
+}
+
+.guide .code figcaption {
+  margin: 0 0 0.4rem;
+}
+
+.guide .code pre {
+  margin: 0;
+}
+
+.guide .map {
+  margin: 1.5rem 0 0;
+}
+
+.guide .map svg {
+  max-height: 32rem;
+}
+
+.table {
+  overflow-x: auto;
+  margin-top: 1.25rem;
+}
+
+.table table {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 0.4rem 0.75rem 0.4rem 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table .num {
+  text-align: right;
 }
 
 .foot {

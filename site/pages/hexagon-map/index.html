@@ -1,0 +1,53 @@
+<!--
+question: How do I make a hexagon world map as SVG?
+name: Hexagon maps
+description: Draw the world or one country as an SVG of hexagons in JavaScript with shape: 'hexagon': the code, the map it draws, and what radius means for a hexagon.
+answer: Create a `DottedMap` from `@setkernel/dotted-map-next` and call `getSVG({ shape: 'hexagon' })`: it returns the world as an SVG string of hexagons. Pass `countries` to the map for one country, and `radius` to `getSVG()` to size the hexagons.
+related: pins, dark-mode, server-and-edge
+playground: height=40&shape=hexagon
+-->
+<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>
+
+<h2 id="world">The world in hexagons</h2>
+<p>
+  <code>height</code> is the number of rows of the grid. The map's
+  <code>title</code> is what a screen reader says: without one, the map is
+  hidden from it as decoration.
+</p>
+<!--example:world.mjs-->
+
+<h2 id="country">One country</h2>
+<p>
+  <code>countries</code> takes ISO 3166-1 alpha-3 codes, such as
+  <code>'AUS'</code>, and the grid fits what you asked for. At a
+  <code>radius</code> of <code>0.5</code>, the hexagons touch edge to edge.
+</p>
+<!--example:country.mjs-->
+
+<h2 id="radius">What radius means for a hexagon</h2>
+<p>
+  <code>radius</code> is in grid units: one unit is the distance between two
+  neighbouring dots in a row. For a hexagon it is the distance from the centre
+  to the middle of a side, so a hexagon is 2 × <code>radius</code> wide and
+  about 2.31 × <code>radius</code> tall, and wraps exactly around the circle of
+  the same <code>radius</code>.
+</p>
+<ul>
+  <li>
+    <code>0.3</code>, the default, leaves a gap of 0.4 between two hexagons in
+    a row.
+  </li>
+  <li>
+    <code>0.5</code> makes them tile edge to edge on the diagonal grid, the
+    default grid.
+  </li>
+  <li>
+    A pin on a hexagon map is a hexagon too, and its
+    <code>svgOptions.radius</code> means the same.
+  </li>
+</ul>
+<p>
+  Coming from 1.x, which drew a hexagon √3 times as large for the same
+  <code>radius</code>: multiply the old <code>radius</code> by 1.732 to keep the
+  same picture.
+</p>

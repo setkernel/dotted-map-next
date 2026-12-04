@@ -1,0 +1,34 @@
+<!--
+question: How do I highlight some countries on a dotted map?
+name: Highlight countries
+description: Highlight countries on a dotted SVG world map: colour them with the countryColors option, or with CSS on each country's data-country group. Code and live maps.
+answer: Pass `countryColors` to `getSVG()`, such as `{ FRA: '#e8590c' }`: the dots of each country you list take its colour, and every other dot keeps the map's `color`. For a map inline in a page, CSS works too, because each country's dots are in a group of their own: `[data-country='FRA'] { color: #e8590c; }`.
+related: pins, dark-mode, react
+playground: height=40&color=%238c959f&countryColors=FRA+%23e8590c%0ADEU+%23e8590c%0AJPN+%230969da
+-->
+<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>
+
+<h2 id="country-colors">With countryColors</h2>
+<p>
+  The keys are the countries' ISO 3166-1 alpha-3 codes, and the values are CSS
+  colours. The colours are written into the SVG, so they stay when the SVG is a
+  file, an <code>&lt;img&gt;</code>, an email or a social image, where page CSS
+  cannot reach it.
+</p>
+<!--example:country-colors.mjs-->
+
+<h2 id="css">With CSS</h2>
+<p>
+  Each country's dots are in a <code>&lt;g data-country="BRA"&gt;</code>, and
+  with the default <code>color</code>, <code>currentColor</code>, each dot takes
+  the colour of its group. So CSS can colour a map that is inline in a page,
+  follow the page's theme, and change on hover, with no new SVG.
+</p>
+<!--example:css-map.mjs markets.css-->
+<p>
+  A <code>color</code> passed to <code>getSVG()</code> is the dots'
+  <code>fill</code>: set <code>fill</code> in place of <code>color</code> in
+  these rules to override it. To know which country is under the pointer, one
+  listener on the map reads
+  <code>event.target.closest('[data-country]')?.dataset.country</code>.
+</p>

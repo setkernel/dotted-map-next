@@ -1,0 +1,38 @@
+<!--
+question: dotted-map, svg-dotted-map, cobe or this: which one?
+name: Compare
+description: dotted-map, svg-dotted-map, cobe or @setkernel/dotted-map-next: what each one draws, measured sizes and speed, the rows where we lose, and when to pick each.
+answer: Pick `@setkernel/dotted-map-next` for a world, region or country map as an SVG of dots or hexagons, with pins, drawn on the server, at the edge or in the browser. Pick cobe for a spinning globe drawn with WebGL, svg-dotted-map to get the dots' positions and draw them yourself with no dependencies, and dotted-map, which this library is forked from, when its smaller gzipped SVG matters more to you than its larger bundle and slower first map.
+related: server-and-edge, hexagon-map, react
+-->
+<!--measured-->
+
+<h2 id="pick">When to pick each</h2>
+<ul>
+  <li>
+    <strong>@setkernel/dotted-map-next</strong> returns an SVG string of dots or
+    hexagons: the world, a box of latitude and longitude, or any countries,
+    with pins. Each country's dots are in a group of their own for CSS, the
+    types ship with it, and a light entry draws precomputed maps. It runs in
+    Node.js, edge functions and browsers.
+  </li>
+  <li>
+    <strong>dotted-map</strong> is the library this one is forked from. It
+    draws the same kinds of SVG maps, and has a light entry for precomputed
+    maps too.
+  </li>
+  <li>
+    <strong>svg-dotted-map</strong> returns an array of points and leaves
+    drawing them to you: it makes no SVG and has no precomputed map.
+  </li>
+  <li>
+    <strong>cobe</strong> draws a WebGL globe on a canvas, in the browser: it
+    makes no SVG and builds no grid of this kind.
+  </li>
+</ul>
+
+<h2 id="numbers">The numbers</h2>
+<!--numbers:Against the alternatives-->
+
+<h2 id="we-lose">Where an alternative is better</h2>
+<!--numbers:Where an alternative is better than us-->
