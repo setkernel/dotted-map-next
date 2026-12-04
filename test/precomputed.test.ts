@@ -228,7 +228,7 @@ describe('getSVG of a precomputed map', () => {
 
       expect(svg).toBe(draw(new DottedMap(settings)));
       expect(svg).toContain('<g fill="currentColor">');
-      expect(svg.match(/ r="0\.5"\/>/g)).toHaveLength(light.getPoints().length);
+      expect(svg.match(/ r="0\.3"\/>/g)).toHaveLength(light.getPoints().length);
     },
   );
 });

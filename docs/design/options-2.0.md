@@ -110,7 +110,9 @@ Each of these issues has its rows above, or a reason why it needs none.
 ## Defaults, chosen by comparison
 
 Each sheet shows its candidates on a light page (`#ffffff`, text `#1f2328`) and a dark page
-(`#0d1117`, text `#e6edf3`). The cells named "1.x" hold the library's real output. The other
+(`#0d1117`, text `#e6edf3`). The cells named "1.x" are drawn as 1.1.2 drew them: the vertical
+grid, radius 0.5 in the unit 1.x gave each shape, black dots, and a `viewBox` that starts at the
+centre of the first dot. The library no longer draws that, so the script does. The other
 cells take the page's text colour through `currentColor`. A candidate is named `grid-radius`.
 
 ### Grid: `diagonal` wins
@@ -201,7 +203,7 @@ It is also the quietest of the candidates that can be seen. A caller who wants a
 `new DottedMap({ height: 60 }).getSVG()`
 
 **Before (1.1.2).** The call throws `TypeError: Cannot read properties of undefined (reading
-'shape')`, because `getSVG` needs an argument. The render below is `getSVG({})`:
+'shape')`, because `getSVG` needs an argument. The render below shows `getSVG({})`:
 
 ![1.x zero-config output on a light and a dark page](renders/zero-config-before.svg)
 
@@ -218,7 +220,8 @@ It is also the quietest of the candidates that can be seen. A caller who wants a
 ![2.0 zero-config output on a light and a dark page](renders/zero-config-after.svg)
 
 The map takes the page's text colour, so it is right on both pages with no option and no JS. The
-string is 110,237 bytes against 134,825, with 14% more dots, because the colour is written once.
+string is 110,237 bytes against the 134,825 of 1.1.2, with 14% more dots, because the colour is
+written once.
 
 ## Output markup
 
@@ -274,6 +277,6 @@ Each needs a line in the 2.0 migration notes.
 npm run build && node scripts/render-candidates.mjs
 ```
 
-The script imports the built package, so it draws what the build in the tree does. The files in
-`renders/` are generated: change the script, not the files. `.gitignore` ignores `*.svg`, so a
-new render file needs `git add -f`.
+The script imports the built package and draws every cell from its grid, so the dots are where the
+build in the tree puts them. The files in `renders/` are generated: change the script, not the
+files. `.gitignore` ignores `*.svg`, so a new render file needs `git add -f`.

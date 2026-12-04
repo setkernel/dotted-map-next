@@ -53,7 +53,7 @@ const background = (fill: string) =>
   `<rect x="-0.5" y="-0.5" width="100%" height="100%" fill="${fill}"/>`;
 
 describe('getSVG', () => {
-  it('writes the root from the map size and one circle of radius 0.5 per point', () => {
+  it('writes the root from the map size and one circle of radius 0.3 per point', () => {
     const map = spain();
     const svg = map.getSVG({ color: '#000' });
     expect(map.image).toMatchObject({ width: 6, height: 5 });
@@ -62,7 +62,7 @@ describe('getSVG', () => {
     );
     expect(svg).toMatch(/"\/><\/g><\/svg>$/);
     expect(elements(svg)).toEqual(
-      map.getPoints().map(({ x, y }) => circle(x, y, 0.5)),
+      map.getPoints().map(({ x, y }) => circle(x, y, 0.3)),
     );
   });
 
@@ -108,6 +108,70 @@ describe('getSVG', () => {
     ]);
   });
 
+  // On the diagonal grid a dot has six neighbours, each one unit away, and a
+  // hexagon's sides are `radius` from its centre. So at radius 0.5 a hexagon
+  // meets each neighbour on one whole side: no gap and no overlap
+  // (setkernel/dotted-map-next#71).
+  it('hexagons of radius 0.5 on the diagonal grid share one whole side with each of their six neighbours', () => {
+    // Every cell of this region is land, so no neighbour is missing.
+    const map = new DottedMap({
+      height: 11,
+      width: 11,
+      region: { lat: { min: 20, max: 30 }, lng: { min: 0, max: 20 } },
+      grid: 'diagonal',
+    });
+    const points = map.getPoints();
+    const polygons = elements(
+      map.getSVG({ shape: 'hexagon', color: '#000', radius: 0.5 }),
+    );
+    const EPSILON = 1e-9;
+    const cornersAt = (x: number, y: number) => {
+      const index = points.findIndex(
+        (point) =>
+          Math.abs(point.x - x) < EPSILON && Math.abs(point.y - y) < EPSILON,
+      );
+      expect(index).not.toBe(-1);
+      return /^<polygon points="([^"]*)"/
+        .exec(polygons[index])![1]
+        .split(' ')
+        .map((corner) => corner.split(',').map(Number));
+    };
+    // The third row: its dots are half a unit to the right.
+    const ystep = Math.sqrt(3) / 2;
+    const [x, y] = [4.5, 2 * ystep];
+    const own = cornersAt(x, y);
+    const neighbours = [
+      [x + 1, y],
+      [x + 0.5, y + ystep],
+      [x - 0.5, y + ystep],
+      [x - 1, y],
+      [x - 0.5, y - ystep],
+      [x + 0.5, y - ystep],
+    ];
+    // How many neighbours meet the hexagon at each of its corners.
+    const met = own.map(() => 0);
+    for (const [nx, ny] of neighbours) {
+      const theirs = cornersAt(nx, ny);
+      const shared = own.flatMap(([cx, cy], corner) =>
+        theirs.some(
+          ([tx, ty]) =>
+            Math.abs(cx - tx) < EPSILON && Math.abs(cy - ty) < EPSILON,
+        )
+          ? [corner]
+          : [],
+      );
+      // Two corners, the two ends of one side: 2 × 0.5 / √3 apart. The two
+      // centres are on each side of it, so the hexagons cannot overlap. The
+      // SVG writes 3 decimals, so the side is that length to within 0.005.
+      expect(shared).toHaveLength(2);
+      const [[ax, ay], [bx, by]] = shared.map((corner) => own[corner]);
+      expect(Math.hypot(ax - bx, ay - by)).toBeCloseTo(1 / Math.sqrt(3), 2);
+      shared.forEach((corner) => (met[corner] += 1));
+    }
+    // Each side goes to one neighbour, so two neighbours meet at each corner.
+    expect(met).toEqual([2, 2, 2, 2, 2, 2]);
+  });
+
   it.each([
     '#abc',
     '#a1b2c3',
@@ -138,7 +202,7 @@ describe('getSVG', () => {
     "writes the colour %s as given, as color, as backgroundColor and as a pin's svgOptions.color",
     (color) => {
       const map = spain();
-      const dots = map.getPoints().map(({ x, y }) => circle(x, y, 0.5));
+      const dots = map.getPoints().map(({ x, y }) => circle(x, y, 0.3));
       expect(map.getSVG({ color })).toContain(
         `${group(color)}${dots.join('')}</g>`,
       );
@@ -151,7 +215,7 @@ describe('getSVG', () => {
 
       const pin = map.addPin({ ...madrid, svgOptions: { color } })!;
       expect(map.getSVG({ color: '#000' })).toContain(
-        circle(pin.x, pin.y, 0.5, color),
+        circle(pin.x, pin.y, 0.3, color),
       );
     },
   );
@@ -208,7 +272,7 @@ describe('getSVG', () => {
       );
       expect(svg).toContain(group('#423B38'));
       expect(elements(svg)).toEqual(
-        map.getPoints().map(({ x, y }) => draw(x, y, radius ?? 0.5)),
+        map.getPoints().map(({ x, y }) => draw(x, y, radius ?? 0.3)),
       );
     },
   );
@@ -412,7 +476,7 @@ describe('known bugs', () => {
     '%s draws every dot in currentColor, the default (setkernel/dotted-map-next#46)',
     (_call, draw) => {
       const map = spain();
-      const dots = map.getPoints().map(({ x, y }) => circle(x, y, 0.5));
+      const dots = map.getPoints().map(({ x, y }) => circle(x, y, 0.3));
       expect(draw(map)).toContain(
         `${group('currentColor')}${dots.join('')}</g>`,
       );
