@@ -221,6 +221,10 @@ const pin = map.addPin({
 });
 ```
 
+Every `svgOptions` can be left out. A pin with no `svgOptions.radius` is drawn at twice the map's `radius`, so `map.addPin({ lat, lng })` is a dot of 0.6 on dots of 0.3, and with `getSVG({ radius: 0.22 })` it is 0.44. A pin with no `svgOptions.color` is drawn in the map's `color`. A pin's own `svgOptions.radius` is drawn as given, `0` too.
+
+Upgrading from 1.x: a pin with no `svgOptions.radius` was drawn at the map's `radius`, the same size as a dot, so it could not be seen. To keep that, pass the map's radius as the pin's `svgOptions.radius`.
+
 #### `map.getPin(coordinates)`
 Get pin coordinates for a lat/lng position.
 
@@ -385,7 +389,7 @@ try {
 }
 ```
 
-Upgrading from 1.x: the default `color` is `currentColor` (1.x wrote `current`, which is not a colour, and browsers drew black), so pass `color: '#000'` to keep black dots when the SVG is inline in a page whose text is not black. A colour, a radius or a shape that 1.x replaced without a word by `#000000`, `0.5` or circles now throws: fix the value, or catch the error where the value comes from user input. A radius above 1000 is drawn as given. A pin's `svgOptions.radius` of `0` is drawn with `r="0"` (1.x drew the map's radius): leave it out to get the map's radius. `getSVG()` can be called with no argument.
+Upgrading from 1.x: the default `color` is `currentColor` (1.x wrote `current`, which is not a colour, and browsers drew black), so pass `color: '#000'` to keep black dots when the SVG is inline in a page whose text is not black. A colour, a radius or a shape that 1.x replaced without a word by `#000000`, `0.5` or circles now throws: fix the value, or catch the error where the value comes from user input. A radius above 1000 is drawn as given. A pin's `svgOptions.radius` of `0` is drawn with `r="0"` (1.x drew the map's radius): leave it out to get the default, twice the map's radius. `getSVG()` can be called with no argument.
 
 ### Input Validation
 `new DottedMap()` and `getMapJSON()` check their settings and throw before any map is computed:
