@@ -68,7 +68,8 @@ a {
   text-underline-offset: 3px;
 }
 
-a:hover {
+a:hover,
+.play button:hover {
   color: var(--accent);
 }
 
@@ -177,6 +178,7 @@ main > section:not(.hero) {
 }
 
 .quick p,
+.play > p,
 .next p {
   max-width: var(--measure);
 }
@@ -244,6 +246,150 @@ pre {
   color: var(--muted);
 }
 
+/* Playground: the controls read like a map legend, each group under the call
+   it feeds. On a phone the map stays in view above them; from 56rem it sits
+   beside them, with its code. */
+.play-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem);
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--accent);
+}
+
+.stage {
+  display: contents;
+}
+
+.preview {
+  order: -1;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.5rem 0;
+  background: var(--paper);
+}
+
+.preview svg {
+  max-height: 35vh;
+}
+
+.stale svg {
+  opacity: 0.25;
+}
+
+.stale #status {
+  color: var(--accent);
+}
+
+@media (min-width: 56rem) {
+  .play-body {
+    grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .stage {
+    display: block;
+    position: sticky;
+    top: 1rem;
+  }
+
+  .preview svg {
+    max-height: 60vh;
+  }
+}
+
+.controls fieldset,
+.controls legend {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.controls > fieldset {
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+legend strong + code {
+  color: var(--muted);
+}
+
+.controls label,
+.controls fieldset fieldset {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}
+
+.controls .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 0.75rem;
+}
+
+.controls .check,
+.controls .seg,
+.controls .seg label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.controls .seg label {
+  margin: 0 1rem 0 0;
+}
+
+.controls .range {
+  grid-template-columns: 1fr auto;
+}
+
+.range input {
+  grid-column: 1 / -1;
+  order: 1;
+  width: 100%;
+}
+
+.controls :is(input:not([type]), input[type='number'], textarea) {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  font-size: 1rem;
+  color: inherit;
+  background: var(--code);
+  border: 0;
+  border-bottom: 1px solid var(--muted);
+  border-radius: 0;
+  resize: vertical;
+}
+
+.controls :is(input, textarea)[aria-invalid='true'] {
+  border-bottom: 2px solid var(--accent);
+}
+
+/* A field that focus scrolls to stays clear of the map pinned above it. */
+.controls :is(input, textarea) {
+  scroll-margin-top: calc(35vh + 4rem);
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.play button {
+  padding: 0.45rem 0.9rem;
+  font: 600 0.875rem 'Inter', sans-serif;
+  color: inherit;
+  background: none;
+  border: 1px solid currentColor;
+  cursor: pointer;
+}
+
 .foot {
   margin-top: clamp(3rem, 8vw, 5.5rem);
   padding-top: 1.5rem;
@@ -254,7 +400,12 @@ pre {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  a {
+  a,
+  .play button {
     transition: color 120ms ease;
+  }
+
+  .preview svg {
+    transition: opacity 150ms ease;
   }
 }
