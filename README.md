@@ -194,7 +194,7 @@ const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
 <Fragment set:html={svg} />
 ```
 
-Astro draws the map when it builds or renders the page, and the page ships no script for it. Guide: [Astro](https://dotted-world-map.com/astro/).
+Astro draws the map when it builds or renders the page, and the page ships no script for it. [`examples/astro/DottedMap.astro`](https://github.com/setkernel/dotted-map-next/blob/main/examples/astro/DottedMap.astro) is a component to copy, with the same props as the [React one](#react); [`examples/astro`](https://github.com/setkernel/dotted-map-next/tree/main/examples/astro) has its usage and an endpoint that serves the map as an image. Guide: [Astro](https://dotted-world-map.com/astro/).
 
 ### Next.js
 
