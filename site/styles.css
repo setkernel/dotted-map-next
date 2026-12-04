@@ -481,6 +481,84 @@ legend strong + code {
   max-height: 32rem;
 }
 
+/* A country page: its map, its four files on the background each is for, its
+   code and its numbers. The index: every country in one grid. */
+.guide > :is(.files, .countries, .neighbours) {
+  max-width: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files,
+.countries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: 1.25rem 1rem;
+}
+
+.files a,
+.countries a {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.files img,
+.countries img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+
+.files img {
+  padding: 0.5rem;
+  border: 1px solid var(--rule);
+  background: #ffffff;
+}
+
+.files .dark img {
+  background: #101114;
+}
+
+.neighbours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.data {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.4rem 1.5rem;
+  margin: 1.25rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.data dt {
+  font-weight: 600;
+}
+
+.data dd {
+  margin: 0;
+}
+
+.filter input {
+  width: min(100%, 16rem);
+  margin: 0 0.5rem;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: var(--code);
+  border: 0;
+  border-bottom: 1px solid var(--muted);
+  border-radius: 0;
+}
+
 .table {
   overflow-x: auto;
   margin-top: 1.25rem;

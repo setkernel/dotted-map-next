@@ -1,13 +1,15 @@
 // Builds the site into _site/: site/ as it is, with each <!--map:NAME-->
 // in index.html replaced by the SVG the built package draws for MAPS[NAME];
 // a page for each folder of site/pages/ (GUIDES), whose examples the build
-// runs to draw the maps under them; the files for crawlers: llms.txt,
-// llms-full.txt, robots.txt and sitemap.xml; and r/dotted-map.json, the React
-// component as a shadcn registry item. It then checks the built site and
-// exits 1 on a page without a unique title, description or canonical URL, a
-// link in llms.txt to a page that is not built, a file loaded from another
-// host, or a page over BUDGET bytes gzipped.
+// runs to draw the maps under them; a page for each country of the map data,
+// with its SVG files, and their index (COUNTRIES); the files for crawlers:
+// llms.txt, llms-full.txt, robots.txt and sitemap.xml; and r/dotted-map.json,
+// the React component as a shadcn registry item. It then checks the built
+// site and exits 1 on a page without a unique title, description or
+// canonical URL, a link in llms.txt to a page that is not built, a file
+// loaded from another host, or a page over BUDGET bytes gzipped.
 // Usage: npm run build && npm run site
+import { Buffer } from 'node:buffer';
 import {
   cpSync,
   existsSync,
@@ -18,9 +20,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { performance } from 'node:perf_hooks';
+import { fileURLToPath, URLSearchParams } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap, getMapJSON } from '@setkernel/dotted-map-next';
 
 const SITE = new URL('../site/', import.meta.url);
 const PAGES_SRC = new URL('pages/', SITE);
@@ -192,6 +195,28 @@ const jsonld = (blocks) =>
     )
     .join('\n');
 
+// A page's way from the home page, each step a [name, path]: the links above
+// its <h1>, and the same steps as BreadcrumbList JSON-LD.
+const breadcrumbs = (...steps) => ({
+  html: steps
+    .map(([name, path], i) =>
+      i < steps.length - 1
+        ? `<a href="${path}">${escape(name)}</a> /`
+        : `<span aria-current="page">${escape(name)}</span>`,
+    )
+    .join('\n'),
+  jsonld: {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: steps.map(([name, path], i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name,
+      item: ORIGIN + path,
+    })),
+  },
+});
+
 // The guide pages, in the order the home page and llms.txt list them: each
 // answers one question. Each is a folder of site/pages/ with an index.html
 // (a block of `key: value` lines in a comment, then the page's body) and the
@@ -307,6 +332,17 @@ const measured = (key) => NUMBERS.match(new RegExp(`^- ${key}: (.+)$`, 'm'))[1];
 
 const TEMPLATE = readFileSync(new URL('page.html', PAGES_SRC), 'utf8');
 const attr = (s) => escape(s).replace(/"/g, '&quot;');
+// The page at `path` (such as /pins/), from page.html and its values.
+const writePage = (path, values) => {
+  mkdirSync(new URL(`.${path}`, OUT), { recursive: true });
+  writeFileSync(
+    new URL(`.${path}index.html`, OUT),
+    TEMPLATE.replace(/<!--(\w+)-->/g, (marker, key) => {
+      if (!(key in values)) throw new Error(`page.html: unknown ${marker}`);
+      return values[key];
+    }),
+  );
+};
 for (const guide of guides) {
   const where = `site/pages/${guide.slug}/`;
   const styles = [];
@@ -407,6 +443,10 @@ for (const guide of guides) {
   body += guide.body.slice(at);
 
   const url = ORIGIN + guide.path;
+  const trail = breadcrumbs(
+    ['Dotted World Map', '/'],
+    [guide.name, guide.path],
+  );
   const related = guide.related.split(/,\s*/).map((slug) => {
     const other = guides.find((g) => g.slug === slug);
     if (!other) throw new Error(`${where}index.html: no page ${slug}`);
@@ -422,23 +462,11 @@ for (const guide of guides) {
     description: attr(guide.description),
     url,
     origin: ORIGIN,
-    name: attr(guide.name),
+    crumbs: trail.html,
     question: escape(guide.question),
     answer: html(guide.answer),
     jsonld: jsonld([
-      {
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Dotted World Map',
-            item: `${ORIGIN}/`,
-          },
-          { '@type': 'ListItem', position: 2, name: guide.name, item: url },
-        ],
-      },
+      trail.jsonld,
       {
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
@@ -455,16 +483,304 @@ for (const guide of guides) {
     body: body.trim(),
     related: `<ul>\n${related.join('\n')}\n</ul>`,
   };
-  mkdirSync(new URL(guide.slug, OUT), { recursive: true });
-  writeFileSync(
-    new URL(`${guide.slug}/index.html`, OUT),
-    TEMPLATE.replace(/<!--(\w+)-->/g, (marker, key) => {
-      if (!(key in values)) throw new Error(`page.html: unknown ${marker}`);
-      return values[key];
-    }),
-  );
+  writePage(guide.path, values);
 }
+
+// The country pages: one for each feature of src/countries.geo.json but those
+// in SKIPPED, at /countries/<slug>/, the slug made from the feature's name,
+// and their index at /countries/. A page shows the map its code draws, at the
+// 2.0 defaults, the same map as four SVG files, and numbers read from the map:
+// nothing on a page is written by hand for its country.
+const countriesStart = performance.now();
+const SKIPPED = {
+  ATA: 'Antarctica: its box reaches -85.609°, past the ±85.051° where Web Mercator ends, so the projection stretches it out of shape',
+};
+// Each map is drawn at the height that gives it about DOTS dots, so a small
+// country is drawn as finely as a large one.
+const DOTS = 1000;
+const [MIN_DOTS, MAX_DOTS] = [300, 3000];
+// The four files of a country: its map in circles and in hexagons, with dots
+// in the site's ink for a light background and for a dark one.
+const FILES = [
+  ['circle', 'light', '#1b1a17', 'Circles, for a light background'],
+  ['circle', 'dark', '#e9e6df', 'Circles, for a dark background'],
+  ['hexagon', 'light', '#1b1a17', 'Hexagons, for a light background'],
+  ['hexagon', 'dark', '#e9e6df', 'Hexagons, for a dark background'],
+];
+// The licence of the files (decision D7 on setkernel/dotted-map-next#86).
+const LICENCE =
+  '<p class="licence">Free to use for any purpose: the country outlines come from <a href="https://github.com/johan/world.geo.json">world.geo.json</a>, which is in the public domain under its Unlicense.</p>';
+const features = JSON.parse(
+  readFileSync(new URL('../src/countries.geo.json', import.meta.url), 'utf8'),
+).features;
+// The code that 2.0 gives a feature: its id, or the code that
+// src/countries.ts gives by name to the two features whose id is -99. The
+// package refuses any other code, and the build fails with its error.
+const CODE_BY_NAME = new Map(
+  [
+    ...readFileSync(
+      new URL('../src/countries.ts', import.meta.url),
+      'utf8',
+    ).matchAll(/^\s*\['([^']+)', '([^']+)'\],$/gm),
+  ].map(([, name, code]) => [name, code]),
+);
+const number = (n) => n.toLocaleString('en');
+const quote = (text) => `'${text.replace(/[\\']/g, '\\$&')}'`;
+// A name as it reads in a sentence: "a map of the United Kingdom".
+const inSentence = (name) =>
+  /Republic|^United |[Ll]ands$|^Philippines$|^West Bank$/.test(name)
+    ? `the ${name}`
+    : name;
+// The box of some polygons, as the `region` of a map.
+const boxOf = (polygons) => {
+  const box = {
+    lat: { min: Infinity, max: -Infinity },
+    lng: { min: Infinity, max: -Infinity },
+  };
+  for (const [lng, lat] of polygons.flat(2)) {
+    box.lat.min = Math.min(box.lat.min, lat);
+    box.lat.max = Math.max(box.lat.max, lat);
+    box.lng.min = Math.min(box.lng.min, lng);
+    box.lng.max = Math.max(box.lng.max, lng);
+  }
+  return box;
+};
+const overlap = (a, b) =>
+  a.lat.min <= b.lat.max &&
+  b.lat.min <= a.lat.max &&
+  a.lng.min <= b.lng.max &&
+  b.lng.min <= a.lng.max;
+
+const countries = features
+  .flatMap(({ id, properties: { name } }) => {
+    const code = CODE_BY_NAME.get(name) ?? id;
+    if (SKIPPED[code]) return [];
+    const slug = name
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    // Land on both sides of 180° of longitude gives a box as wide as the
+    // world, and a map cannot wrap around: such a map is cropped with
+    // `region` to the side whose box is larger, and its page says so.
+    const polygons = JSON.parse(
+      getMapJSON({ height: 1, countries: [code], avoidOuterPins: true }),
+    ).poly.geometry.coordinates;
+    const whole = boxOf(polygons);
+    let region;
+    let cut;
+    if (whole.lng.min === -180 && whole.lng.max === 180) {
+      const sides = [
+        polygons.filter((polygon) => boxOf([polygon]).lng.min >= 0),
+        polygons.filter((polygon) => boxOf([polygon]).lng.max <= 0),
+      ].map(boxOf);
+      const area = ({ lat, lng }) => (lat.max - lat.min) * (lng.max - lng.min);
+      [region, cut] =
+        area(sides[0]) >= area(sides[1]) ? sides : sides.reverse();
+    }
+    const settings = { countries: [code], ...(region && { region }) };
+    const dotsAt = (height) =>
+      new DottedMap({ height, ...settings }).getPoints().length;
+    // The number of dots grows with the square of the height.
+    const height = Math.max(
+      1,
+      Math.round(40 * Math.sqrt(DOTS / Math.max(1, dotsAt(40)))),
+    );
+    const dots = dotsAt(height);
+    if (dots < MIN_DOTS || dots > MAX_DOTS) {
+      throw new Error(
+        `${name} (${code}) has ${dots} dots at height ${height}, not ${MIN_DOTS} to ${MAX_DOTS}`,
+      );
+    }
+    return [
+      {
+        code,
+        name,
+        slug,
+        path: `/countries/${slug}/`,
+        height,
+        settings,
+        cut,
+        box: region ?? whole,
+      },
+    ];
+  })
+  .sort((a, b) => a.name.localeCompare(b.name, 'en'));
+for (const key of ['slug', 'code']) {
+  const values = countries.map((country) => country[key]);
+  const twice = values.find((value, i) => values.indexOf(value) !== i);
+  if (twice) throw new Error(`Two countries have the ${key} ${twice}`);
+}
+
+// The guides a country page and the index link to, after the countries.
+const COUNTRY_GUIDES = ['hexagon-map', 'highlight-countries'].map((slug) => {
+  const guide = guides.find((g) => g.slug === slug);
+  return `<li><a href="${guide.path}">${escape(guide.question)}</a></li>`;
+});
+const INDEX = ['Countries', '/countries/'];
+const ALL = `<li><a href="${INDEX[1]}">Dotted maps of all ${countries.length} countries</a></li>`;
+// The run folder of the code on the country pages: the build runs each one,
+// and the map it draws is the map on its page.
+mkdirSync(new URL('countries/', RUN), { recursive: true });
+for (const country of countries) {
+  const { code, name, slug, path, height, settings, cut, box } = country;
+  const the = inSentence(name);
+  const heading = `Dotted map of ${the}`;
+  const map = settings.region
+    ? [
+        'const svg = new DottedMap({',
+        `  height: ${height},`,
+        `  countries: [${quote(code)}],`,
+        '  region: {',
+        `    lat: { min: ${box.lat.min}, max: ${box.lat.max} },`,
+        `    lng: { min: ${box.lng.min}, max: ${box.lng.max} },`,
+        '  },',
+        `}).getSVG({ title: ${quote(heading)} });`,
+      ]
+    : [
+        `const svg = new DottedMap({ height: ${height}, countries: [${quote(code)}] }).getSVG({`,
+        `  title: ${quote(heading)},`,
+        '});',
+      ];
+  const source = `import { DottedMap } from '@setkernel/dotted-map-next';\n\n${map.join('\n')}\n`;
+  const run = new URL(`countries/${slug}.mjs`, RUN);
+  writeFileSync(run, `${source}export { svg };\n`);
+  const { svg } = await import(run.href);
+  const dots = svg.match(/<circle /g).length;
+  const bytes = Buffer.byteLength(svg);
+  // The same grid as the map on the page: the package keeps it.
+  const drawn = new DottedMap({ height, ...settings });
+
+  // The four files.
+  mkdirSync(new URL(`.${path}`, OUT), { recursive: true });
+  const files = FILES.map(([shape, theme, color, label]) => {
+    const file = `dotted-map-${slug}-${shape}-${theme}.svg`;
+    const content = drawn.getSVG({ shape, color, title: heading });
+    writeFileSync(new URL(`.${path}${file}`, OUT), content);
+    return `<li><a class="${theme}" href="${file}" download><img src="${file}" alt="" width="160" height="120" loading="lazy" decoding="async" />${label}, ${number(Buffer.byteLength(content))} bytes</a></li>`;
+  });
+
+  const neighbours = countries.filter(
+    (other) => other !== country && overlap(box, other.box),
+  );
+  const degrees = (axis) => `${box[axis].min}° to ${box[axis].max}°`;
+  const playground = new URLSearchParams({
+    countries: code,
+    height: String(height),
+    title: heading,
+  });
+  for (const [axis, bounds] of Object.entries(settings.region ?? {})) {
+    for (const [bound, value] of Object.entries(bounds)) {
+      playground.set(`region.${axis}.${bound}`, String(value));
+    }
+  }
+  const body = [
+    `<figure class="map">${svg}<figcaption>${escape(name)} at <code>height: ${height}</code>: ${number(dots)} dots, drawn by the code below when this page was built.</figcaption></figure>`,
+    '<h2 id="download">Download</h2>',
+    `<ul class="files">\n${files.join('\n')}\n</ul>`,
+    LICENCE,
+    '<h2 id="code">The code</h2>',
+    '<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>',
+    `<figure class="code"><figcaption><code>${slug}.mjs</code></figcaption><pre><code>${escape(source)}</code></pre></figure>`,
+    `<p><a href="/#${attr(playground.toString())}">Open ${escape(the)} in the playground</a> to change the options of this map.</p>`,
+    '<h2 id="numbers">Numbers</h2>',
+    '<dl class="data">',
+    `<dt>Code</dt><dd><code>${escape(code)}</code></dd>`,
+    `<dt>Dots</dt><dd>${number(dots)}</dd>`,
+    `<dt>Grid</dt><dd><code>height: ${height}</code>, and a width of ${drawn.image.width} from the box</dd>`,
+    `<dt>Box</dt><dd>latitude ${degrees('lat')}, longitude ${degrees('lng')}</dd>`,
+    `<dt>SVG</dt><dd>${number(bytes)} bytes</dd>`,
+    '</dl>',
+    cut
+      ? `<p>${escape(name)} has land on both sides of 180° of longitude, and a map cannot wrap around: this one is cropped with <code>region</code> to longitude ${degrees('lng')}, and leaves out the land from ${cut.lng.min}° to ${cut.lng.max}°.</p>`
+      : '',
+    '<h2 id="neighbours">Neighbours</h2>',
+    neighbours.length
+      ? `<p>The countries whose boxes touch or overlap the box of ${escape(the)}:</p>\n<ul class="neighbours">\n${neighbours.map((n) => `<li><a href="${n.path}">${escape(n.name)}</a></li>`).join('\n')}\n</ul>`
+      : `<p>No other country's box touches the box of ${escape(the)}.</p>`,
+  ];
+  const title = [
+    `${heading}: free SVG and code`,
+    `${heading}: free SVG`,
+    heading,
+  ].find((t) => t.length <= 60);
+  const description = [
+    `A dotted map of ${the} in ${number(dots)} dots, a ${number(bytes)}-byte SVG: download it in circles or hexagons, light or dark, or copy the JavaScript that draws it.`,
+    `A dotted map of ${the} in ${number(dots)} dots, a ${number(bytes)}-byte SVG: download it in circles or hexagons, or copy the code that draws it.`,
+  ].find((d) => d.length <= 160);
+  if (!title || !description) {
+    throw new Error(`${name}: no title or description fits`);
+  }
+  const trail = breadcrumbs(['Dotted World Map', '/'], INDEX, [name, path]);
+  writePage(path, {
+    title: attr(title),
+    description: attr(description),
+    url: ORIGIN + path,
+    origin: ORIGIN,
+    crumbs: trail.html,
+    question: escape(heading),
+    answer: html(
+      `This is a dotted map of ${the} as an SVG, made with one call to \`@setkernel/dotted-map-next\`.`,
+    ),
+    jsonld: jsonld([trail.jsonld]),
+    style: '',
+    body: body.filter(Boolean).join('\n'),
+    related: `<ul>\n${[ALL, ...COUNTRY_GUIDES].join('\n')}\n</ul>`,
+  });
+}
+
+// The index: every country in one grid, each shown by its page's circle file
+// for the reader's theme, and a filter by name or code that runs in the page.
+const first = countries[0].name;
+const last = countries.at(-1).name;
+const cards = countries.map(({ code, name, slug, path }) => {
+  const file = (theme) => `${path}dotted-map-${slug}-circle-${theme}.svg`;
+  return `<li data-filter="${attr(`${name} ${code}`.toLowerCase())}"><a href="${path}"><picture><source media="(prefers-color-scheme: dark)" srcset="${file('dark')}" /><img src="${file('light')}" alt="" width="160" height="120" loading="lazy" decoding="async" /></picture>${escape(name)} <code>${escape(code)}</code></a></li>`;
+});
+const FILTER = `<script>
+  const filter = document.getElementById('filter');
+  const shown = document.getElementById('shown');
+  const items = [...document.querySelectorAll('#countries > li')];
+  filter.closest('p').hidden = false;
+  filter.addEventListener('input', () => {
+    const words = filter.value.trim().toLowerCase();
+    let count = 0;
+    for (const item of items) {
+      item.hidden = !item.dataset.filter.includes(words);
+      if (!item.hidden) count += 1;
+    }
+    shown.textContent = words ? count + ' of ' + items.length : '';
+  });
+</script>`;
+const indexTrail = breadcrumbs(['Dotted World Map', '/'], INDEX);
+writePage(INDEX[1], {
+  title: attr(
+    `Dotted maps of ${countries.length} countries: free SVG and code`,
+  ),
+  description: attr(
+    `Dotted maps of all ${countries.length} countries in the map data, from ${first} to ${last}: each one as SVG files to download, with the JavaScript that draws it.`,
+  ),
+  url: ORIGIN + INDEX[1],
+  origin: ORIGIN,
+  crumbs: indexTrail.html,
+  question: `Dotted maps of ${countries.length} countries`,
+  answer: html(
+    `Each country that \`@setkernel/dotted-map-next\` draws, from ${first} to ${last}, has a page: its map, four SVG files to download, and the code that draws it.`,
+  ),
+  jsonld: jsonld([indexTrail.jsonld]),
+  style: '',
+  body: [
+    '<p class="filter" hidden><label for="filter">Filter by name or code</label> <input id="filter" type="search" autocomplete="off" spellcheck="false" /> <span id="shown" role="status"></span></p>',
+    `<ul class="countries" id="countries">\n${cards.join('\n')}\n</ul>`,
+    FILTER,
+  ].join('\n'),
+  related: `<ul>\n${COUNTRY_GUIDES.join('\n')}\n</ul>`,
+});
 rmSync(RUN, { recursive: true, force: true });
+console.log(
+  `${countries.length} country pages and their index in ${Math.round(performance.now() - countriesStart)} ms. Skipped: ${Object.values(SKIPPED).join('; ')}.\n`,
+);
 
 // llms.txt (llmstxt.org): what a language model reads to answer questions
 // about the library. Every link goes to a built page or to the repository:
@@ -482,6 +798,7 @@ writeFileSync(
 - [Quick start](${ORIGIN}/#quick-start): install, draw a map with pins and get it back as an SVG string
 - [Options](${ORIGIN}/#playground): every option of the map, getSVG() and addPin(), drawn live, with the code that draws it
 - [Full documentation](${ORIGIN}/llms-full.txt): the quick start, every option and the framework recipes as one Markdown file
+- [Country maps](${ORIGIN}${INDEX[1]}): a dotted map of each of ${countries.length} countries, as SVG files to download, with the code that draws it
 - [Recipes](${REPO}#recipes): plain HTML, React, Vue, Svelte, Astro, Next.js, Node.js, an edge function, precomputed maps, pins, one country, highlighted countries and dark mode
 - [Questions](${ORIGIN}/#questions): what it is, frameworks, servers and edge functions, pins, licence
 
