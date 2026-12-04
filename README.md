@@ -128,7 +128,7 @@ new DottedMap({ height: 60 }); // computed again
 
 ### React Integration
 
-[`examples/react/dotted-map.tsx`](examples/react/dotted-map.tsx) is a React component in the shadcn format: one file, with this package as its one dependency. One command adds it to your project as `components/ui/dotted-map.tsx`:
+[`examples/react/dotted-map.tsx`](https://github.com/setkernel/dotted-map-next/blob/main/examples/react/dotted-map.tsx) is a React component in the shadcn format: one file, with this package as its one dependency. One command adds it to your project as `components/ui/dotted-map.tsx`:
 
 ```bash
 npx shadcn@latest add https://dotted-world-map.com/r/dotted-map.json
@@ -144,7 +144,7 @@ import { DottedMap } from '@/components/ui/dotted-map';
 />;
 ```
 
-It has no hooks and no `"use client"`, so in a React Server Component the browser gets the SVG and none of the library. [`examples/react`](examples/react/README.md) has its props, an "our offices" section and a variant for client components.
+It has no hooks and no `"use client"`, so in a React Server Component the browser gets the SVG and none of the library. [`examples/react`](https://github.com/setkernel/dotted-map-next/tree/main/examples/react) has its props, an "our offices" section and a variant for client components.
 
 Or render the SVG string yourself:
 
