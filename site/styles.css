@@ -1,0 +1,241 @@
+/* Ink on paper: the maps are the page. One typeface (Inter, self-hosted),
+   one accent (the pin orange), and the dots take the text colour, so both
+   themes come from the same SVG. */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/inter-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/inter-latin-600-normal.woff2') format('woff2');
+}
+
+:root {
+  --paper: #f5f3ee;
+  --ink: #1b1a17;
+  --muted: #5b5850;
+  --rule: #dcd8cf;
+  --code: #ebe8e1;
+  --accent: #c2410c;
+  --measure: 40rem;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #101114;
+    --ink: #e9e6df;
+    --muted: #a5a197;
+    --rule: #2a2b30;
+    --code: #1a1b20;
+    --accent: #ff7a3d;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    400 1.0625rem/1.6 'Inter',
+    sans-serif;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+code,
+pre {
+  font-family: 'Inter', monospace;
+  font-feature-settings: 'zero';
+  font-variant-ligatures: none;
+}
+
+.bar,
+main,
+.foot {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
+.mark {
+  font-weight: 600;
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+
+.bar nav {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.hero {
+  padding: clamp(2rem, 7vw, 5rem) 0 1.5rem;
+  max-width: var(--measure);
+}
+
+h1 {
+  font-size: clamp(2.4rem, 6.5vw, 4.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  margin: 0 0 1.25rem;
+}
+
+h2 {
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-weight: 600;
+  margin: 0 0 1rem;
+}
+
+.lede {
+  font-size: clamp(1.1rem, 2vw, 1.3rem);
+  color: var(--muted);
+  margin: 0 0 1.75rem;
+}
+
+.install code {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent);
+  background: var(--code);
+  overflow-wrap: anywhere;
+}
+
+.map {
+  margin: 0;
+}
+
+.map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--ink);
+}
+
+.map-hero {
+  margin: 1.5rem 0 0;
+}
+
+figcaption {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-top: 0.75rem;
+}
+
+main > section:not(.hero) {
+  border-top: 1px solid var(--rule);
+  margin-top: clamp(3rem, 8vw, 5.5rem);
+  padding-top: 2rem;
+}
+
+.quick p,
+.next p {
+  max-width: var(--measure);
+}
+
+pre {
+  margin: 1.25rem 0 0;
+  padding: 1.25rem 1.5rem;
+  background: var(--code);
+  border: 1px solid var(--rule);
+  overflow-x: auto;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: end;
+}
+
+.grid figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.grid figcaption strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.facts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.75rem clamp(1.5rem, 4vw, 3rem);
+  margin: 0;
+}
+
+.facts dt {
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+}
+
+.foot {
+  margin-top: clamp(3rem, 8vw, 5.5rem);
+  padding-top: 1.5rem;
+  padding-bottom: 3rem;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a {
+    transition: color 120ms ease;
+  }
+}

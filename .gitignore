@@ -9,3 +9,4 @@ node_modules/
 /without-countries.d.ts
 /without-countries.d.mts
 TASKS.md
+/_site/

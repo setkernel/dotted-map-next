@@ -12,6 +12,7 @@ export type Shape = 'circle' | 'hexagon';
 
 export interface SvgOptions {
   color?: string;
+  /** This pin's size: it means what the `radius` of `getSVG` means. */
   radius?: number;
 }
 
@@ -27,6 +28,12 @@ export interface SvgSettings {
   shape?: Shape;
   color?: string;
   backgroundColor?: string;
+  /**
+   * The size of every dot, in grid units. For a circle it is the radius. For
+   * a hexagon it is the distance from the centre to the middle of a side, so
+   * a hexagon wraps the circle of the same radius (1.x: the corners were
+   * 2 × radius from the centre).
+   */
   radius?: number;
   /**
    * The map's name for a screen reader. With it the root has `role="img"` and
@@ -531,15 +538,20 @@ function createDottedMapWithoutCountries<TData>({
         if (shape === 'circle') {
           return `<circle cx="${sanitizedX}" cy="${sanitizedY}" r="${pointRadius}" fill="${escapeAttribute(pointColor)}" />`;
         } else {
-          const sqrt3radius = Math.sqrt(3) * pointRadius;
+          // The radius is the distance from the centre to the middle of a
+          // side, so the hexagon wraps the circle of the same radius: its
+          // left and right sides are `radius` away, and each side is
+          // 2 × radius / √3 long. On the diagonal grid, hexagons of radius 0.5
+          // tile edge to edge. 1.x put the corners 2 × radius from the centre.
+          const halfSide = pointRadius / Math.sqrt(3);
 
           const polyPoints = [
-            [sanitizedX + sqrt3radius, sanitizedY - pointRadius],
-            [sanitizedX + sqrt3radius, sanitizedY + pointRadius],
-            [sanitizedX, sanitizedY + 2 * pointRadius],
-            [sanitizedX - sqrt3radius, sanitizedY + pointRadius],
-            [sanitizedX - sqrt3radius, sanitizedY - pointRadius],
-            [sanitizedX, sanitizedY - 2 * pointRadius],
+            [sanitizedX + pointRadius, sanitizedY - halfSide],
+            [sanitizedX + pointRadius, sanitizedY + halfSide],
+            [sanitizedX, sanitizedY + 2 * halfSide],
+            [sanitizedX - pointRadius, sanitizedY + halfSide],
+            [sanitizedX - pointRadius, sanitizedY - halfSide],
+            [sanitizedX, sanitizedY - 2 * halfSide],
           ];
 
           return `<polygon points="${polyPoints

@@ -36,7 +36,8 @@
     "format": "prettier --write \"src/**/*.ts\" \"*.{ts,mts}\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"*.{ts,mts}\"",
     "smoke": "node scripts/smoke-pack.mjs",
-    "size": "node scripts/check-size.mjs"
+    "size": "node scripts/check-size.mjs",
+    "site": "node scripts/build-site.mjs"
   },
   "keywords": [
     "dotted-map",
