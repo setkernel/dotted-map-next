@@ -214,7 +214,7 @@ writeFileSync(
 - [Quick start](${ORIGIN}/#quick-start): install, draw a map with pins and get it back as an SVG string
 - [Options](${ORIGIN}/#playground): every option of the map, getSVG() and addPin(), drawn live, with the code that draws it
 - [Full documentation](${ORIGIN}/llms-full.txt): the quick start, every option and the framework recipes as one Markdown file
-- [Framework recipes](${REPO}#framework-integration): React, and server or build-time rendering of the SVG string
+- [Framework recipes](${REPO}#framework-integration): a React component; other frameworks render the SVG string the same way
 - [Questions](${ORIGIN}/#questions): what it is, frameworks, servers and edge functions, pins, licence
 
 ## Optional
