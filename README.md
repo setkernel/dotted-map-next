@@ -103,8 +103,8 @@ Time to build the world map on the default grid, from [`docs/numbers.md`](docs/n
 
 | `height` | dots | first map in a fresh process (median of 5) | second map, from the cache (median of 5) |
 |---|---:|---:|---:|
-| 60 | 3,085 | 33.4 ms | 0.042 ms |
-| 100 | 8,549 | 66.3 ms | 0.047 ms |
+| 60 | 3,085 | 39.6 ms | 0.043 ms |
+| 100 | 8,549 | 65.6 ms | 0.045 ms |
 
 ### Caching
 

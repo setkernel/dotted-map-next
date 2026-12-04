@@ -48,7 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Northern Cyprus can be drawn on its own (#59).
 
 ### Performance
-- The grid is built with a bounding-box check before each point-in-polygon test, and the projection is built in: the world at `height: 60` builds in about 33 ms in a fresh process, and the main entry with its dependency is 61,930 bytes minified (#52, #54). [`docs/numbers.md`](docs/numbers.md) has every figure, from `node scripts/measure.mjs`.
+- The grid is built with a bounding-box check before each point-in-polygon test, and the projection is built in: the world at `height: 60` builds in about 40 ms in a fresh process, and the main entry with its dependency is 61,930 bytes minified (#52, #54). [`docs/numbers.md`](docs/numbers.md) has every figure, from `node scripts/measure.mjs`.
 - The country outlines ship as quantised integers, decoded on first use (#55).
 
 ### Removed
