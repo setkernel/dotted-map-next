@@ -170,6 +170,18 @@ For pins, a country list and themes, copy [`examples/vue/DottedMap.vue`](https:/
 
 ### Svelte
 
+[`examples/svelte/DottedMap.svelte`](https://github.com/setkernel/dotted-map-next/blob/main/examples/svelte/DottedMap.svelte) is a Svelte 5 component with the same props as the [React component](#react): one file to copy into `src/lib/`, with this package as its one dependency. It has no `onMount`, so SvelteKit draws the map on the server or in a prerendered page, and a class on it themes the dots:
+
+```svelte
+<DottedMap
+  title="Our offices"
+  class="text-neutral-300 dark:text-neutral-700"
+  pins={[{ lat: 51.51, lng: -0.13, label: 'London', color: '#f97316' }]}
+/>
+```
+
+[`examples/svelte`](https://github.com/setkernel/dotted-map-next/tree/main/examples/svelte) has its props and a variant for client-only apps. Or render the SVG string yourself:
+
 ```svelte
 <script>
   import { DottedMap } from '@setkernel/dotted-map-next';
