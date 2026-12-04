@@ -7,7 +7,7 @@ only these, in the README, the site and the comparison.
 - Date: 2026-12-04
 - Commit: 78366c5
 - Node: v26.13.1
-- Measured: @setkernel/dotted-map-next 1.1.2, the build in the tree, against dotted-map 3.1.0, svg-dotted-map 2.1.0, cobe 2.1.0 from the npm registry at run time
+- Measured: dotted-world-map 1.1.2, the build in the tree, against dotted-map 3.1.0, svg-dotted-map 2.1.0, cobe 2.1.0 from the npm registry at run time
 
 Sizes are in bytes. gzip and brotli are `node:zlib` at their default levels.
 A bundle is built by the repository's tsup: ESM, minified, for the browser, with
@@ -65,7 +65,7 @@ Each library at its own defaults, with the same calls: `new DottedMap({ height }
 `getSVG()` and `getMapJSON({ height: 60 })`. dotted-map's default grid is
 `vertical` and ours is `diagonal`, so the points rows give the dot counts.
 
-|  | @setkernel/dotted-map-next 1.1.2 (ours) | dotted-map 3.1.0 | svg-dotted-map 2.1.0 | cobe 2.1.0 |
+|  | dotted-world-map 1.1.2 (ours) | dotted-map 3.1.0 | svg-dotted-map 2.1.0 | cobe 2.1.0 |
 | --- | ---: | ---: | ---: | ---: |
 | ESM entry file | `index.mjs` | `dist/index.mjs` | `dist/index.mjs` | `dist/index.esm.js` |
 | entry: bytes | 57348 | 351598 | 50130 | 14271 |

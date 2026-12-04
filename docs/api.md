@@ -1,13 +1,13 @@
 # API reference
 
-The full reference of `@setkernel/dotted-map-next`: [every call and option](#api-reference), [the errors](#security-features), [precomputed maps](#bundle-size-optimization), [the cache](#performance) and [what changed from 1.x](#migrating-from-1x-to-20). The [README](../README.md) has the quick start, the recipes and the FAQ.
+The full reference of `dotted-world-map`: [every call and option](#api-reference), [the errors](#security-features), [precomputed maps](#bundle-size-optimization), [the cache](#performance) and [what changed from 1.x](#migrating-from-1x-to-20). The [README](../README.md) has the quick start, the recipes and the FAQ.
 
 ## API Reference
 
 ### Constructor Options
 
 ```js
-import DottedMap from '@setkernel/dotted-map-next';
+import DottedMap from 'dotted-world-map';
 
 const map = new DottedMap({
   height: 60,           // Map height in points
@@ -141,7 +141,7 @@ Anything else throws: see [Options that cannot be drawn](#options-that-cannot-be
 Precompute map data for lightweight bundle.
 
 ```js
-import { getMapJSON } from '@setkernel/dotted-map-next';
+import { getMapJSON } from 'dotted-world-map';
 
 const mapData = getMapJSON({ height: 60, grid: 'diagonal' });
 ```
@@ -152,7 +152,7 @@ It takes the map options of `new DottedMap()` and returns a JSON string in the v
 Empties the cache of computed grids, which holds at most 16 of them (see [Performance](#performance)). It takes no argument and returns nothing.
 
 ```js
-import { clearCache } from '@setkernel/dotted-map-next';
+import { clearCache } from 'dotted-world-map';
 
 clearCache();
 ```
@@ -162,8 +162,8 @@ clearCache();
 `DottedMap` is a class in both entries, exported by name and by default: `new DottedMap(…) instanceof DottedMap` is `true`. The types of its arguments and results are named exports of the entry they belong to:
 
 ```ts
-import { DottedMap } from '@setkernel/dotted-map-next';
-import type { GridDot, Pin, Point, Region, SvgSettings } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
+import type { GridDot, Pin, Point, Region, SvgSettings } from 'dotted-world-map';
 ```
 
 | Type | What it is |
@@ -304,7 +304,7 @@ For browser and React Native apps, you can precompute the grid to reduce bundle 
 
 ```js
 // Step 1: Precompute during development
-const { getMapJSON } = require('@setkernel/dotted-map-next');
+const { getMapJSON } = require('dotted-world-map');
 
 const mapJsonString = getMapJSON({ height: 60, grid: 'diagonal' });
 console.log(mapJsonString);
@@ -338,7 +338,7 @@ const mapJsonString = getMapJSON({ height: 60, grid: 'diagonal', avoidOuterPins:
 
 ```js
 // Step 2: Use lightweight version in your app
-import DottedMap from '@setkernel/dotted-map-next/without-countries';
+import DottedMap from 'dotted-world-map/without-countries';
 import MyMapString from './myMap'; // Your precomputed map data
 
 const MyComponent = () => {
@@ -374,8 +374,8 @@ What an app's bundle pays, with every dependency inside: the ES module entry bun
 
 | Bundle | Minified | Gzipped | Use Case |
 |--------|---------:|--------:|----------|
-| `@setkernel/dotted-map-next` and its dependency | 61,930 B | 43,699 B | Full functionality with countries |
-| `@setkernel/dotted-map-next/without-countries`, its dependency and a precomputed world map (`height: 60`) | 17,791 B | 7,680 B | Precomputed maps only |
+| `dotted-world-map` and its dependency | 61,930 B | 43,699 B | Full functionality with countries |
+| `dotted-world-map/without-countries`, its dependency and a precomputed world map (`height: 60`) | 17,791 B | 7,680 B | Precomputed maps only |
 | The precomputed world map alone (`getMapJSON({ height: 60 })`: default grid, no polygons) | 6,356 B | 2,430 B | The data the `without-countries` entry reads (1.x format: 124,511 B) |
 
 The published entry files on their own, without the dependency, are 57,348 B (`index.mjs`) and 6,783 B (`without-countries.mjs`) minified. `npm run size`, which CI runs, fails when the gzipped size of a published file grows by more than 10% over `size-baseline.json`.
@@ -400,7 +400,7 @@ The cache holds at most 16 grids, one for each combination of `height`, `width`,
 `clearCache()` empties the cache, for a server that wants the memory back or a test that needs a cold start:
 
 ```js
-import DottedMap, { clearCache } from '@setkernel/dotted-map-next';
+import DottedMap, { clearCache } from 'dotted-world-map';
 
 new DottedMap({ height: 60 }); // computed
 new DottedMap({ height: 60 }); // from the cache
@@ -414,6 +414,7 @@ new DottedMap({ height: 60 }); // computed again
 
 | Change in 2.0 | What to do |
 | --- | --- |
+| **Name:** renamed from `@setkernel/dotted-map-next` to `dotted-world-map` (#125). | Change the install line and the imports: `npm install dotted-world-map`, `import { DottedMap } from 'dotted-world-map'`, and `dotted-world-map/without-countries`. |
 | **Node.js:** the package needs Node.js 22.12 or newer (1.x: 14). | Upgrade Node. Node 20 reached end of life in April 2026. |
 | **Dependencies:** `proj4` is no longer a dependency: the projection is built in. | If your own code imports `proj4`, add it to your own `dependencies`. |
 | **Class:** `DottedMap` is a class, exported by name too. Calling it without `new` throws (1.x worked without). Pin `data` is typed by the map's type argument and read back as `unknown` without one (1.x: `any`). See [TypeScript](#typescript). | Call it with `new`. Write `new DottedMap<MyData>(…)` where the code reads `point.data`. |

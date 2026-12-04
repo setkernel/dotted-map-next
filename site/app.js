@@ -2,7 +2,7 @@
 // ESM entry. Run npm run build && npm run site, then serve _site/.
 /* global document, navigator, performance, requestAnimationFrame, cancelAnimationFrame,
    location, history, window, setTimeout, clearTimeout, URL, URLSearchParams, Blob, RadioNodeList */
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 // The presets, as the fields they change: each is a starting point that looks
 // finished, for one use, which its button names in index.html.
@@ -176,7 +176,7 @@ const draw = () => {
   saving = setTimeout(save, 300);
   const options = read();
   code.textContent = [
-    "import { DottedMap } from '@setkernel/dotted-map-next';\n",
+    "import { DottedMap } from 'dotted-world-map';\n",
     `const map = new DottedMap(${literal(options.map)});`,
     ...options.pins.map((pin) => `map.addPin(${literal(pin)});`),
     `const svg = map.getSVG(${literal(options.svg)});`,

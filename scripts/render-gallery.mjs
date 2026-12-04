@@ -5,7 +5,7 @@
 // `.gitignore` ignores *.svg, so add new files with `git add -f`.
 import { Buffer } from 'node:buffer';
 import { readFileSync, writeFileSync } from 'node:fs';
-import pkg from '@setkernel/dotted-map-next';
+import pkg from 'dotted-world-map';
 
 const DottedMap = pkg.DottedMap ?? pkg.default ?? pkg;
 const OUT = new URL('../images/', import.meta.url);
@@ -82,7 +82,7 @@ for (const code of COUNTRIES) {
 // SemiBold: a browser uses the site's woff2, embedded here; a rasteriser run
 // with FONTCONFIG_FILE="$PWD/scripts/fonts/fonts.conf" (an absolute path)
 // finds only the TTF beside that file.
-const NAME = '@setkernel/dotted-map-next';
+const NAME = 'dotted-world-map';
 const TAGLINE = 'Dotted world map as SVG';
 const woff2 = readFileSync(
   new URL('../site/fonts/inter-latin-600-normal.woff2', import.meta.url),

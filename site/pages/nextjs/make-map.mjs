@@ -1,4 +1,4 @@
 import { writeFileSync } from 'node:fs';
-import { getMapJSON } from '@setkernel/dotted-map-next';
+import { getMapJSON } from 'dotted-world-map';
 
 writeFileSync('app/world.json', getMapJSON({ height: 60 }));

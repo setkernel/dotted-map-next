@@ -29,7 +29,7 @@ const run = (command, cwd) => {
   if (out) console.log(out);
 };
 
-const dir = mkdtempSync(join(tmpdir(), 'dotted-map-next-smoke-'));
+const dir = mkdtempSync(join(tmpdir(), 'dotted-world-map-smoke-'));
 try {
   run([...npm, 'run', 'build', '--silent'], root);
   const packed = JSON.parse(
@@ -49,8 +49,8 @@ try {
 
   writeFileSync(
     join(dir, 'esm.mjs'),
-    `import DottedMap, { DottedMap as Named, getMapJSON } from '@setkernel/dotted-map-next';
-import DottedMapWithoutCountries, { DottedMap as NamedWithoutCountries } from '@setkernel/dotted-map-next/without-countries';
+    `import DottedMap, { DottedMap as Named, getMapJSON } from 'dotted-world-map';
+import DottedMapWithoutCountries, { DottedMap as NamedWithoutCountries } from 'dotted-world-map/without-countries';
 const map = new DottedMap({ height: 10 });
 const svg = map.getSVG({ shape: 'hexagon' });
 const light = new DottedMapWithoutCountries({ map: JSON.parse(getMapJSON({ height: 10 })) });
@@ -62,13 +62,13 @@ console.log('ESM ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWith
   );
   writeFileSync(
     join(dir, 'cjs.cjs'),
-    `const { DottedMap, getMapJSON } = require('@setkernel/dotted-map-next');
-const { DottedMap: DottedMapWithoutCountries } = require('@setkernel/dotted-map-next/without-countries');
+    `const { DottedMap, getMapJSON } = require('dotted-world-map');
+const { DottedMap: DottedMapWithoutCountries } = require('dotted-world-map/without-countries');
 const map = new DottedMap({ height: 10 });
 const svg = map.getSVG({ shape: 'hexagon' });
 const light = new DottedMapWithoutCountries({ map: JSON.parse(getMapJSON({ height: 10 })) });
 if (!svg.startsWith('<svg') || light.getSVG({ shape: 'hexagon' }) !== svg) throw new Error('CJS output mismatch');
-if (require('@setkernel/dotted-map-next').default !== DottedMap || require('@setkernel/dotted-map-next/without-countries').default !== DottedMapWithoutCountries) throw new Error('CJS: a named DottedMap is not the default export');
+if (require('dotted-world-map').default !== DottedMap || require('dotted-world-map/without-countries').default !== DottedMapWithoutCountries) throw new Error('CJS: a named DottedMap is not the default export');
 if (!(map instanceof DottedMap) || !(light instanceof DottedMapWithoutCountries)) throw new Error('CJS: a map is not an instance of its class');
 console.log('CJS ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWithoutCountries, map.getPoints().length, 'points');
 `,
@@ -79,9 +79,9 @@ console.log('CJS ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWith
   // Types: compile an ESM, a CJS and a bundler consumer with the repository's
   // tsc. Each has the class by default and by name, `getMapJSON` and the named
   // types, and a map whose type argument is the type of its pins' data.
-  const types = `import DottedMap, { DottedMap as Named, getMapJSON, type DottedMapLib } from '@setkernel/dotted-map-next';
-import type { Pin, Point, Region, SvgSettings } from '@setkernel/dotted-map-next';
-import DottedMapWithoutCountries, { type DottedMapWithoutCountriesLib } from '@setkernel/dotted-map-next/without-countries';
+  const types = `import DottedMap, { DottedMap as Named, getMapJSON, type DottedMapLib } from 'dotted-world-map';
+import type { Pin, Point, Region, SvgSettings } from 'dotted-world-map';
+import DottedMapWithoutCountries, { type DottedMapWithoutCountriesLib } from 'dotted-world-map/without-countries';
 const map: DottedMap = new DottedMap({ height: 10, grid: 'diagonal' });
 const point: DottedMapLib.Point | undefined = map.addPin({ lat: 0, lng: 0 });
 const data: DottedMapWithoutCountriesLib.Map = JSON.parse(getMapJSON({ height: 10 }));

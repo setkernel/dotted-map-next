@@ -1,6 +1,6 @@
 # Dotted map for Svelte
 
-[`DottedMap.svelte`](DottedMap.svelte) is one file: a Svelte 5 component that draws the world, or the countries you name, in dots or hexagons, with pins. Copy it into your project, for one as `src/lib/DottedMap.svelte`, and run `npm install @setkernel/dotted-map-next@^2`, its one dependency besides Svelte. From then on it is your code to change.
+[`DottedMap.svelte`](DottedMap.svelte) is one file: a Svelte 5 component that draws the world, or the countries you name, in dots or hexagons, with pins. Copy it into your project, for one as `src/lib/DottedMap.svelte`, and run `npm install dotted-world-map@^2`, its one dependency besides Svelte. From then on it is your code to change.
 
 ## Usage
 
@@ -39,7 +39,7 @@ In the browser the main entry weighs about 43 KB gzipped with the country outlin
 ```js
 // scripts/world-map.mjs: run once at build time
 import { writeFileSync } from 'node:fs';
-import { getMapJSON } from '@setkernel/dotted-map-next';
+import { getMapJSON } from 'dotted-world-map';
 
 writeFileSync('src/lib/world-map.json', getMapJSON({ height: 60 }));
 ```
@@ -48,8 +48,8 @@ Then, in your copy of `DottedMap.svelte`, import from the `without-countries` en
 
 ```svelte
 <script lang="ts">
-  import { DottedMap } from '@setkernel/dotted-map-next/without-countries';
-  import type { MapData } from '@setkernel/dotted-map-next/without-countries';
+  import { DottedMap } from 'dotted-world-map/without-countries';
+  import type { MapData } from 'dotted-world-map/without-countries';
 
   let { map, pins = [], shape, title, class: className, highlight }:
     Omit<DottedMapProps, 'countries' | 'height'> & { map: MapData } = $props();

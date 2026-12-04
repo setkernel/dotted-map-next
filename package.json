@@ -1,5 +1,5 @@
 {
-  "name": "@setkernel/dotted-map-next",
+  "name": "dotted-world-map",
   "version": "1.1.2",
   "description": "Dotted world map as SVG: dots or hexagons, the world or any country, with pins. Typed, works in any framework, on the server and at the edge.",
   "main": "./index.js",

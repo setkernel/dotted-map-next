@@ -38,12 +38,10 @@ graph TD
     
     %% External Dependencies
     NPM_REGISTRY[(NPM Registry)]
-    GITHUB_PACKAGES[(GitHub Packages)]
     GITHUB_RELEASES[(GitHub Releases)]
     
     %% Workflow Dependencies
     REL_PUBLISH --> NPM_REGISTRY
-    REL_PUBLISH --> GITHUB_PACKAGES
     REL_CREATE --> GITHUB_RELEASES
     
     %% Conditional Dependencies
@@ -57,7 +55,7 @@ graph TD
     
     class CI,RELEASE,DEPS workflow
     class CI_QA,REL_VALIDATION,REL_CREATE,REL_PUBLISH,REL_NOTIFY,DEPS_AUDIT,DEPS_UPDATE job
-    class NPM_REGISTRY,GITHUB_PACKAGES,GITHUB_RELEASES external
+    class NPM_REGISTRY,GITHUB_RELEASES external
     class PUSH,PR,SCHEDULE,MANUAL_RELEASE,MANUAL_DEPS trigger
 ```
 
@@ -109,12 +107,10 @@ graph TD
     
     REL_PUBLISH --> REL_NOTIFY
     
-    %% Parallel Publishing
+    %% Publishing
     REL_PUBLISH --> NPM[📦 Publish to NPM]
-    REL_PUBLISH --> GITHUB[📦 Publish to GitHub Packages]
     
     NPM --> REL_NOTIFY
-    GITHUB --> REL_NOTIFY
     
     classDef job fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
     classDef decision fill:#fff3e0,stroke:#f57c00,stroke-width:2px
@@ -122,7 +118,7 @@ graph TD
     
     class REL_VALIDATION,REL_CREATE,REL_PUBLISH,REL_NOTIFY job
     class VALIDATE,DRY_RUN decision
-    class NPM,GITHUB parallel
+    class NPM parallel
 ```
 
 ## Workflow Isolation Analysis

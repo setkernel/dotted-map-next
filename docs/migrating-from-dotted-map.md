@@ -1,6 +1,6 @@
 # Migrating from `dotted-map`
 
-This page is for code that uses [`dotted-map`](https://www.npmjs.com/package/dotted-map) 3.x and moves to `@setkernel/dotted-map-next` 2.0. Coming from `@setkernel/dotted-map-next` 1.x instead? See [Migrating from 1.x to 2.0](api.md#migrating-from-1x-to-20) in the API reference.
+This page is for code that uses [`dotted-map`](https://www.npmjs.com/package/dotted-map) 3.x and moves to `dotted-world-map` 2.0. Coming from `@setkernel/dotted-map-next` 1.x, this package's earlier name, instead? See [Migrating from 1.x to 2.0](api.md#migrating-from-1x-to-20) in the API reference.
 
 > **No `projection` option.** `dotted-map` 3.x has a `projection` option with ten projections (`mercator`, `equirectangular`, `robinson`, `equalEarth`, `mollweide`, `miller`, `sinusoidal`, `orthographic`, `gallPeters`, `vanDerGrinten`) and a `center`. This library draws Web Mercator only. 2.0 ignores a `projection` it is given and draws Mercator, with no error at run time (TypeScript reports the unknown option). **If your map uses a projection other than `mercator`, stay on `dotted-map`.**
 
@@ -12,17 +12,17 @@ Every snippet marked "Before" ran against `dotted-map` 3.1.0 and every snippet m
 
 ```sh
 npm uninstall dotted-map
-npm install @setkernel/dotted-map-next
+npm install dotted-world-map
 ```
 
 2.0 needs Node.js 22.12 or later (`dotted-map` 3.x: 18). Change the imports:
 
 | `dotted-map` 3.x | 2.0 |
 | --- | --- |
-| `import DottedMap from 'dotted-map'` | `import DottedMap from '@setkernel/dotted-map-next'` |
-| `import DottedMap from 'dotted-map/without-countries'` | `import DottedMap from '@setkernel/dotted-map-next/without-countries'` |
-| `import { DottedMapWithoutCountries } from 'dotted-map'` | `import DottedMapWithoutCountries from '@setkernel/dotted-map-next/without-countries'` |
-| `require('dotted-map').default` | `require('@setkernel/dotted-map-next').default`, or `.DottedMap` |
+| `import DottedMap from 'dotted-map'` | `import DottedMap from 'dotted-world-map'` |
+| `import DottedMap from 'dotted-map/without-countries'` | `import DottedMap from 'dotted-world-map/without-countries'` |
+| `import { DottedMapWithoutCountries } from 'dotted-map'` | `import DottedMapWithoutCountries from 'dotted-world-map/without-countries'` |
+| `require('dotted-map').default` | `require('dotted-world-map').default`, or `.DottedMap` |
 
 Then look at three lines: the one that makes the map, the one that draws it and the one that precomputes it. Before:
 
@@ -37,7 +37,7 @@ const json = getMapJSON({ height: 60 });
 After, with the 3.x look kept:
 
 ```js after
-import DottedMap, { getMapJSON } from '@setkernel/dotted-map-next';
+import DottedMap, { getMapJSON } from 'dotted-world-map';
 
 const map = new DottedMap({ height: 60, grid: 'vertical' });
 const svg = map.getSVG({ shape: 'hexagon', radius: 0.38, color: '#000' });
@@ -86,12 +86,12 @@ The defaults and the renders that chose them are in [`docs/design/options-2.0.md
 | `countries: ['-99']` | Draws Somaliland. | `Error: Invalid country codes: -99 (-99 was the id of two territories: use CYN for Northern Cyprus or SOL for Somaliland)` |
 | `countries: ['SOL']` | `TypeError: Cannot read properties of undefined (reading 'type')` | Draws Somaliland. |
 | A precomputed map from `dotted-map`, or from `@setkernel/dotted-map-next` 1.x | Draws a map from `dotted-map`. | `Error: map.version must be 2, got undefined: regenerate the map with getMapJSON from 2.x` |
-| `import { DottedMapWithoutCountries } from …` | The light class. | `SyntaxError: The requested module '@setkernel/dotted-map-next' does not provide an export named 'DottedMapWithoutCountries'` |
+| `import { DottedMapWithoutCountries } from …` | The light class. | `SyntaxError: The requested module 'dotted-world-map' does not provide an export named 'DottedMapWithoutCountries'` |
 
 ## What we do not have
 
 - **`projection`**, and its `center`. 2.0 draws Web Mercator only, and ignores the option: `new DottedMap({ height: 60, projection: { name: 'robinson' } })` draws the same map as `new DottedMap({ height: 60 })`. If you use a projection other than `mercator`, stay on `dotted-map`.
-- **`DottedMapWithoutCountries` as a named export of the main entry.** Import the default export of `@setkernel/dotted-map-next/without-countries`.
+- **`DottedMapWithoutCountries` as a named export of the main entry.** Import the default export of `dotted-world-map/without-countries`.
 - **The TypeScript names `DottedMapSettings`, `Projection` and `ProjectionName`.** `DottedMapSettings` is `Settings` in 2.0. `MapSettings`, `Point` and `Region` keep their names; a `Point` is a pin, and a dot of the grid is a `GridDot`.
 
 ## What you gain
@@ -99,7 +99,7 @@ The defaults and the renders that chose them are in [`docs/design/options-2.0.md
 **Theming with CSS.** The dots take the page's text colour, so one SVG is right on a light and a dark page, with no JS. This works when the SVG is in the page, not in an `<img>`.
 
 ```js after
-import DottedMap from '@setkernel/dotted-map-next';
+import DottedMap from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({ className: 'map' });
 // CSS: .map { color: #1f2328 } @media (prefers-color-scheme: dark) { .map { color: #e6edf3 } }
@@ -108,7 +108,7 @@ const svg = new DottedMap({ height: 60 }).getSVG({ className: 'map' });
 **A name for screen readers.** With `title`, the root gets `role="img"` and an `aria-label`. Without it, the map is `aria-hidden="true"`.
 
 ```js after
-import DottedMap from '@setkernel/dotted-map-next';
+import DottedMap from 'dotted-world-map';
 
 const map = new DottedMap({ height: 60 });
 const svg = map.getSVG({ title: 'Our offices', description: 'Pins on New York and Paris' });
@@ -117,7 +117,7 @@ const svg = map.getSVG({ title: 'Our offices', description: 'Pins on New York an
 **Countries you can style.** The dots of each country are in a `<g data-country="FRA">`, for CSS and for one event listener. `countryColors` colours them where CSS cannot reach, such as in an `<img>`.
 
 ```js after
-import DottedMap from '@setkernel/dotted-map-next';
+import DottedMap from 'dotted-world-map';
 
 const map = new DottedMap({ height: 60 });
 const svg = map.getSVG({ countryColors: { FRA: '#0969da', DEU: '#cf222e' } });
@@ -127,7 +127,7 @@ const svg = map.getSVG({ countryColors: { FRA: '#0969da', DEU: '#cf222e' } });
 **Typed pin data.** The type argument types a pin's `data`, and a misspelt field is a compile error.
 
 ```ts after
-import DottedMap from '@setkernel/dotted-map-next';
+import DottedMap from 'dotted-world-map';
 
 const map = new DottedMap<{ city: string }>({ height: 60 });
 map.addPin({ lat: 48.8534, lng: 2.3488, data: { city: 'Paris' } });
@@ -136,7 +136,7 @@ map.addPin({ lat: 48.8534, lng: 2.3488, data: { city: 'Paris' } });
 **A class on the root.** `className` sets `class` on the `<svg>`, for utility classes or CSS modules.
 
 ```js after
-import DottedMap from '@setkernel/dotted-map-next';
+import DottedMap from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({ className: 'h-auto w-full text-sky-600' });
 ```
@@ -158,7 +158,7 @@ After:
 
 ```js after
 import { writeFileSync } from 'node:fs';
-import { getMapJSON } from '@setkernel/dotted-map-next';
+import { getMapJSON } from 'dotted-world-map';
 
 writeFileSync('map.json', getMapJSON({ height: 60, grid: 'diagonal' }));
 ```
@@ -178,7 +178,7 @@ After:
 
 ```js after
 import { readFileSync } from 'node:fs';
-import DottedMap from '@setkernel/dotted-map-next/without-countries';
+import DottedMap from 'dotted-world-map/without-countries';
 
 const map = new DottedMap({ map: JSON.parse(readFileSync('map.json', 'utf8')) });
 map.addPin({ lat: 48.8534, lng: 2.3488 });
@@ -215,7 +215,7 @@ After: only the import changes.
 
 ```jsx after
 import { useMemo } from 'react';
-import DottedMap from '@setkernel/dotted-map-next';
+import DottedMap from 'dotted-world-map';
 
 export function WorldMap({ dark = false }) {
   const src = useMemo(() => {
@@ -243,7 +243,7 @@ With 2.0 the `dark` prop can go. Put the SVG in the page, and let CSS colour it:
 
 ```jsx after
 import { useMemo } from 'react';
-import DottedMap from '@setkernel/dotted-map-next';
+import DottedMap from 'dotted-world-map';
 
 export function WorldMap() {
   const svg = useMemo(
@@ -262,4 +262,4 @@ The string comes from the library, which escapes every value it writes, so it is
 2.0 lists these as breaking changes for its own 1.x users. Code written for `dotted-map` 3.1.0 needs nothing:
 
 - **Pins stay on their map.** A pin belongs to the map it was added to, in both.
-- **`DottedMap` is a class.** Both throw when it is called without `new`, and a map is an `instanceof` its class. 2.0 also exports it by name: `import { DottedMap } from '@setkernel/dotted-map-next'`.
+- **`DottedMap` is a class.** Both throw when it is called without `new`, and a map is an `instanceof` its class. 2.0 also exports it by name: `import { DottedMap } from 'dotted-world-map'`.
