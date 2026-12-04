@@ -416,30 +416,43 @@ for (const file of readdirSync(OUT, { recursive: true })
 // followed through its imports, by the import map or by relative path.
 const BUDGET = 200_000;
 const HOME = new URL('index.html', OUT);
+// A URL as a file of the built site (a path from / is from the site's root),
+// or null when it is on another host.
+const local = (url, base) => {
+  const resolved = /^\/(?!\/)/.test(url)
+    ? new URL(`.${url}`, OUT)
+    : new URL(url, base);
+  return resolved.href.startsWith(OUT.href) ? resolved.href : null;
+};
 const fetched = new Set([HOME.href]);
 const scripts = [];
 for (const { name, attrs } of tags(page)) {
   if (name === 'link' && attrs.rel === 'stylesheet') {
-    fetched.add(new URL(attrs.href, HOME).href);
+    const href = local(attrs.href, HOME);
+    if (href) fetched.add(href);
   }
-  if (name === 'script' && attrs.src) scripts.push(new URL(attrs.src, HOME));
+  if (name === 'script' && attrs.src) {
+    const src = local(attrs.src, HOME);
+    if (src) scripts.push(src);
+  }
 }
 while (scripts.length) {
   const script = scripts.pop();
-  if (fetched.has(script.href)) continue;
-  fetched.add(script.href);
-  const code = readFileSync(script, 'utf8');
+  if (fetched.has(script)) continue;
+  fetched.add(script);
+  const code = readFileSync(new URL(script), 'utf8');
   for (const [, , a, , b] of code.matchAll(
     /\b(?:import|export)\b[^'"`;]*?\bfrom\s*(['"])([^'"]+)\1|\bimport\s*\(?\s*(['"])([^'"]+)\3/g,
   )) {
     const specifier = a ?? b;
-    if (IMPORTS[specifier]) {
-      scripts.push(new URL(IMPORTS[specifier], HOME));
-    } else if (/^\.{0,2}\//.test(specifier) && !specifier.startsWith('//')) {
-      scripts.push(new URL(specifier, script));
+    const target = IMPORTS[specifier]
+      ? local(IMPORTS[specifier], HOME)
+      : /^\.{0,2}\//.test(specifier) && local(specifier, script);
+    if (target) {
+      scripts.push(target);
     } else {
       problems.push(
-        `${script.href.slice(OUT.href.length)} imports ${specifier}, which is neither a relative path nor in the import map`,
+        `${script.slice(OUT.href.length)} imports ${specifier}, which is not a file of the site`,
       );
     }
   }
