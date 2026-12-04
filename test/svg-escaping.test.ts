@@ -345,7 +345,9 @@ describe('Numbers in a precomputed map', () => {
 });
 
 describe('Numbers written into the SVG', () => {
-  it.each([Infinity, -Infinity, NaN])(
+  // The last one is finite, and too large to round to 3 decimals
+  // (setkernel/dotted-map-next#51).
+  it.each([Infinity, -Infinity, NaN, Number.MAX_VALUE])(
     'are finite for a point whose x and y became %s after the map was built',
     (value) => {
       const map = build();

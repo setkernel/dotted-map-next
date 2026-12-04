@@ -13,10 +13,22 @@ const spain = () =>
   new DottedMap({ height: 5, countries: ['ESP'], grid: 'vertical' });
 const madrid = { lat: 40.4, lng: -3.7 };
 
-type Draw = (x: number, y: number, r: number, fill: string) => string;
+// A number as getSVG writes it: with at most 3 decimals
+// (setkernel/dotted-map-next#51).
+const short = (value: number) => Number(value.toFixed(3));
+
+// The group that holds every dot and every pin: the map's colour is written
+// once, there.
+const group = (fill: string) => `<g fill="${fill}">`;
+
+// `fill` is a pin's own colour. A dot has none, and neither has a pin that
+// sets no colour.
+type Draw = (x: number, y: number, r: number, fill?: string) => string;
+
+const own = (fill?: string) => (fill === undefined ? '' : ` fill="${fill}"`);
 
 const circle: Draw = (x, y, r, fill) =>
-  `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" />`;
+  `<circle cx="${short(x)}" cy="${short(y)}" r="${short(r)}"${own(fill)}/>`;
 
 const hexagon: Draw = (x, y, r, fill) => {
   const h = r / Math.sqrt(3);
@@ -28,7 +40,9 @@ const hexagon: Draw = (x, y, r, fill) => {
     [x - r, y - h],
     [x, y - 2 * h],
   ];
-  return `<polygon points="${corners.join(' ')}" fill="${fill}" />`;
+  return `<polygon points="${corners
+    .map((corner) => corner.map(short))
+    .join(' ')}"${own(fill)}/>`;
 };
 
 const elements = (svg: string) =>
@@ -36,7 +50,7 @@ const elements = (svg: string) =>
 
 // The background: a rectangle of the viewBox's size, at its origin.
 const background = (fill: string) =>
-  `<rect x="-0.5" y="-0.5" width="100%" height="100%" fill="${fill}" />`;
+  `<rect x="-0.5" y="-0.5" width="100%" height="100%" fill="${fill}"/>`;
 
 describe('getSVG', () => {
   it('writes the root from the map size and one circle of radius 0.5 per point', () => {
@@ -44,11 +58,11 @@ describe('getSVG', () => {
     const svg = map.getSVG({ color: '#000' });
     expect(map.image).toMatchObject({ width: 6, height: 5 });
     expect(svg).toMatch(
-      /^<svg viewBox="-0\.5 -0\.5 6 5" xmlns="http:\/\/www\.w3\.org\/2000\/svg" aria-hidden="true">\s+<circle /,
+      /^<svg viewBox="-0\.5 -0\.5 6 5" xmlns="http:\/\/www\.w3\.org\/2000\/svg" aria-hidden="true"><g fill="#000"><circle /,
     );
-    expect(svg).toMatch(/ \/>\s+<\/svg>$/);
+    expect(svg).toMatch(/"\/><\/g><\/svg>$/);
     expect(elements(svg)).toEqual(
-      map.getPoints().map(({ x, y }) => circle(x, y, 0.5, '#000')),
+      map.getPoints().map(({ x, y }) => circle(x, y, 0.5)),
     );
   });
 
@@ -58,7 +72,7 @@ describe('getSVG', () => {
     expect(
       elements(map.getSVG({ shape: 'hexagon', color: '#000', radius: 1 }))[0],
     ).toBe(
-      '<polygon points="2,0.42264973081037416 2,1.5773502691896257 1,2.1547005383792515 0,1.5773502691896257 0,0.42264973081037416 1,-0.15470053837925168" fill="#000" />',
+      '<polygon points="2,0.423 2,1.577 1,2.155 0,1.577 0,0.423 1,-0.155"/>',
     );
   });
 
@@ -66,7 +80,7 @@ describe('getSVG', () => {
   // side, so the hexagon wraps the circle of the same radius
   // (setkernel/dotted-map-next#50). 1.x put the corners 2 × radius from the
   // centre: about twice the size of that circle.
-  it('draws a hexagon of radius 0.5 at (10, 10) with its corners at (10 ± 0.5, 10 ± 0.2887) and (10, 10 ± 0.5774)', () => {
+  it('draws a hexagon of radius 0.5 at (10, 10) with its corners at (10 ± 0.5, 10 ± 0.289) and (10, 10 ± 0.577)', () => {
     // Every cell of this region is land, so the grid has a dot at (10, 10).
     const map = new DottedMap({
       height: 11,
@@ -79,18 +93,18 @@ describe('getSVG', () => {
     const polygon = elements(
       map.getSVG({ shape: 'hexagon', color: '#000', radius: 0.5 }),
     )[index];
-    const corners = /^<polygon points="([^"]*)" /
+    const corners = /^<polygon points="([^"]*)"/
       .exec(polygon)![1]
       .split(' ')
-      .map((corner) => corner.split(',').map((n) => Number(n).toFixed(4)));
+      .map((corner) => corner.split(',').map((n) => Number(n).toFixed(3)));
     // In the order they are written: from the upper right, clockwise.
     expect(corners).toEqual([
-      ['10.5000', '9.7113'],
-      ['10.5000', '10.2887'],
-      ['10.0000', '10.5774'],
-      ['9.5000', '10.2887'],
-      ['9.5000', '9.7113'],
-      ['10.0000', '9.4226'],
+      ['10.500', '9.711'],
+      ['10.500', '10.289'],
+      ['10.000', '10.577'],
+      ['9.500', '10.289'],
+      ['9.500', '9.711'],
+      ['10.000', '9.423'],
     ]);
   });
 
@@ -124,8 +138,9 @@ describe('getSVG', () => {
     "writes the colour %s as given, as color, as backgroundColor and as a pin's svgOptions.color",
     (color) => {
       const map = spain();
-      expect(elements(map.getSVG({ color }))).toEqual(
-        map.getPoints().map(({ x, y }) => circle(x, y, 0.5, color)),
+      const dots = map.getPoints().map(({ x, y }) => circle(x, y, 0.5));
+      expect(map.getSVG({ color })).toContain(
+        `${group(color)}${dots.join('')}</g>`,
       );
       const svg = map.getSVG({ color: '#000', backgroundColor: color });
       // `transparent` paints nothing, so no rectangle is written for it.
@@ -147,9 +162,7 @@ describe('getSVG', () => {
       backgroundColor: '\tred\n',
     });
     expect(svg).toContain(background('red'));
-    expect(elements(svg).every((el) => el.endsWith(' fill="#123456" />'))).toBe(
-      true,
-    );
+    expect(svg).toContain(group('#123456'));
   });
 
   it.each([0, 0.22, 2000])(
@@ -157,11 +170,11 @@ describe('getSVG', () => {
     (radius) => {
       const map = spain();
       expect(elements(map.getSVG({ color: '#000', radius }))).toEqual(
-        map.getPoints().map(({ x, y }) => circle(x, y, radius, '#000')),
+        map.getPoints().map(({ x, y }) => circle(x, y, radius)),
       );
       const pin = map.addPin({ ...madrid, svgOptions: { radius } })!;
       expect(map.getSVG({ color: '#000' })).toContain(
-        circle(pin.x, pin.y, radius, '#000'),
+        circle(pin.x, pin.y, radius),
       );
     },
   );
@@ -193,8 +206,9 @@ describe('getSVG', () => {
       expect(svg.match(/<rect [^>]*\/>/g) ?? []).toEqual(
         backgroundColor === undefined ? [] : [background(backgroundColor)],
       );
+      expect(svg).toContain(group('#423B38'));
       expect(elements(svg)).toEqual(
-        map.getPoints().map(({ x, y }) => draw(x, y, radius ?? 0.5, '#423B38')),
+        map.getPoints().map(({ x, y }) => draw(x, y, radius ?? 0.5)),
       );
     },
   );
@@ -221,8 +235,12 @@ describe('getSVG', () => {
 
           const children = svg.match(/<(?!\/?svg)[^>]*>/g) ?? [];
           expect(children[0]).toBe(background(backgroundColor));
-          expect(children.slice(1)).toEqual(elements(svg));
-          expect(children).toHaveLength(map.getPoints().length + 1);
+          expect(children.slice(1)).toEqual([
+            group('#000'),
+            ...elements(svg),
+            '</g>',
+          ]);
+          expect(elements(svg)).toHaveLength(map.getPoints().length);
 
           // 100% of the viewBox's width and height, from its origin: the
           // rectangle's `x` and `y` are where the viewBox starts.
@@ -246,7 +264,11 @@ describe('getSVG', () => {
         ]) {
           expect(svg).not.toContain('style=');
           expect(svg).not.toContain('<rect');
-          expect(svg.match(/<(?!\/?svg)[^>]*>/g)).toEqual(elements(svg));
+          expect(svg.match(/<(?!\/?svg)[^>]*>/g)).toEqual([
+            group('currentColor'),
+            ...elements(svg),
+            '</g>',
+          ]);
         }
       });
     },
@@ -258,14 +280,16 @@ describe('getSVG', () => {
     ['circle', circle],
     ['hexagon', hexagon],
   ] as const)('a pin on a map of shape %s', (shape, draw) => {
+    // The map's colour is the group's `fill`: a pin has a `fill` only for a
+    // colour of its own, and a dot never has one.
     it.each([
       [{ color: '#d6ff79', radius: 0.4 }, '#d6ff79', 0.4],
       [{ color: '#d6ff79' }, '#d6ff79', 0.2],
-      [{ radius: 0.4 }, '#000', 0.4],
-      [{}, '#000', 0.2],
-      [undefined, '#000', 0.2],
+      [{ radius: 0.4 }, undefined, 0.4],
+      [{}, undefined, 0.2],
+      [undefined, undefined, 0.2],
     ])(
-      'with svgOptions %o is drawn in %s at radius %s',
+      'with svgOptions %o has the fill %s and the radius %s',
       (svgOptions, fill, r) => {
         const map = new DottedMap({
           height: 8,
@@ -275,13 +299,14 @@ describe('getSVG', () => {
         });
         const pin = map.addPin({ ...madrid, svgOptions })!;
         const svg = map.getSVG({ shape, color: '#000', radius: 0.2 });
+        expect(svg).toContain(group('#000'));
         expect(elements(svg)).toEqual(
           map
             .getPoints()
             .map(({ x, y }) =>
               x === pin.x && y === pin.y
                 ? draw(x, y, r, fill)
-                : draw(x, y, 0.2, '#000'),
+                : draw(x, y, 0.2),
             ),
         );
         expect(elements(svg)).toContain(draw(4, 4, r, fill));
@@ -295,9 +320,10 @@ describe('getSVG', () => {
 describe('title and description', () => {
   const ROOT =
     '<svg viewBox="-0.5 -0.5 6 5" xmlns="http://www.w3.org/2000/svg"';
-  // The root's opening tag and its first child, when that is not a dot.
+  // The root's opening tag and its children before the background and the
+  // group of dots.
   const head = (svg: string) =>
-    svg.slice(0, svg.search(/\s+<(rect|circle) /)).split(/\n\s*/);
+    svg.slice(0, svg.search(/<(rect|g) /)).split(/(?=<[a-z])/);
 
   it('names the map: role and aria-label on the root, then <title> and <desc>, before the background', () => {
     const svg = spain().getSVG({
@@ -310,7 +336,7 @@ describe('title and description', () => {
       '<title>Offices</title>',
       '<desc>Our 4 offices</desc>',
     ]);
-    expect(svg).toMatch(/<\/desc>\s+<rect [^>]*\/>\s+<circle /);
+    expect(svg).toMatch(/<\/desc><rect [^>]*\/><g [^>]*><circle /);
     expect(svg).not.toContain('aria-hidden');
   });
 
@@ -386,8 +412,9 @@ describe('known bugs', () => {
     '%s draws every dot in currentColor, the default (setkernel/dotted-map-next#46)',
     (_call, draw) => {
       const map = spain();
-      expect(elements(draw(map))).toEqual(
-        map.getPoints().map(({ x, y }) => circle(x, y, 0.5, 'currentColor')),
+      const dots = map.getPoints().map(({ x, y }) => circle(x, y, 0.5));
+      expect(draw(map)).toContain(
+        `${group('currentColor')}${dots.join('')}</g>`,
       );
     },
   );
@@ -397,7 +424,7 @@ describe('known bugs', () => {
     const map = new DottedMap({ height: 9, width: 9, countries: ['ESP'] });
     const pin = map.addPin({ ...madrid, svgOptions: { radius: 0 } })!;
     expect(map.getSVG({ color: '#000', radius: 0.2 })).toContain(
-      `<circle cx="${pin.x}" cy="${pin.y}" r="0" `,
+      circle(pin.x, pin.y, 0),
     );
   });
 
@@ -578,6 +605,10 @@ describe('the viewBox', () => {
   };
   // Rounding in the sums below, far under any size that can be seen.
   const EPSILON = 1e-9;
+  // The height of the viewBox is written with 3 decimals, and `getPoints()`
+  // keeps them all (setkernel/dotted-map-next#51): the bottom edge is up to
+  // half a thousandth from where the last row's own `y` puts it.
+  const ROUNDED = 0.0005;
   // Every cell of this region is land, so its outer dots are the outermost
   // dots a grid of its size can have.
   const SAHARA = { lat: { min: 20, max: 30 }, lng: { min: 0, max: 20 } };
@@ -597,7 +628,7 @@ describe('the viewBox', () => {
             x - 0.5 < box.left - EPSILON ||
             x + 0.5 > box.right + EPSILON ||
             y - 0.5 < box.top - EPSILON ||
-            y + 0.5 > box.bottom + EPSILON,
+            y + 0.5 > box.bottom + ROUNDED,
         );
       expect(cut).toHaveLength(0);
     });
@@ -621,8 +652,69 @@ describe('the viewBox', () => {
         expect(Math.min(...xs) - box.left).toBeCloseTo(0.5, 9);
         expect(box.right - Math.max(...xs)).toBeCloseTo(0.5, 9);
         expect(Math.min(...ys) - box.top).toBeCloseTo(0.5, 9);
-        expect(box.bottom - Math.max(...ys)).toBeCloseTo(0.5, 9);
+        // Within `ROUNDED`: the one number of the viewBox that is rounded.
+        expect(box.bottom - Math.max(...ys)).toBeCloseTo(0.5, 3);
       },
     );
+  });
+});
+
+// The dots are most of the SVG, so each is written short
+// (setkernel/dotted-map-next#51): the map's colour once, on a group, numbers
+// with at most 3 decimals, and nothing between two elements.
+describe.each([
+  ['circle', circle],
+  ['hexagon', hexagon],
+] as const)('the short output of shape %s', (shape, draw) => {
+  // The diagonal grid, where every `y` is a multiple of √3 / 2. One pin has
+  // its own colour, the other only its own radius.
+  const drawn = () => {
+    const map = new DottedMap({
+      height: 12,
+      countries: ['ESP'],
+      grid: 'diagonal',
+    });
+    map.addPin({ ...madrid, svgOptions: { color: '#d6ff79' } });
+    map.addPin({ lat: 41.39, lng: 2.17, svgOptions: { radius: 0.4 } });
+    const svg = map.getSVG({
+      shape,
+      color: '#423B38',
+      backgroundColor: '#020300',
+      radius: 0.22,
+    });
+    return { points: map.getPoints(), svg };
+  };
+
+  it('has one group, with the map colour, around every dot and every pin', () => {
+    const { points, svg } = drawn();
+    expect(svg.match(/<\/?g\b[^>]*>/g)).toEqual(['<g fill="#423B38">', '</g>']);
+    expect(svg).toContain(
+      `<g fill="#423B38">${elements(svg).join('')}</g></svg>`,
+    );
+    expect(elements(svg)).toHaveLength(points.length);
+  });
+
+  it('has a fill on the pin with its own colour, and on no dot and no other pin', () => {
+    const { points, svg } = drawn();
+    expect(points.filter((point) => point.svgOptions)).toHaveLength(2);
+    const filled = elements(svg).filter((el) => el.includes('fill='));
+    expect(filled).toHaveLength(1);
+    expect(filled[0]).toMatch(/ fill="#d6ff79"\/>$/);
+  });
+
+  it('has no number with more than 3 decimals, where getPoints() keeps them all', () => {
+    const { points, svg } = drawn();
+    expect(points.some(({ y }) => /\.\d{4}/.test(String(y)))).toBe(true);
+    expect(svg).not.toMatch(/\.\d{4}/);
+    // Each number is the nearest thousandth of the point's.
+    expect(elements(svg)).toEqual(
+      points.map(({ x, y, svgOptions }) =>
+        draw(x, y, svgOptions?.radius ?? 0.22, svgOptions?.color),
+      ),
+    );
+  });
+
+  it('has no white space between two elements', () => {
+    expect(drawn().svg).not.toMatch(/>\s|\s</);
   });
 });

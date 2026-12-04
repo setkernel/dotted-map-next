@@ -132,8 +132,10 @@ export interface DottedMapInstance<TData = unknown> {
   getPoints(): Point<TData>[];
   /**
    * Writes the map as an SVG string. With no argument, every setting has its
-   * default: circles of radius 0.5 in `currentColor`. Throws a `TypeError` or
-   * a `RangeError` that names the option when a `shape`, `color`,
+   * default: circles of radius 0.5 in `currentColor`. The colour is the `fill`
+   * of the one `<g>` that holds the dots, and a number is written with at most
+   * 3 decimals: `getPoints()` has every position in full. Throws a `TypeError`
+   * or a `RangeError` that names the option when a `shape`, `color`,
    * `backgroundColor` or `radius`, or a point's `svgOptions`, cannot be drawn,
    * and a `TypeError` when a `title` or a `description` is not a string.
    */
@@ -265,15 +267,24 @@ const checkText = (option: string, value: unknown): string => {
 
 // A coordinate written into the SVG is finite and comes from `Number`, which
 // reads the whole value or none of it (`parseFloat` reads '5px' as 5). The
-// viewBox height goes through it too: the constructor took `width` and
-// `height` only as finite numbers, but on the diagonal grid, where a row is
-// less than a unit high, the row count of a `height` close to
+// viewBox height goes through it too, in `short`: the constructor took
+// `width` and `height` only as finite numbers, but on the diagonal grid, where
+// a row is less than a unit high, the row count of a `height` close to
 // `Number.MAX_VALUE` is not finite. The viewBox width comes from `width`
 // alone, so it needs none of this.
 const sanitizeNumericValue = (value: unknown): number => {
   const num = Number(value);
   return Number.isFinite(num) ? num : 0;
 };
+
+// A number as the SVG holds it: with at most 3 decimals, a thousandth of the
+// distance between two dots, which no render shows. On the diagonal grid a
+// `y` is a multiple of √3 / 2, and takes 17 digits when it is written whole.
+// `getPoints()` keeps every digit. Every number of a dot, a pin or the viewBox
+// is written through it, so each is finite: one past 1.8e305, where the
+// product is not finite, is written as 0.
+const short = (value: number): number =>
+  sanitizeNumericValue(Math.round(value * 1000) / 1000);
 
 const notFinite = (field: string): TypeError =>
   new TypeError(`${field} must be a finite number`);
@@ -430,7 +441,7 @@ function createDottedMapWithoutCountries<TData>({
   // The viewBox is one unit more than each. Only its height can be other than
   // a finite number (see `sanitizeNumericValue`).
   const boxWidth = Math.ceil(width) + (grid === 'diagonal' ? 0.5 : 0);
-  const viewBox = `-0.5 -0.5 ${boxWidth} ${sanitizeNumericValue((rows - 1) * ystep + 1)}`;
+  const viewBox = `-0.5 -0.5 ${boxWidth} ${short((rows - 1) * ystep + 1)}`;
 
   // The cell (column, row) of a drawn position. On a diagonal grid the two
   // differ: x is half a column further on even rows, and y is the row * ystep.
@@ -533,10 +544,12 @@ function createDottedMapWithoutCountries<TData>({
         // A pin's radius of 0 is its own: only `undefined` takes the map's.
         const own = svgOptions && checkSvgOptions(svgOptions);
         const pointRadius = own?.radius ?? mapRadius;
-        const pointColor = own?.color ?? mapColor;
+        // The group around the points holds the map's colour, so only a pin
+        // that sets its own colour has a `fill`. A colour is never ''.
+        const fill = own?.color ? ` fill="${escapeAttribute(own.color)}"` : '';
 
         if (shape === 'circle') {
-          return `<circle cx="${sanitizedX}" cy="${sanitizedY}" r="${pointRadius}" fill="${escapeAttribute(pointColor)}" />`;
+          return `<circle cx="${short(sanitizedX)}" cy="${short(sanitizedY)}" r="${short(pointRadius)}"${fill}/>`;
         } else {
           // The radius is the distance from the centre to the middle of a
           // side, so the hexagon wraps the circle of the same radius: its
@@ -555,12 +568,17 @@ function createDottedMapWithoutCountries<TData>({
           ];
 
           return `<polygon points="${polyPoints
-            .map((point) => point.join(','))
-            .join(' ')}" fill="${escapeAttribute(pointColor)}" />`;
+            .map((point) => point.map(short).join(','))
+            .join(' ')}"${fill}/>`;
         }
       };
 
+      // Most of the SVG is its dots, thousands of them, so each is written
+      // short: the map's colour once, on the one group that holds every dot
+      // and every pin, and no white space between two elements. The group is
+      // closed where the root is.
       const drawn = mergePoints((dot) => dot).map(getPoint);
+      drawn.unshift(`<g fill="${escapeAttribute(mapColor)}">`);
       // The background is part of the drawing: a rectangle over the whole
       // viewBox, from its origin, under the dots, and none for `transparent`,
       // the default. A `style` attribute on the root is refused by a
@@ -568,7 +586,7 @@ function createDottedMapWithoutCountries<TData>({
       // dropped by tools that convert the SVG.
       if (!/^transparent$/i.test(mapBackgroundColor)) {
         drawn.unshift(
-          `<rect x="-0.5" y="-0.5" width="100%" height="100%" fill="${escapeAttribute(mapBackgroundColor)}" />`,
+          `<rect x="-0.5" y="-0.5" width="100%" height="100%" fill="${escapeAttribute(mapBackgroundColor)}"/>`,
         );
       }
 
@@ -582,9 +600,7 @@ function createDottedMapWithoutCountries<TData>({
         accessibility = `role="img" aria-label="${name}"`;
       }
 
-      return `<svg viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg" ${accessibility}>
-        ${drawn.join('\n')}
-      </svg>`;
+      return `<svg viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg" ${accessibility}>${drawn.join('')}</g></svg>`;
     },
     image: {
       // A copy: the region belongs to the caller's map or to the cached grid.

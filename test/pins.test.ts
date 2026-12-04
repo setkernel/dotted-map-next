@@ -49,7 +49,11 @@ describe.each(['vertical', 'diagonal'] as const)(
       const pin = map.addPin({ ...PARIS, svgOptions: { color: PIN_COLOR } })!;
       expect(map.getPoints()).toHaveLength(count);
       expect(dotsAt(map, PARIS)).toEqual([pin]);
-      const drawn = map.getSVG({}).split(`cx="${pin.x}" cy="${pin.y}"`);
+      // getSVG writes `y` with at most 3 decimals; on the diagonal grid it
+      // has more (setkernel/dotted-map-next#51).
+      const drawn = map
+        .getSVG({})
+        .split(`cx="${pin.x}" cy="${Number(pin.y.toFixed(3))}"`);
       expect(drawn).toHaveLength(2);
       expect(drawn[1]).toMatch(new RegExp(`^ r="0.5" fill="${PIN_COLOR}"`));
 
