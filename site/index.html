@@ -103,7 +103,15 @@ const svg = map.getSVG({ shape: 'circle', radius: 0.3, color: '#1f2328' });</cod
           Every 2.0 option, drawn live in your browser by the library from main,
           before 2.0 is on npm. The code under the map draws what you see, with
           only the options you changed: the empty fields show the defaults.
+          The address bar keeps your settings, so its link draws the same map.
         </p>
+        <div class="presets" role="group" aria-labelledby="presets-label">
+          <span id="presets-label">Start from a preset</span>
+          <button type="button" data-preset="offices"><strong>Offices</strong> City pins on a dark world</button>
+          <button type="button" data-preset="markets"><strong>Markets</strong> Your countries in colour</button>
+          <button type="button" data-preset="continent"><strong>Continent</strong> A region in hexagons</button>
+          <button type="button" data-preset="country"><strong>Country</strong> One country and its cities</button>
+        </div>
         <div class="play-body">
           <form class="controls" id="controls">
             <fieldset data-call="map">
@@ -157,7 +165,12 @@ const svg = map.getSVG({ shape: 'circle', radius: 0.3, color: '#1f2328' });</cod
             </figure>
             <div class="code">
               <pre><code id="code"></code></pre>
-              <p><button type="button" id="copy">Copy code</button> <span id="copied" role="status"></span></p>
+              <p class="actions">
+                <button type="button" id="copy">Copy code</button>
+                <button type="button" id="copy-svg">Copy SVG</button>
+                <button type="button" id="download">Download SVG</button>
+                <span id="copied" role="status"></span>
+              </p>
             </div>
           </div>
         </div>
