@@ -166,7 +166,7 @@ const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
 </template>
 ```
 
-Guide: [Vue and Nuxt](https://dotted-world-map.com/vue/).
+For pins, a country list and themes, copy [`examples/vue/DottedMap.vue`](https://github.com/setkernel/dotted-map-next/blob/main/examples/vue/DottedMap.vue): one single-file component with the React component's props, drawn on the server in Nuxt and Vite SSR. [`examples/vue`](https://github.com/setkernel/dotted-map-next/tree/main/examples/vue) has its usage and a variant for client-only apps. Guide: [Vue and Nuxt](https://dotted-world-map.com/vue/).
 
 ### Svelte
 
