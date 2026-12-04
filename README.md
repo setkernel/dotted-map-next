@@ -283,7 +283,7 @@ The dots of each country are in a group of their own, and every pin is in one gr
 <svg …><g fill="currentColor"><g data-country="USA">…</g><g data-country="CAN">…</g>…<g data-pin="">…</g></g></svg>
 ```
 
-`data-country` is the country's code, as in `countries` (`FRA`). The groups come in the order of each country's first dot, from the top, and a country with no dot on the map has no group. A pin replaces the dot under it. `<g data-pin="">` is written on a map with no pin too.
+`data-country` is the country's code, as in `countries` (`FRA`). The groups come in the order of each country's first drawn dot, from the top, and a country with no dot on the map has no group. A pin replaces the dot under it. `<g data-pin="">` is written on a map with no pin too.
 
 With the default `color`, each dot takes the colour of its group, so three lines of CSS highlight countries on a map inside `.map`:
 
