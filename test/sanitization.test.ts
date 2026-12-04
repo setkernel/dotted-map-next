@@ -44,7 +44,7 @@ const assertClean = (svg: string) => {
   expect(svg).not.toMatch(/script|alert|onload|javascript|url\(|expression/i);
   for (const tag of svg.match(/<[^<>]*>/g) ?? []) {
     expect(tag).toMatch(
-      /^<(\/svg|svg( (viewBox|xmlns|aria-hidden)="[^"]*"){3}|\/g|g fill="[^"]*"|rect( (width|height|fill)="[^"]*"){3}\/|(circle|polygon)( (cx|cy|r|points|fill)="[^"]*")+\/)>$/,
+      /^<(\/svg|svg( (viewBox|xmlns|aria-hidden)="[^"]*"){3}|\/g|g (fill|data-country|data-pin)="[^"]*"|rect( (width|height|fill)="[^"]*"){3}\/|(circle|polygon)( (cx|cy|r|points|fill)="[^"]*")+\/)>$/,
     );
   }
   expect(svg.replace(/<[^<>]*>/g, '').trim()).toBe('');
@@ -212,8 +212,12 @@ describe('coordinates of a precomputed map', () => {
     b: { x: 3, y: '<script>alert(1)</script>' },
     c: { x: null, y: {} },
   };
+  // The country of each dot is left out: it would not fit the rows given
+  // here (setkernel/dotted-map-next#73).
   const build = (rows: unknown) => {
-    const map = JSON.parse(getMapJSON({ height: 5, width: 5 }));
+    const { countries, countryRuns, ...map } = JSON.parse(
+      getMapJSON({ height: 5, width: 5 }),
+    );
     map.rows = rows;
     return new DottedMapWithoutCountries({ map });
   };

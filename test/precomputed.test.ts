@@ -72,6 +72,8 @@ describe.each(CASES)(
         'height',
         'region',
         'rows',
+        'countries',
+        'countryRuns',
       ]);
       expect(map).toMatchObject({ version: 2, grid, ...full.image });
 
@@ -162,12 +164,13 @@ describe.each(GRIDS)(
       300_000,
     );
 
-    it('at height 60 is under 3,000 B without the polygons', () => {
+    it('at height 60 is under 7,000 B without the polygons', () => {
       // 1.x, points only: 64,135 B on the vertical grid, 124,200 B on the
-      // diagonal one.
+      // diagonal one. Without the country of each dot
+      // (setkernel/dotted-map-next#73): under 3,000 B.
       const json = getMapJSON({ height: 60, grid });
       expect(json).not.toContain('Polygon');
-      expect(Buffer.byteLength(json)).toBeLessThan(3000);
+      expect(Buffer.byteLength(json)).toBeLessThan(7000);
     });
   },
 );
@@ -210,6 +213,110 @@ describe('A map in a format that is not version 2 (setkernel/dotted-map-next#57)
     const map = { ...JSON.parse(getMapJSON({ height: 12 })), version };
     expect(build(map)).toThrow(
       `map.version must be 2, got ${got}: ${REGENERATE}`,
+    );
+  });
+});
+
+// setkernel/dotted-map-next#73: the JSON holds the country of each dot, and
+// the `without-countries` entry draws the groups of the main entry from it.
+describe('The country of each dot in a precomputed map', () => {
+  const paris = { lat: 48.8566, lng: 2.3522 };
+
+  it.each<[string, Settings]>([
+    ['the world', { height: 60 }],
+    ['France and Germany', { height: 30, countries: ['FRA', 'DEU'] }],
+  ])(
+    'on %s, gives the dot of Paris the country FRA, and the SVG of the main entry',
+    (_name, settings) => {
+      const full = new DottedMap(settings);
+      const map: MapData = JSON.parse(getMapJSON(settings));
+      expect(map.countries).toContain('FRA');
+      expect(map.countries).toContain('DEU');
+
+      // The country of each dot, from the runs.
+      const countryOfDot: string[] = [];
+      for (let i = 0; i < map.countryRuns!.length; i += 2) {
+        const country = map.countries![map.countryRuns![i]];
+        for (let dot = 0; dot < map.countryRuns![i + 1]; dot += 1) {
+          countryOfDot.push(country);
+        }
+      }
+      const points = full.getPoints();
+      expect(countryOfDot).toHaveLength(points.length);
+      const { x, y } = full.getPin(paris)!;
+      const dot = points.findIndex((point) => point.x === x && point.y === y);
+      expect(dot).not.toBe(-1);
+      expect(countryOfDot[dot]).toBe('FRA');
+
+      const svg = full.getSVG();
+      expect(svg).toContain('<g data-country="FRA">');
+      expect(new DottedMapWithoutCountries({ map }).getSVG()).toBe(svg);
+    },
+  );
+
+  // 1.x maps have no version and are refused (setkernel/dotted-map-next#57):
+  // this is a map in the format of 2.0 from before the country fields.
+  it('draws the dots of a map with no country data in one group with no data-country, and the pins after them', () => {
+    const settings = { height: 12, countries: ['FRA', 'DEU'] };
+    const { countries, countryRuns, ...map } = JSON.parse(getMapJSON(settings));
+    expect(countries).toEqual(expect.any(Array));
+    expect(countryRuns).toEqual(expect.any(Array));
+    const light = new DottedMapWithoutCountries({ map });
+    const full = new DottedMap(settings);
+    for (const pin of PINS.slice(0, 2)) {
+      light.addPin(pin);
+      full.addPin(pin);
+    }
+    expect(light.getPoints()).toEqual(full.getPoints());
+
+    const svg = light.getSVG();
+    expect(svg.match(/<\/?g\b[^>]*>/g)).toEqual([
+      '<g fill="currentColor">',
+      '<g>',
+      '</g>',
+      '<g data-pin="">',
+      '</g>',
+      '</g>',
+    ]);
+    // The same dots and pins as the main entry draws, grouped otherwise.
+    const shapes = (drawn: string) =>
+      (drawn.match(/<circle [^>]*\/>/g) ?? []).sort();
+    expect(shapes(svg)).toEqual(shapes(full.getSVG()));
+    expect(shapes(svg)).toHaveLength(full.getPoints().length);
+  });
+
+  // Italy at height 5 has 4 dots: `countries: ['ITA']`, `countryRuns: [0, 4]`.
+  const italy = () => JSON.parse(getMapJSON({ height: 5, countries: ['ITA'] }));
+
+  it('of Italy at height 5 is one run of 4 dots, and two runs of the same country are read as well', () => {
+    expect(italy()).toMatchObject({ countries: ['ITA'], countryRuns: [0, 4] });
+    const map = { ...italy(), countryRuns: [0, 1, 0, 3] };
+    expect(new DottedMapWithoutCountries({ map }).getSVG()).toBe(
+      new DottedMap({ height: 5, countries: ['ITA'] }).getSVG(),
+    );
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ['countries alone', { countryRuns: undefined }],
+    ['countryRuns alone', { countries: undefined }],
+    ['countries that is not an array', { countries: 'ITA' }],
+    ['countryRuns that is not an array', { countryRuns: '0,4' }],
+    ['runs that leave a dot out', { countryRuns: [0, 3] }],
+    ['runs past the last dot', { countryRuns: [0, 5] }],
+    ['a run with no number of dots', { countryRuns: [0, 4, 0] }],
+    ['a run of no dot', { countryRuns: [0, 0, 0, 4] }],
+    ['half a dot', { countryRuns: [0, 3.5, 0, 0.5] }],
+    ['an index past the last country', { countryRuns: [1, 4] }],
+    ['a negative index', { countryRuns: [-1, 4] }],
+    ['an id with a space', { countries: ['IT A'] }],
+    ['an empty id', { countries: [''] }],
+    ['an id that is not a string', { countries: [380] }],
+  ])('with %s, stops the constructor', (_name, fields) => {
+    const refused = () =>
+      new DottedMapWithoutCountries({ map: { ...italy(), ...fields } });
+    expect(refused).toThrow(TypeError);
+    expect(refused).toThrow(
+      'map.countries and map.countryRuns must give each dot a country code',
     );
   });
 });

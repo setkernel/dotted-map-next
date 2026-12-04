@@ -88,6 +88,20 @@ export interface MapData {
    */
   rows: number[][];
   /**
+   * The countries that have dots, as the ids of `countries.geo.json`
+   * (ISO 3166-1 alpha-3 codes in capitals, such as `FRA`), in the order of
+   * their first dot in `rows`. `getSVG` draws the dots of each one in a
+   * `<g data-country="…">`. A map with no `countries` and no `countryRuns`
+   * has its dots drawn in one `<g>` with no `data-country`.
+   */
+  countries?: string[];
+  /**
+   * The country of each dot, in the order of `rows`, as runs: two numbers for
+   * each run, the index of its country in `countries`, then the number of
+   * dots in it. Together the runs cover every dot of `rows`.
+   */
+  countryRuns?: number[];
+  /**
    * The country polygons. `getMapJSON` writes them only when it is given
    * `avoidOuterPins: true`.
    */
@@ -169,8 +183,9 @@ export declare namespace DottedMapWithoutCountriesLib {
 
 type InsidePolygon = Parameters<typeof inside>[1];
 
-// A dot of the grid: a point with no `data`, whatever the type of the map's.
-type Dot = Point<never>;
+// A dot of the grid: a point with no `data`, whatever the type of the map's,
+// and the id of its country, which `getPoints()` leaves out.
+type Dot = Point<never> & { country?: string };
 
 // The error for a value that an option refuses. It shows a string in quotes,
 // a number as it is, and the type of anything else. Unless `Kind` says which,
@@ -368,6 +383,43 @@ const readDots = ({ rows, grid }: MapData, ystep: number): Dot[] => {
   return dots;
 };
 
+// Gives each dot the country that `countries` and `countryRuns` give it. A
+// map with neither, such as one written before `getMapJSON` wrote them,
+// leaves every dot without one. In the precomputed entry both come from the caller's
+// JSON, so they are checked here: each dot is in exactly one run, and the id
+// of each run's country is letters, digits and `-`, as the ids of
+// `countries.geo.json` are (Kosovo is `CS-KM`).
+const readCountries = ({ countries, countryRuns }: MapData, dots: Dot[]) => {
+  if (countries === undefined && countryRuns === undefined) return;
+  // Something that is not an array is read as one run with no numbers.
+  const runs = Array.isArray(countryRuns) ? countryRuns : [NaN];
+  let dot = 0;
+  let i = 0;
+  for (; i < runs.length; i += 2) {
+    const length = runs[i + 1];
+    // An index that is not one of `countries` gives no string.
+    const country = Array.isArray(countries) ? countries[runs[i]] : undefined;
+    if (
+      typeof country !== 'string' ||
+      !/^[\w-]+$/.test(country) ||
+      !Number.isInteger(length) ||
+      length < 1 ||
+      dot + length > dots.length
+    ) {
+      break;
+    }
+    for (const end = dot + length; dot < end; dot += 1) {
+      dots[dot].country = country;
+    }
+  }
+  // A run that was refused, or dots left with no run.
+  if (i < runs.length || dot < dots.length) {
+    throw new TypeError(
+      'map.countries and map.countryRuns must give each dot a country code',
+    );
+  }
+};
+
 function createDottedMapWithoutCountries<TData>({
   map,
   avoidOuterPins = false,
@@ -414,6 +466,7 @@ function createDottedMapWithoutCountries<TData>({
   let dots = dotsOf.get(map);
   if (!dots) {
     dots = readDots(map, ystep);
+    readCountries(map, dots);
     dotsOf.set(map, dots);
   }
   // 1.x ignored `avoidOuterPins` here, and placed every pin.
@@ -525,7 +578,8 @@ function createDottedMapWithoutCountries<TData>({
     },
     getPoints() {
       // Dots are copied, so a caller who changes one changes no other map.
-      return mergePoints((dot) => ({ ...dot }));
+      // The copy has the position alone: the country is for `getSVG`.
+      return mergePoints(({ x, y }) => ({ x, y }) as Dot);
     },
     getSVG({
       shape = 'circle',
@@ -587,12 +641,37 @@ function createDottedMapWithoutCountries<TData>({
         }
       };
 
+      // The hooks for the page's CSS and scripts: the dots of each country in
+      // a `<g data-country="…">` of their own, in the order of the country's
+      // first dot, then every pin in one `<g data-pin="">`. A group costs one
+      // element for each country, where an attribute would cost one for each
+      // dot. A map with no country data has its dots in one `<g>`. The pin
+      // group is written on a map with no pin too, so the markup has the
+      // same shape whatever pins the map has.
+      const groups = new Map<string | undefined, string>();
+      let pinGroup = '';
+      for (const point of mergePoints((dot) => dot)) {
+        if (pinPoints.has(point)) {
+          pinGroup += getPoint(point);
+        } else {
+          const { country } = point as Dot;
+          groups.set(country, (groups.get(country) ?? '') + getPoint(point));
+        }
+      }
+
       // Most of the SVG is its dots, thousands of them, so each is written
-      // short: the map's colour once, on the one group that holds every dot
-      // and every pin, and no white space between two elements. The group is
+      // short: the map's colour once, on the one group that holds every
+      // other group, and no white space between two elements. That group is
       // closed where the root is.
-      const drawn = mergePoints((dot) => dot).map(getPoint);
-      drawn.unshift(`<g fill="${escapeAttribute(mapColor)}">`);
+      const drawn = [`<g fill="${escapeAttribute(mapColor)}">`];
+      // A country's id is never '': `readCountries` refuses it.
+      groups.forEach((dots, country) => {
+        const hook = country
+          ? ` data-country="${escapeAttribute(country)}"`
+          : '';
+        drawn.push(`<g${hook}>${dots}</g>`);
+      });
+      drawn.push(`<g data-pin="">${pinGroup}</g>`);
       // The background is part of the drawing: a rectangle over the whole
       // viewBox, from its origin, under the dots, and none for `transparent`,
       // the default. A `style` attribute on the root is refused by a

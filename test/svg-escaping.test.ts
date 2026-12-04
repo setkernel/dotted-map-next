@@ -260,6 +260,9 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
     ['rows', ROW, '1'],
     // The value as the key of a row.
     ['rows', payload],
+    ['countries', '0'],
+    ['countryRuns', '0'],
+    ['countryRuns', '1'],
   ];
 
   // A map reads these, so the constructor throws: the size goes into the
@@ -271,6 +274,10 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
   const notRuns: [typeof Error, string] = [
     TypeError,
     `map.rows[${ROW}] must be pairs of a column and a number of dots`,
+  ];
+  const noCountry: [typeof Error, string] = [
+    TypeError,
+    'map.countries and map.countryRuns must give each dot a country code',
   ];
   const refused: Record<string, [typeof Error, string]> = {
     version: [Error, 'map.version must be 2'],
@@ -288,6 +295,11 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
     [`rows.${ROW}`]: notRuns,
     [`rows.${ROW}.0`]: notRuns,
     [`rows.${ROW}.1`]: notRuns,
+    countries: noCountry,
+    'countries.0': noCountry,
+    countryRuns: noCountry,
+    'countryRuns.0': noCountry,
+    'countryRuns.1': noCountry,
   };
 
   it.each(fields.map((path) => [path.join('.'), path] as const))(
