@@ -618,6 +618,119 @@ describe('className', () => {
   );
 });
 
+// The colours of countries written into the SVG, for a file or an `<img>` that
+// page CSS cannot reach (setkernel/dotted-map-next#74).
+describe('countryColors', () => {
+  const europe = () => new DottedMap({ height: 30, countries: ['FRA', 'DEU'] });
+  // Each opening tag of a group, an element that is not a dot.
+  const groupTags = (svg: string) => svg.match(/<g[^>]*>/g) ?? [];
+
+  it.each<[string, SvgSettings]>([
+    ['the default colour', {}],
+    ['a colour of the map', { color: '#cccccc' }],
+    ['hexagons', { shape: 'hexagon' }],
+  ])(
+    'with %s, colours the group of FRA and nothing else, and gives no dot a fill',
+    (_name, settings) => {
+      const map = europe();
+      const plain = map.getSVG(settings);
+      const svg = map.getSVG({
+        ...settings,
+        countryColors: { FRA: '#e11d48' },
+      });
+
+      expect(svg.match(/color="#e11d48"/g)).toHaveLength(1);
+      expect(svg).toContain(
+        '<g data-country="FRA" fill="currentColor" color="#e11d48">',
+      );
+      expect(groupTags(svg).filter((tag) => tag.includes(' color='))).toEqual([
+        '<g data-country="FRA" fill="currentColor" color="#e11d48">',
+      ]);
+      expect(elements(svg)).toEqual(elements(plain));
+      expect(elements(svg).some((dot) => dot.includes('fill='))).toBe(false);
+      // Only the opening tag of FRA's group changes.
+      expect(svg.replace(' fill="currentColor" color="#e11d48"', '')).toBe(
+        plain,
+      );
+    },
+  );
+
+  it('colours each country it lists, and draws a map with none, an empty object or a country with no dots as without it', () => {
+    const map = europe();
+    const plain = map.getSVG();
+    const svg = map.getSVG({
+      countryColors: { DEU: ' oklch(60% 0.15 50) ', FRA: 'teal' },
+    });
+    expect(groupTags(svg).filter((tag) => tag.includes(' color='))).toEqual([
+      '<g data-country="DEU" fill="currentColor" color="oklch(60% 0.15 50)">',
+      '<g data-country="FRA" fill="currentColor" color="teal">',
+    ]);
+    const none: SvgSettings['countryColors'][] = [
+      undefined,
+      {},
+      { USA: '#e11d48' },
+    ];
+    for (const countryColors of none) {
+      expect(map.getSVG({ countryColors })).toBe(plain);
+    }
+  });
+
+  it('leaves a pin on a coloured country in the pin group, with no colour of the country', () => {
+    const map = new DottedMap({ height: 31, countries: ['FRA', 'DEU'] });
+    map.addPin({ lat: 48.8566, lng: 2.3522 });
+    map.addPin({ lat: 52.52, lng: 13.405, svgOptions: { color: 'red' } });
+    const svg = map.getSVG({ countryColors: { FRA: 'blue', DEU: 'blue' } });
+    const pins = svg.slice(svg.indexOf('<g data-pin="">'));
+    expect(pins).not.toContain('blue');
+    expect(pins.match(/ fill="red"/g)).toHaveLength(1);
+  });
+
+  it.each([
+    [['XYZ'], 'Invalid country codes: XYZ'],
+    [['FRA', 'fra', 'XYZ'], 'Invalid country codes: fra, XYZ'],
+    [['-99'], 'Invalid country codes: -99 (-99 was the id of two territories'],
+  ])(
+    'throws the error of the constructor for the codes %j',
+    (codes, message) => {
+      const errorOf = (run: () => unknown) => {
+        try {
+          run();
+        } catch (error) {
+          return error;
+        }
+        return 'no error';
+      };
+      const countryColors = Object.fromEntries(codes.map((c) => [c, 'red']));
+      const error = errorOf(() => europe().getSVG({ countryColors }));
+      expect(error).toEqual(
+        errorOf(() => new DottedMap({ height: 5, countries: codes })),
+      );
+      expect((error as Error).message).toContain(message);
+    },
+  );
+
+  it.each(['#12345', 'url(#a)', 'red; x', '', 5])(
+    'throws the error of color for the colour %j, and names the country',
+    (color) => {
+      const draw = () =>
+        europe().getSVG({
+          countryColors: { DEU: 'red', FRA: color },
+        } as SvgSettings);
+      expect(draw).toThrow(typeof color === 'string' ? RangeError : TypeError);
+      expect(draw).toThrow(/^countryColors\.FRA must be a CSS colour, got /);
+    },
+  );
+
+  it.each<unknown>(['FRA', 5, null, [['FRA', 'red']]])(
+    'throws a TypeError that names countryColors when it is %j',
+    (countryColors) => {
+      const draw = () => europe().getSVG({ countryColors } as SvgSettings);
+      expect(draw).toThrow(TypeError);
+      expect(draw).toThrow(/^countryColors must be an object, got /);
+    },
+  );
+});
+
 // Each `it.fails` states the fixed behaviour and fails today. The fix makes the
 // test body pass, `it.fails` then reports a failure, and the fix drops `.fails`.
 describe('known bugs', () => {

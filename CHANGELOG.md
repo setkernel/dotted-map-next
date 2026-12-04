@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `getSVG({ countryColors })` colours the dots of each country it lists, for an SVG that page CSS cannot reach: a file, an `<img>`, a CSS background. `{ FRA: '#e11d48' }` writes `fill="currentColor" color="#e11d48"` on `<g data-country="FRA">` and on no other element; no dot gets a `fill`. Each colour is checked as `color` is, and the main entry throws the constructor's `Invalid country codes: …` error for a code that is not in `countries.geo.json`.
 - `getSVG({ className })` sets the `class` of the root `<svg>`, to size and theme the map with utility classes or CSS modules. It is escaped, and with no `className` the root has no `class`. No other element has a `class` or an `id`.
 - `getSVG()` puts the dots of each country in a `<g data-country="FRA">` of their own, and every pin in one `<g data-pin="">` after them. Page CSS such as `[data-country="FRA"] { color: #0969da; }` colours a country, and one delegated listener handles hover and click. The groups cost 3.2% in SVG size: the world at `height: 60` is 120,218 bytes, from 116,481.
 - `getMapJSON()` writes the country of each dot in two new fields, `countries` and `countryRuns`, and the `without-countries` entry draws the same groups from them. The world at `height: 60` is 6,356 bytes, from 2,115. A map without the two fields is drawn with every dot in one `<g>`, with no `data-country`.

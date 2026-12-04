@@ -59,6 +59,17 @@ export interface SvgSettings {
    * the SVG has a `class` or an `id`.
    */
   className?: string;
+  /**
+   * A colour for the dots of each country it lists, by the country's code
+   * (`{ FRA: '#e11d48' }`), for an SVG that page CSS cannot reach: a file, an
+   * `<img>`, a CSS background. Each colour is checked as `color` is, and goes
+   * on the country's `<g data-country>` as its `color`, with
+   * `fill="currentColor"`, so page CSS on `data-country` still wins. No dot
+   * and no pin gets a `fill` from it. The main entry throws the constructor's
+   * `Invalid country codes: …` error for a code that is not in
+   * `countries.geo.json`. A country with no dots on the map draws nothing.
+   */
+  countryColors?: Readonly<Record<string, string>>;
 }
 
 /** `TData` is the type of `data` on the point of a pin. A dot has no `data`. */
@@ -163,9 +174,10 @@ export interface DottedMapInstance<TData = unknown> {
    * of the one `<g>` that holds the dots, and a number is written with at most
    * 3 decimals: `getPoints()` has every position in full. Throws a `TypeError`
    * or a `RangeError` that names the option when a `shape`, `color`,
-   * `backgroundColor` or `radius`, or a point's `svgOptions`, cannot be drawn,
-   * and a `TypeError` when a `title`, a `description` or a `className` is not
-   * a string.
+   * `backgroundColor` or `radius`, a colour of `countryColors`, or a point's
+   * `svgOptions`, cannot be drawn, a `TypeError` when a `title`, a
+   * `description` or a `className` is not a string, and one when
+   * `countryColors` is not an object.
    */
   getSVG(settings?: SvgSettings): string;
   image: Image;
@@ -244,6 +256,21 @@ const checkColor = (option: string, value: unknown): string => {
     throw refused(option, 'a CSS colour', value);
   }
   return color;
+};
+
+// The colour of each country that `countryColors` names, by its code, each
+// checked as `color` is. The main entry checks the codes too: this entry has
+// no list of them, and a code that no group has colours nothing.
+const checkCountryColors = (value: unknown): Map<string, string> => {
+  const colors = new Map<string, string>();
+  if (value === undefined) return colors;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw refused('countryColors', 'an object', value, TypeError);
+  }
+  for (const [code, color] of Object.entries(value)) {
+    colors.set(code, checkColor(`countryColors.${code}`, color));
+  }
+  return colors;
 };
 
 const checkRadius = (option: string, value: unknown): number => {
@@ -598,12 +625,14 @@ function createDottedMapWithoutCountries<TData>({
       title,
       description,
       className,
+      countryColors,
     } = {}) {
       if (shape !== 'circle' && shape !== 'hexagon') {
         throw refused('shape', "'circle' or 'hexagon'", shape);
       }
       const mapColor = checkColor('color', color);
       const mapBackgroundColor = checkColor('backgroundColor', backgroundColor);
+      const colors = checkCountryColors(countryColors);
       const mapRadius = checkRadius('radius', radius);
       const name = checkText('title', title);
       const about = checkText('description', description);
@@ -675,11 +704,19 @@ function createDottedMapWithoutCountries<TData>({
       // other group, and no white space between two elements. That group is
       // closed where the root is.
       const drawn = [`<g fill="${escapeAttribute(mapColor)}">`];
-      // A country's id is never '': `readCountries` refuses it.
+      // A country's id is never '': `readCountries` refuses it. A colour of
+      // `countryColors` is the group's `color`, and its `fill` is
+      // `currentColor`: the group of the map's colour may have another fill.
+      // Page CSS that sets `color` or `fill` on the group still wins over both.
       groups.forEach((dots, country) => {
-        const hook = country
-          ? ` data-country="${escapeAttribute(country)}"`
-          : '';
+        let hook = '';
+        if (country) {
+          hook = ` data-country="${escapeAttribute(country)}"`;
+          const own = colors.get(country);
+          if (own) {
+            hook += ` fill="currentColor" color="${escapeAttribute(own)}"`;
+          }
+        }
         drawn.push(`<g${hook}>${dots}</g>`);
       });
       drawn.push(`<g data-pin="">${pinGroup}</g>`);

@@ -250,7 +250,13 @@ describe('The country of each dot in a precomputed map', () => {
 
       const svg = full.getSVG();
       expect(svg).toContain('<g data-country="FRA">');
-      expect(new DottedMapWithoutCountries({ map }).getSVG()).toBe(svg);
+      const light = new DottedMapWithoutCountries({ map });
+      expect(light.getSVG()).toBe(svg);
+      // The colours of countries too (setkernel/dotted-map-next#74).
+      const countryColors = { FRA: '#e11d48', DEU: 'rgb(0 0 255)' };
+      expect(light.getSVG({ countryColors })).toBe(
+        full.getSVG({ countryColors }),
+      );
     },
   );
 

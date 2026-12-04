@@ -228,6 +228,21 @@ const validateSize = (name: 'height' | 'width', value: unknown) => {
   }
 };
 
+// The constructor's `countries` and the codes of `countryColors` are ids of
+// `countries.geo.json`.
+const checkCountryCodes = (codes: string[]) => {
+  const validCountries = new Set(compactCountries.ids);
+  const invalidCountries = codes.filter((c) => !validCountries.has(c));
+  if (invalidCountries.length > 0) {
+    const hint = invalidCountries.includes(SHARED_ID)
+      ? ` (${SHARED_ID} was the id of two territories: use CYN for Northern Cyprus or SOL for Somaliland)`
+      : '';
+    throw new Error(
+      `Invalid country codes: ${invalidCountries.join(', ')}${hint}`,
+    );
+  }
+};
+
 const validateMapSettings = ({
   height,
   width,
@@ -245,18 +260,7 @@ const validateMapSettings = ({
     throw new Error('Countries must be an array');
   }
 
-  if (countries && countries.length > 0) {
-    const validCountries = new Set(compactCountries.ids);
-    const invalidCountries = countries.filter((c) => !validCountries.has(c));
-    if (invalidCountries.length > 0) {
-      const hint = invalidCountries.includes(SHARED_ID)
-        ? ` (${SHARED_ID} was the id of two territories: use CYN for Northern Cyprus or SOL for Somaliland)`
-        : '';
-      throw new Error(
-        `Invalid country codes: ${invalidCountries.join(', ')}${hint}`,
-      );
-    }
-  }
+  if (countries) checkCountryCodes(countries);
 
   if (grid && !['vertical', 'diagonal'].includes(grid)) {
     throw new Error('Grid must be "vertical" or "diagonal"');
@@ -500,6 +504,23 @@ export class DottedMap<
       // only reads it.
       map: getCachedMap(args),
     });
+  }
+
+  /**
+   * As the `without-countries` entry draws it, and a code of `countryColors`
+   * that is not in `countries.geo.json` throws as one in `countries` does.
+   */
+  override getSVG(settings?: SvgSettings): string {
+    const countryColors: unknown = settings?.countryColors;
+    // Anything else that is not undefined is refused by `super.getSVG`.
+    if (
+      typeof countryColors === 'object' &&
+      countryColors !== null &&
+      !Array.isArray(countryColors)
+    ) {
+      checkCountryCodes(Object.keys(countryColors));
+    }
+    return super.getSVG(settings);
   }
 }
 

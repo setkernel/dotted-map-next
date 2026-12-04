@@ -252,7 +252,8 @@ const svg = map.getSVG({
   radius: 0.3,              // Point size in grid units, a finite number of 0 or more (default: 0.3); see below
   title: 'Offices',         // The map's name for screen readers (default: none)
   description: 'Our 4 offices', // What the map shows, for screen readers; needs a title (default: none)
-  className: 'w-full text-slate-400' // The class of the root <svg> (default: none)
+  className: 'w-full text-slate-400', // The class of the root <svg> (default: none)
+  countryColors: { FRA: '#e11d48' } // A colour for the dots of each country listed (default: none); see below
 });
 ```
 
@@ -295,7 +296,18 @@ With the default `color`, each dot takes the colour of its group, so three lines
 
 A `color` passed to `getSVG()` is the dots' `fill`: set `fill` in place of `color` in these rules to override it. One listener on `.map` handles hover and click for every country: `event.target.closest('[data-country]')?.dataset.country`.
 
-A colour (`color`, `backgroundColor` and a pin's `svgOptions.color`) is written as given when it is one of:
+Page CSS cannot reach an SVG used as a file, an `<img>` or a CSS background: a social image, an export, an email. There, `countryColors` writes the colours into the SVG. It maps a country's code to a CSS colour, so it covers both a highlight and a simple choropleth:
+
+```js
+map.getSVG({ color: '#8c959f', countryColors: { FRA: '#0969da', DEU: '#0969da' } });
+// <g fill="#8c959f">…<g data-country="FRA" fill="currentColor" color="#0969da">…</g>…
+```
+
+Each colour is checked as `color` is, and goes on the country's group as its `color`, with `fill="currentColor"` so that it shows whatever the map's `color` is. No dot and no pin gets a `fill` from it: a pin stays in its own colour or the map's. A code that is not in `countries.geo.json` throws the same `Invalid country codes: …` error as the constructor's `countries`; the `without-countries` entry has no list of codes, so there a code that no group has colours nothing. A country with no dots on the map draws nothing. A `countryColors` that is not an object throws a `TypeError` that names it.
+
+Use CSS on `data-country` for a map inline in a page: it follows the page's theme, and hover needs no new SVG. Use `countryColors` when the SVG leaves the page. CSS on the group still wins over `countryColors`, so the two can be mixed.
+
+A colour (`color`, `backgroundColor`, each colour of `countryColors` and a pin's `svgOptions.color`) is written as given when it is one of:
 
 - a hex colour of 3, 4, 6 or 8 digits: `#abc`, `#abcd`, `#a1b2c3`, `#a1b2c3d4`;
 - a word of letters: a named colour, `currentColor`, `transparent`, `inherit`;
@@ -375,7 +387,7 @@ A colour, a radius or a shape that cannot be drawn is not replaced by a default.
 | Option | Valid | Error |
 | --- | --- | --- |
 | `shape` | `'circle'` or `'hexagon'`. | `RangeError`; `TypeError` when it is not a string |
-| `color`, `backgroundColor`, `svgOptions.color` | A colour in CSS syntax: the forms are listed under [`map.getSVG(options)`](#mapgetsvgoptions). | `RangeError`; `TypeError` when it is not a string |
+| `color`, `backgroundColor`, `svgOptions.color`, each colour of `countryColors` (named as `countryColors.FRA`) | A colour in CSS syntax: the forms are listed under [`map.getSVG(options)`](#mapgetsvgoptions). | `RangeError`; `TypeError` when it is not a string |
 | `radius`, `svgOptions.radius` | A finite number of 0 or more. A string such as `'5px'` is not read as a number. | `TypeError` when it is not a finite number; `RangeError` when it is negative |
 
 A pin's `svgOptions` are checked in `addPin()`, so the error points at the pin. `getSVG()` checks them again when it writes them, for a point that changed after it was added.
