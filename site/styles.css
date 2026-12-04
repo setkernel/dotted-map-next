@@ -225,6 +225,25 @@ pre {
   color: var(--muted);
 }
 
+.faq dl {
+  margin: 0;
+  max-width: var(--measure);
+}
+
+.faq dt {
+  font-weight: 600;
+  margin-top: 1.5rem;
+}
+
+.faq dt:first-child {
+  margin-top: 0;
+}
+
+.faq dd {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+}
+
 .foot {
   margin-top: clamp(3rem, 8vw, 5.5rem);
   padding-top: 1.5rem;
