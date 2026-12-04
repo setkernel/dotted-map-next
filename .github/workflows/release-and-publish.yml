@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: '20.x'
+  NODE_VERSION: '26.x'
   PUBLISH_NODE_VERSION: '24.x'
   REGISTRY_URL: 'https://registry.npmjs.org'
   ARTIFACT_RETENTION_DAYS: 30

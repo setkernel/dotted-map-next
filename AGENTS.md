@@ -12,7 +12,7 @@ Packages. See `README.md` for the API and `CHANGELOG.md` for history.
 
 ## Commands
 ```sh
-# install:  npm ci                  (Node 20+; CI uses 20.x)
+# install:  npm ci                  (develop on Node 26, see .nvmrc; the package needs 22.12+; CI tests 22.x, 24.x and 26.x)
 # dev:      npm run dev             (webpack watch)
 # test:     npm run test:all        (test.js + test.enhanced.js; also npm test / npm run test:enhanced)
 # lint:     npm run format:check    (prettier; npm run format to fix)
