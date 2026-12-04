@@ -1,4 +1,4 @@
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 export function PinMap({ pins, title }) {
   const map = new DottedMap({ height: 40 });

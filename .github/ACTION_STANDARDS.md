@@ -68,7 +68,7 @@ This document outlines the standardized GitHub Actions versions and configuratio
 - name: 📤 Upload build artifacts
   uses: actions/upload-artifact@v4
   with:
-    name: dotted-map-next-artifacts-${{ github.sha }}
+    name: dotted-world-map-artifacts-${{ github.sha }}
     path: |
       index.js
       without-countries.js

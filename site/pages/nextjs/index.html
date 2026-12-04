@@ -2,11 +2,11 @@
 question: How do I add a dotted world map to a Next.js app?
 name: Next.js
 description: Add a dotted SVG world map to a Next.js app: draw it in an App Router server component, or in a client component with a map precomputed at build time.
-answer: Draw the map in a server component, any component of the App Router without `'use client'`, with `@setkernel/dotted-map-next`, and render its SVG string with `dangerouslySetInnerHTML`: the browser gets the SVG and none of the library. In a client component, draw a map precomputed by `getMapJSON()` with the small `without-countries` entry instead.
+answer: Draw the map in a server component, any component of the App Router without `'use client'`, with `dotted-world-map`, and render its SVG string with `dangerouslySetInnerHTML`: the browser gets the SVG and none of the library. In a client component, draw a map precomputed by `getMapJSON()` with the small `without-countries` entry instead.
 related: react, server-and-edge, highlight-countries
 playground: height=40&pins=37.77%2C+-122.42%2C+San+Francisco
 -->
-<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>
+<p class="install"><code>npm install dotted-world-map</code></p>
 
 <h2 id="server">A server component</h2>
 <p>

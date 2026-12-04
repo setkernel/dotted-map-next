@@ -1,4 +1,4 @@
-import { DottedMap } from '@setkernel/dotted-map-next/without-countries';
+import { DottedMap } from 'dotted-world-map/without-countries';
 import world from './world.json' with { type: 'json' };
 
 const svg = new DottedMap({ map: world }).getSVG({ color: '#8c959f' });

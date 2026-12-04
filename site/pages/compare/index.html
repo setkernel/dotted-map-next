@@ -1,8 +1,8 @@
 <!--
 question: dotted-map, svg-dotted-map, cobe or this: which one?
 name: Compare
-description: dotted-map, svg-dotted-map, cobe or @setkernel/dotted-map-next: what each one draws, measured sizes and speed, the rows where we lose, and when to pick each.
-answer: Pick `@setkernel/dotted-map-next` for a world, region or country map as an SVG of dots or hexagons, with pins, drawn on the server, at the edge or in the browser. Pick cobe for a spinning globe drawn with WebGL, svg-dotted-map to get the dots' positions and draw them yourself with no dependencies, and dotted-map, which this library is forked from, when its smaller gzipped SVG matters more to you than its larger bundle and slower first map.
+description: dotted-map, svg-dotted-map, cobe or dotted-world-map: what each one draws, measured sizes and speed, the rows where we lose, and when to pick each.
+answer: Pick `dotted-world-map` for a world, region or country map as an SVG of dots or hexagons, with pins, drawn on the server, at the edge or in the browser. Pick cobe for a spinning globe drawn with WebGL, svg-dotted-map to get the dots' positions and draw them yourself with no dependencies, and dotted-map, which this library is forked from, when its smaller gzipped SVG matters more to you than its larger bundle and slower first map.
 related: server-and-edge, hexagon-map, react
 -->
 <!--measured-->
@@ -10,7 +10,7 @@ related: server-and-edge, hexagon-map, react
 <h2 id="pick">When to pick each</h2>
 <ul>
   <li>
-    <strong>@setkernel/dotted-map-next</strong> returns an SVG string of dots or
+    <strong>dotted-world-map</strong> returns an SVG string of dots or
     hexagons: the world, a box of latitude and longitude, or any countries,
     with pins. Each country's dots are in a group of their own for CSS, the
     types ship with it, and a light entry draws precomputed maps. It runs in

@@ -1,12 +1,12 @@
 <!--
 question: How do I make a dotted world map in React?
 name: React
-description: A dotted world map in React: draw the SVG with @setkernel/dotted-map-next and render it, in a client or a server component. Code, a live map, the install line.
-answer: Draw the map with `@setkernel/dotted-map-next`, whose `getSVG()` returns an SVG string, and render that string with `<div dangerouslySetInnerHTML={{ __html: svg }} />`. The string is safe to insert: the library escapes every text it writes and throws on a colour or a number it cannot draw.
+description: A dotted world map in React: draw the SVG with dotted-world-map and render it, in a client or a server component. Code, a live map, the install line.
+answer: Draw the map with `dotted-world-map`, whose `getSVG()` returns an SVG string, and render that string with `<div dangerouslySetInnerHTML={{ __html: svg }} />`. The string is safe to insert: the library escapes every text it writes and throws on a colour or a number it cannot draw.
 related: nextjs, pins, highlight-countries
 playground: height=40&pins=35.68%2C+139.65%2C+Tokyo
 -->
-<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>
+<p class="install"><code>npm install dotted-world-map</code></p>
 
 <h2 id="component">The component</h2>
 <p>

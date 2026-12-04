@@ -3,7 +3,7 @@
 [`DottedMap.vue`](DottedMap.vue) is one file: a Vue 3 component (`<script setup lang="ts">`) that draws the world, or the countries you name, in dots or hexagons, with pins. Copy it into your project, for example as `components/DottedMap.vue`, and install its one dependency:
 
 ```bash
-npm install @setkernel/dotted-map-next@^2
+npm install dotted-world-map@^2
 ```
 
 ## Usage
@@ -54,7 +54,7 @@ In a single-page app with no server rendering, the library would go to the brows
 ```js
 // scripts/world-map.mjs: run once at build time
 import { writeFileSync } from 'node:fs';
-import { getMapJSON } from '@setkernel/dotted-map-next';
+import { getMapJSON } from 'dotted-world-map';
 
 writeFileSync('src/world-map.json', getMapJSON({ height: 60 }));
 ```
@@ -62,10 +62,10 @@ writeFileSync('src/world-map.json', getMapJSON({ height: 60 }));
 Then make a copy of `DottedMap.vue`, say `PrecomputedDottedMap.vue`, that takes the grid as a `map` prop in place of `countries` and `height`:
 
 ```diff
--import { DottedMap } from '@setkernel/dotted-map-next';
--import type { Shape } from '@setkernel/dotted-map-next';
-+import { DottedMap } from '@setkernel/dotted-map-next/without-countries';
-+import type { MapData, Shape } from '@setkernel/dotted-map-next/without-countries';
+-import { DottedMap } from 'dotted-world-map';
+-import type { Shape } from 'dotted-world-map';
++import { DottedMap } from 'dotted-world-map/without-countries';
++import type { MapData, Shape } from 'dotted-world-map/without-countries';
  …
 -    countries?: string[];
 -    height?: number;
@@ -80,7 +80,7 @@ Then make a copy of `DottedMap.vue`, say `PrecomputedDottedMap.vue`, that takes 
 
 ```vue
 <script setup lang="ts">
-import type { MapData } from '@setkernel/dotted-map-next/without-countries';
+import type { MapData } from 'dotted-world-map/without-countries';
 import PrecomputedDottedMap from './PrecomputedDottedMap.vue';
 import world from './world-map.json';
 </script>

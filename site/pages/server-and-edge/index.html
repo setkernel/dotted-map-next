@@ -2,11 +2,11 @@
 question: Can I render a dotted map on the server or at the edge?
 name: Server and edge
 description: Render a dotted SVG world map on the server or at the edge: write it to a file in Node.js, return it as image/svg+xml from an edge function, or precompute it.
-answer: Yes: `@setkernel/dotted-map-next` uses no DOM, no canvas and no Node.js modules, so `getSVG()` returns the same SVG string in Node.js, in an edge function and in the browser. Write the string to a file, send it as `image/svg+xml`, or put it in the HTML your server renders.
+answer: Yes: `dotted-world-map` uses no DOM, no canvas and no Node.js modules, so `getSVG()` returns the same SVG string in Node.js, in an edge function and in the browser. Write the string to a file, send it as `image/svg+xml`, or put it in the HTML your server renders.
 related: nextjs, astro, dark-mode
 playground: height=40&pins=52.52%2C+13.40%2C+Berlin
 -->
-<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>
+<p class="install"><code>npm install dotted-world-map</code></p>
 
 <h2 id="node">Node.js: write a file</h2>
 <p>

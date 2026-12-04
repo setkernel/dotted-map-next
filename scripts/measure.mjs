@@ -289,7 +289,7 @@ const measureAlternative = async (alt, work) => {
   return result;
 };
 
-const work = mkdtempSync(join(tmpdir(), 'dotted-map-next-measure-'));
+const work = mkdtempSync(join(tmpdir(), 'dotted-world-map-measure-'));
 let ours;
 const alternatives = [];
 try {

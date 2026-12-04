@@ -1,6 +1,6 @@
 # 2.0 options and defaults
 
-This is the whole option set of `@setkernel/dotted-map-next` 2.0 and the reason for each default.
+This is the whole option set of `dotted-world-map` 2.0 and the reason for each default.
 An option that is not in the table below is not part of 2.0. A change that adds or changes an
 option edits its row here in the same pull request.
 
@@ -60,7 +60,7 @@ and its pull request writes it here.
 | `svgOptions.color` | Pin | CSS colour | the map's `color`, so `'currentColor'` with no option (as in 1.x) | Sets this pin's colour. Checked as `color` is. | Making one place stand out, or giving the pins a brand colour. |
 | `svgOptions.radius` | Pin | number, grid units | twice the map's `radius`, so `0.6` with no option (1.x: the map's `radius`) | Sets this pin's size. Checked as `radius` is. `0` is written as `r="0"` (1.x: `0` drew the map's `radius`). | A heavier or a lighter pin. The default alone makes a pin visible. |
 | `clearCache()` | Export, main entry, **new** | function, no argument | none: nothing is cleared without a call. The cache holds at most 16 grids, and the 17th pushes the first one out (1.x: every grid, with no limit) | Empties the cache of computed grids. | A server that builds maps from many settings and wants the memory back. A test that needs a cold start. |
-| `DottedMap` | Export, main entry, **new** as a named export | class, with the type parameter `Data` for a pin's `data` | none | `import { DottedMap } from '@setkernel/dotted-map-next'`. In both entries a map is an instance of its class, so `instanceof` is `true` (1.x: `false`, the constructor returned a plain object). | CommonJS code that does not want `require(…).default`. Code that tells a map from other objects with `instanceof`. |
+| `DottedMap` | Export, main entry, **new** as a named export | class, with the type parameter `Data` for a pin's `data` | none | `import { DottedMap } from 'dotted-world-map'`. In both entries a map is an instance of its class, so `instanceof` is `true` (1.x: `false`, the constructor returned a plain object). | CommonJS code that does not want `require(…).default`. Code that tells a map from other objects with `instanceof`. |
 | `Pin`, `Point`, `SvgSettings`, `Region` | Export, main entry, types only, **new** | TypeScript types | none: nothing at run time (1.x: `import type { Pin }` fails with TS2614) | Names the argument of `addPin`, a point from `getPoints()`, the argument of `getSVG` and the `region`. | Typing the props of a wrapper component or a list of pins under `strict`, without copying the shapes. |
 
 A pin with no `svgOptions` is drawn in the map's colour at twice the radius of a dot. In 1.x it

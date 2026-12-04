@@ -1,10 +1,10 @@
 <!--
   Dotted map: the world, or the countries you name, drawn in dots or hexagons
   as an inline SVG, with pins. A copy-paste component for Svelte 5 and
-  SvelteKit that needs @setkernel/dotted-map-next 2.x and nothing else.
+  SvelteKit that needs dotted-world-map 2.x and nothing else.
 
   Copy this file into your project, for one as src/lib/DottedMap.svelte, and
-  run `npm install @setkernel/dotted-map-next@^2`. Usage and options:
+  run `npm install dotted-world-map@^2`. Usage and options:
   https://github.com/setkernel/dotted-map-next/tree/main/examples/svelte
 
   It has no onMount and no `window`, so SvelteKit draws the map on the server,
@@ -17,7 +17,7 @@
   and the dots of each country are in a <g data-country="FRA">.
 -->
 <script module lang="ts">
-  import type { Shape } from '@setkernel/dotted-map-next';
+  import type { Shape } from 'dotted-world-map';
 
   export type DottedMapPin = {
     lat: number;
@@ -46,7 +46,7 @@
 </script>
 
 <script lang="ts">
-  import { DottedMap } from '@setkernel/dotted-map-next';
+  import { DottedMap } from 'dotted-world-map';
 
   let {
     pins = [],

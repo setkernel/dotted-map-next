@@ -1,4 +1,4 @@
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const offices = [
   { name: 'New York', lat: 40.7128, lng: -74.006 },

@@ -1,8 +1,8 @@
 ---
 // Dotted map: the world, or the countries you name, drawn in dots or hexagons
 // as an inline SVG, with pins. A copy-paste component for Astro that needs
-// @setkernel/dotted-map-next 2.x and nothing else: copy this file into
-// src/components/ and run `npm install @setkernel/dotted-map-next@^2`.
+// dotted-world-map 2.x and nothing else: copy this file into
+// src/components/ and run `npm install dotted-world-map@^2`.
 // Usage: https://github.com/setkernel/dotted-map-next/tree/main/examples/astro
 //
 // The map is drawn here, in the frontmatter, when Astro builds or renders the
@@ -11,8 +11,8 @@
 // colour on the component themes it:
 //
 //   <DottedMap class="text-neutral-300 dark:text-neutral-700" />
-import { DottedMap as WorldMap } from '@setkernel/dotted-map-next';
-import type { Shape } from '@setkernel/dotted-map-next';
+import { DottedMap as WorldMap } from 'dotted-world-map';
+import type { Shape } from 'dotted-world-map';
 
 export type DottedMapPin = {
   lat: number;

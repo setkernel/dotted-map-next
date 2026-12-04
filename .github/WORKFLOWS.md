@@ -20,12 +20,12 @@ This repository uses a streamlined workflow system designed to prevent conflicts
 - **Jobs**:
   - 🔍 **Pre-Release Validation & Testing**: Comprehensive validation before release
   - 🏷️ **Create GitHub Release**: Version bumping and GitHub release creation
-  - 📦 **Publish Package to Registries**: Parallel publishing to NPM and GitHub Packages
+  - 📦 **Publish Package to NPM**: Trusted publishing with provenance
   - 📣 **Send Release Completion Notifications**: Final status reporting
 - **Features**:
   - Version bumping (patch/minor/major)
   - Automatic changelog generation
-  - Publishes to both NPM and GitHub Packages
+  - Publishes to npm as `dotted-world-map`
   - Dry run mode for testing
   - Emergency skip tests option
   - Comprehensive status reporting
@@ -53,7 +53,7 @@ This repository uses a streamlined workflow system designed to prevent conflicts
 The workflow will:
 - 🔍 **Pre-Release Validation**: Run comprehensive tests and validation
 - 🏷️ **Create GitHub Release**: Bump version and create release with changelog
-- 📦 **Publish to Registries**: Deploy to NPM and GitHub Packages in parallel
+- 📦 **Publish to NPM**: Deploy to the npm registry
 - 📣 **Send Notifications**: Provide comprehensive status reports
 
 ### Testing Changes
@@ -81,7 +81,7 @@ The workflow will:
 - **Dry run mode**: Test releases without creating them
 
 ### Security
-- **No stored npm token**: npm publishing uses trusted publishing (OIDC); GitHub Packages uses the built-in `GITHUB_TOKEN`
+- **No stored npm token**: npm publishing uses trusted publishing (OIDC)
 - **Access control**: Manual triggers only for releases
 - **Audit integration**: Automatic security vulnerability detection
 - **Approval required**: the npm publish job runs in the `npm` environment, which needs the owner's approval, and only from the default branch or a release tag
@@ -105,7 +105,7 @@ attaches a provenance attestation (`--provenance`) linking each version to the w
 - `repository.url` in `package.json` must match `https://github.com/setkernel/dotted-map-next`
 
 ### npm-side setting (package owner, once)
-On npmjs.com, open **@setkernel/dotted-map-next → Settings → Trusted Publisher**, choose
+On npmjs.com, open **dotted-world-map → Settings → Trusted Publisher**, choose
 **GitHub Actions**, and add this entry:
 
 | Field | Value |
@@ -126,7 +126,7 @@ delete the `NPM_TOKEN` repository secret. Optionally, under **Publishing access*
 
 ### Release Not Publishing
 1. Check the trusted publisher entry on npmjs.com matches the workflow filename (see [npm Trusted Publishing](#npm-trusted-publishing))
-2. Verify you have publish permissions to @setkernel organization
+2. Verify you are an owner of the `dotted-world-map` package on npm
 3. Check the run is waiting for approval in the `npm` environment
 4. Check workflow logs for detailed error messages
 

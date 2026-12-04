@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The source is strict TypeScript and the published types are generated from it. `Settings`, `MapSettings`, `WithoutCountriesSettings`, `MapData`, `Region`, `Pin`, `SvgOptions`, `Point`, `GridDot` and `SvgSettings` are named type exports, and a map's type argument types its pins' `data` (#28, #60).
 
 ### Changed
+- **BREAKING:** renamed from `@setkernel/dotted-map-next` to `dotted-world-map`. Change the install line and the imports, including `dotted-world-map/without-countries`. 1.x stays on npm under the old name, which is deprecated (#125).
 - **BREAKING:** the package needs Node.js 22.12 or newer (`engines`; 1.x: 14). Node 20 reached end of life in April 2026. CI tests Node 22, 24 and 26 (#144).
 - **BREAKING:** `proj4` is no longer a dependency: the Web Mercator projection is two built-in functions. Code that imports `proj4` itself must depend on it (#52, #53).
 - **BREAKING:** `DottedMap` is a class in both entries, exported by name and by default, and a map is an instance of it. Calling it without `new` throws (1.x worked without). Pin `data` is typed by the map's type argument, and is `unknown` without one (1.x: `any`) (#60).

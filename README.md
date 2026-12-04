@@ -2,9 +2,9 @@
 
 A small JavaScript library that draws the world, a region or any country as an SVG of dots or hexagons, with pins.
 
-[![npm version](https://img.shields.io/npm/v/@setkernel/dotted-map-next)](https://www.npmjs.com/package/@setkernel/dotted-map-next)
+[![npm version](https://img.shields.io/npm/v/dotted-world-map)](https://www.npmjs.com/package/dotted-world-map)
 [![CI](https://github.com/setkernel/dotted-map-next/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/setkernel/dotted-map-next/actions/workflows/ci.yml)
-[![Licence: MIT](https://img.shields.io/npm/l/@setkernel/dotted-map-next)](https://github.com/setkernel/dotted-map-next/blob/main/LICENSE)
+[![Licence: MIT](https://img.shields.io/npm/l/dotted-world-map)](https://github.com/setkernel/dotted-map-next/blob/main/LICENSE)
 [![Bundle size: 43,699 B gzipped](https://img.shields.io/badge/bundle%2C%20gzipped-43%2C699%20B-blue)](https://github.com/setkernel/dotted-map-next/blob/main/docs/numbers.md)
 
 <picture>
@@ -15,12 +15,12 @@ A small JavaScript library that draws the world, a region or any country as an S
 ## Quick start
 
 ```sh
-npm install @setkernel/dotted-map-next
+npm install dotted-world-map
 ```
 
 ```js
 import { writeFileSync } from 'node:fs';
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG();
 writeFileSync('map.svg', svg);
@@ -92,14 +92,14 @@ Each recipe is complete: paste it into a project that has the package installed.
 ```html
 <div id="map"></div>
 <script type="module">
-  import { DottedMap } from 'https://cdn.jsdelivr.net/npm/@setkernel/dotted-map-next@2/+esm';
+  import { DottedMap } from 'https://cdn.jsdelivr.net/npm/dotted-world-map@2/+esm';
 
   const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
   document.querySelector('#map').innerHTML = svg;
 </script>
 ```
 
-With a build step, such as Vite, esbuild or webpack, install the package and import it by name instead: `import { DottedMap } from '@setkernel/dotted-map-next';`. In the browser, [the precomputed entry](#precomputed-maps-the-without-countries-entry) is the smaller download.
+With a build step, such as Vite, esbuild or webpack, install the package and import it by name instead: `import { DottedMap } from 'dotted-world-map';`. In the browser, [the precomputed entry](#precomputed-maps-the-without-countries-entry) is the smaller download.
 
 ### React
 
@@ -124,7 +124,7 @@ It has no hooks and no `"use client"`, so in a React Server Component the browse
 Or render the SVG string yourself in a server component, the default in the Next.js App Router. The map is drawn on the server, and the library is not sent to the browser:
 
 ```jsx
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 export function WorldMap() {
   const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
@@ -138,7 +138,7 @@ A client component, which draws again when its pins change:
 'use client';
 
 import { useMemo } from 'react';
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 export function PinMap({ pins }) {
   const svg = useMemo(() => {
@@ -156,7 +156,7 @@ Keep the pins in a constant or in state, such as `const offices = [{ lat: 51.507
 
 ```vue
 <script setup>
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
 </script>
@@ -184,7 +184,7 @@ For pins, a country list and themes, copy [`examples/vue/DottedMap.vue`](https:/
 
 ```svelte
 <script>
-  import { DottedMap } from '@setkernel/dotted-map-next';
+  import { DottedMap } from 'dotted-world-map';
 
   const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
 </script>
@@ -198,7 +198,7 @@ Guide: [Svelte](https://dotted-world-map.com/svelte/).
 
 ```astro
 ---
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
 ---
@@ -213,7 +213,7 @@ Astro draws the map when it builds or renders the page, and the page ships no sc
 The [React server component](#react) works in `app/` as it is. To serve the map as an image, add a route handler in `app/world.svg/route.js`. Next.js renders it once, at build time:
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 export const dynamic = 'force-static';
 
@@ -231,7 +231,7 @@ CommonJS and ES modules both work:
 
 ```js
 const { writeFileSync } = require('node:fs');
-const { DottedMap } = require('@setkernel/dotted-map-next');
+const { DottedMap } = require('dotted-world-map');
 
 const map = new DottedMap({ height: 60 });
 map.addPin({ lat: 52.52, lng: 13.405 });
@@ -243,7 +243,7 @@ writeFileSync('berlin.svg', map.getSVG({ color: '#1f2328', title: 'Berlin on a w
 A module worker, the format Cloudflare Workers runs. The map is drawn once, when the worker starts:
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({ color: '#8c959f' });
 
@@ -262,7 +262,7 @@ The first map with given settings computes its grid. Compute it once, at build t
 
 ```js
 import { writeFileSync } from 'node:fs';
-import { getMapJSON } from '@setkernel/dotted-map-next';
+import { getMapJSON } from 'dotted-world-map';
 
 writeFileSync('world.json', getMapJSON({ height: 60 }));
 ```
@@ -270,7 +270,7 @@ writeFileSync('world.json', getMapJSON({ height: 60 }));
 Then draw it with the `without-countries` entry, which holds no country data:
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next/without-countries';
+import { DottedMap } from 'dotted-world-map/without-countries';
 import world from './world.json' with { type: 'json' };
 
 const svg = new DottedMap({ map: world }).getSVG({ title: 'World map' });
@@ -281,7 +281,7 @@ Bundled with its dependencies and this map, it is 7,680 bytes gzipped, against 4
 ### An `<img>` or a CSS background
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({ color: '#8c959f' });
 const src = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -293,7 +293,7 @@ An SVG in an `<img>` or a CSS background cannot see the page's CSS, so give it a
 ### Pins
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const map = new DottedMap({ height: 60 });
 map.addPin({ lat: 40.7128, lng: -74.006, data: { name: 'New York' } });
@@ -306,7 +306,7 @@ A pin takes the grid cell nearest to it. Without `svgOptions` it is drawn larger
 ### One country
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const map = new DottedMap({ height: 60, countries: ['FRA'] });
 const svg = map.getSVG({ title: 'Map of France' });
@@ -319,7 +319,7 @@ const svg = map.getSVG({ title: 'Map of France' });
 Each country's dots are in a `<g data-country="…">`. On a map inline in a page, CSS colours them:
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({ className: 'markets', title: 'Our markets' });
 ```
@@ -333,7 +333,7 @@ const svg = new DottedMap({ height: 60 }).getSVG({ className: 'markets', title: 
 For an SVG that leaves the page, such as a file, an `<img>` or an email, `countryColors` writes the colours into it:
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({
   color: '#8c959f',
@@ -348,7 +348,7 @@ Guide: [highlight countries](https://dotted-world-map.com/highlight-countries/).
 Put the SVG inline in the page and leave `color` out:
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({ className: 'world-map', title: 'World map' });
 ```
@@ -367,7 +367,7 @@ The dots are `currentColor`, so the media query recolours them: one SVG, no scri
 
 Measured on 2026-12-04 by `node scripts/measure.mjs`, which writes [`docs/numbers.md`](https://github.com/setkernel/dotted-map-next/blob/main/docs/numbers.md). The other rows are read from each package's published files at the version compared. A size is a minified browser bundle with every dependency inside, gzipped.
 
-| | `@setkernel/dotted-map-next` | `dotted-map` | `svg-dotted-map` | `cobe` | Source |
+| | `dotted-world-map` | `dotted-map` | `svg-dotted-map` | `cobe` | Source |
 | --- | --- | --- | --- | --- | --- |
 | Version compared | `main`, unreleased 2.0 (`package.json`: 1.1.2) | 3.1.0 | 2.1.0 | 2.1.0 | `docs/numbers.md`, "Measured" |
 | Runtime dependencies (installed with them) | 1 (7) | 2 (10) | 0 | 0 | `docs/numbers.md`: "runtime dependencies in package.json", "packages installed with it" |
@@ -393,7 +393,7 @@ Pick dotted-map for a projection other than Mercator or a smaller gzipped SVG, s
 Render the SVG string from `getSVG()` with `dangerouslySetInnerHTML`; in a React Server Component the map is drawn on the server and the browser gets only markup.
 
 ```jsx
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 export function WorldMap() {
   const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
@@ -408,7 +408,7 @@ The [React recipe](#react) has a client component too.
 Call `map.addPin({ lat, lng })` before `getSVG()`, and the pin is drawn on the grid cell nearest to that point.
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const map = new DottedMap({ height: 60 });
 map.addPin({ lat: 48.8566, lng: 2.3522, svgOptions: { color: '#e8590c' } });
@@ -420,7 +420,7 @@ const svg = map.getSVG({ title: 'Paris on a world map' });
 Pass its ISO 3166-1 alpha-3 code in `countries`, and the map draws that country alone, fitted to its bounding box.
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60, countries: ['JPN'] }).getSVG({ title: 'Map of Japan' });
 ```
@@ -430,7 +430,7 @@ const svg = new DottedMap({ height: 60, countries: ['JPN'] }).getSVG({ title: 'M
 Pass `shape: 'hexagon'` to `getSVG()`; at `radius: 0.5` the hexagons tile edge to edge on the default grid.
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({ shape: 'hexagon', radius: 0.5 });
 ```
@@ -454,7 +454,7 @@ The [dark mode recipe](#dark-mode-with-css-only) has the JavaScript.
 Yes: the library uses no DOM, no canvas and no Node.js module, so `getSVG()` returns the same SVG string in Node.js, in an edge function and in the browser.
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 export default {
   fetch() {
@@ -470,7 +470,7 @@ No: draw the map on the server or at build time, and the browser gets plain SVG 
 
 ```js
 import { writeFileSync } from 'node:fs';
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
 writeFileSync('index.html', `<!doctype html><title>World map</title>${svg}`);
@@ -491,7 +491,7 @@ npm run build && node scripts/measure.mjs
 Yes: give it a `color`, because an SVG in an `<img>` or a CSS background cannot see the page's CSS, then use the file or a data URL.
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({ color: '#8c959f' });
 const url = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
@@ -503,7 +503,7 @@ const url = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
 Yes, when you give it a `title`: the SVG then has `role="img"`, an `aria-label` and a `<title>`, and without one it has `aria-hidden="true"`, so a screen reader skips it.
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map', description: 'Every country, in dots' });
 // <svg … role="img" aria-label="World map"><title>World map</title><desc>Every country, in dots</desc>…
@@ -514,7 +514,7 @@ const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map', descripti
 Web Mercator only; `region` crops it to a box of latitude and longitude, and for another projection, such as Robinson or Equal Earth, dotted-map has a `projection` setting.
 
 ```js
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const map = new DottedMap({ height: 60, region: { lat: { min: 34, max: 71 }, lng: { min: -25, max: 45 } } });
 const svg = map.getSVG({ title: 'Map of Europe' });
@@ -526,7 +526,7 @@ It started as a fork of dotted-map and keeps its calls, with the projection buil
 
 ```js
 // was: import DottedMap from 'dotted-map';
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 // dotted-map's defaults: the vertical grid, and dots that touch
 const svg = new DottedMap({ height: 60, grid: 'vertical' }).getSVG({ radius: 0.5 });
@@ -546,7 +546,7 @@ The defaults differ: [Migrating from `dotted-map`](https://github.com/setkernel/
 | `getMapJSON(settings)` | a string | A precomputed map, for `new DottedMap({ map })` from the `without-countries` entry. |
 | `clearCache()` | nothing | Empties the cache of computed grids. |
 
-Types ship with the package: `import type { Pin, Point, SvgSettings } from '@setkernel/dotted-map-next'`. Every option, its default and its errors are in the [API reference](https://github.com/setkernel/dotted-map-next/blob/main/docs/api.md). Coming from 1.x, read [Migrating from 1.x to 2.0](https://github.com/setkernel/dotted-map-next/blob/main/docs/api.md#migrating-from-1x-to-20).
+Types ship with the package: `import type { Pin, Point, SvgSettings } from 'dotted-world-map'`. Every option, its default and its errors are in the [API reference](https://github.com/setkernel/dotted-map-next/blob/main/docs/api.md). Coming from 1.x, read [Migrating from 1.x to 2.0](https://github.com/setkernel/dotted-map-next/blob/main/docs/api.md#migrating-from-1x-to-20).
 
 ## Credits and licence
 

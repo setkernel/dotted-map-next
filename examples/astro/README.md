@@ -1,6 +1,6 @@
 # Dotted map for Astro
 
-[`DottedMap.astro`](DottedMap.astro) is one file: an Astro component that draws the world, or the countries you name, in dots or hexagons, with pins. Copy it into `src/components/` and run `npm install @setkernel/dotted-map-next@^2`, its one dependency besides Astro.
+[`DottedMap.astro`](DottedMap.astro) is one file: an Astro component that draws the world, or the countries you name, in dots or hexagons, with pins. Copy it into `src/components/` and run `npm install dotted-world-map@^2`, its one dependency besides Astro.
 
 Astro runs the component's frontmatter when it builds or renders the page, so the page gets the SVG inline and no JavaScript for the map: no client directive, no `<script>`.
 
@@ -42,7 +42,7 @@ To serve the map as a file, for an `<img>` or a social image, add `src/pages/map
 
 ```ts
 import type { APIRoute } from 'astro';
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 export const GET: APIRoute = () => {
   const map = new DottedMap({ height: 60 });

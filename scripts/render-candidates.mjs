@@ -6,7 +6,7 @@
 // library no longer does, and the others as the candidate they show. The pins
 // sheets compare the looks of a pin that was added with no svgOptions.
 import { mkdirSync, writeFileSync } from 'node:fs';
-import pkg from '@setkernel/dotted-map-next';
+import pkg from 'dotted-world-map';
 
 const DottedMap = pkg.default ?? pkg;
 const OUT = new URL('../docs/design/renders/', import.meta.url);

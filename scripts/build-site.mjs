@@ -23,7 +23,7 @@ import { sep } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath, URLSearchParams } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { DottedMap, getMapJSON } from '@setkernel/dotted-map-next';
+import { DottedMap, getMapJSON } from 'dotted-world-map';
 
 const SITE = new URL('../site/', import.meta.url);
 const PAGES_SRC = new URL('pages/', SITE);
@@ -87,10 +87,10 @@ cpSync(SITE, OUT, {
 
 // The playground (app.js) runs the built ESM entry, which imports packages by
 // name, so the page gets an import map to copies of them in lib/.
-const IMPORTS = { '@setkernel/dotted-map-next': './lib/dotted-map-next.js' };
+const IMPORTS = { 'dotted-world-map': './lib/dotted-world-map.js' };
 cpSync(
   new URL('../index.mjs', import.meta.url),
-  new URL('lib/dotted-map-next.js', OUT),
+  new URL('lib/dotted-world-map.js', OUT),
 );
 for (const name of [
   '@turf/boolean-point-in-polygon',
@@ -118,7 +118,7 @@ const FAQ = [
   ],
   [
     'How do I make a dotted world map in JavaScript?',
-    'Install `@setkernel/dotted-map-next`, create a map with a height, and call `getSVG()`, which returns the map as an SVG string. Add pins with `addPin()` before that call.',
+    'Install `dotted-world-map`, create a map with a height, and call `getSVG()`, which returns the map as an SVG string. Add pins with `addPin()` before that call.',
   ],
   [
     'Can it draw one country or one region?',
@@ -643,7 +643,7 @@ for (const country of countries) {
         `  title: ${quote(heading)},`,
         '});',
       ];
-  const source = `import { DottedMap } from '@setkernel/dotted-map-next';\n\n${map.join('\n')}\n`;
+  const source = `import { DottedMap } from 'dotted-world-map';\n\n${map.join('\n')}\n`;
   const run = new URL(`countries/${slug}.mjs`, RUN);
   writeFileSync(run, `${source}export { svg };\n`);
   const { svg } = await import(run.href);
@@ -681,7 +681,7 @@ for (const country of countries) {
     `<ul class="files">\n${files.join('\n')}\n</ul>`,
     LICENCE,
     '<h2 id="code">The code</h2>',
-    '<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>',
+    '<p class="install"><code>npm install dotted-world-map</code></p>',
     `<figure class="code"><figcaption><code>${slug}.mjs</code></figcaption><pre><code>${escape(source)}</code></pre></figure>`,
     `<p><a href="/#${attr(playground.toString())}">Open ${escape(the)} in the playground</a> to change the options of this map.</p>`,
     '<h2 id="numbers">Numbers</h2>',
@@ -721,7 +721,7 @@ for (const country of countries) {
     crumbs: trail.html,
     question: escape(heading),
     answer: html(
-      `This is a dotted map of ${the} as an SVG, made with one call to \`@setkernel/dotted-map-next\`.`,
+      `This is a dotted map of ${the} as an SVG, made with one call to \`dotted-world-map\`.`,
     ),
     jsonld: jsonld([trail.jsonld]),
     style: '',
@@ -766,7 +766,7 @@ writePage(INDEX[1], {
   crumbs: indexTrail.html,
   question: `Dotted maps of ${countries.length} countries`,
   answer: html(
-    `Each country that \`@setkernel/dotted-map-next\` draws, from ${first} to ${last}, has a page: its map, four SVG files to download, and the code that draws it.`,
+    `Each country that \`dotted-world-map\` draws, from ${first} to ${last}, has a page: its map, four SVG files to download, and the code that draws it.`,
   ),
   jsonld: jsonld([indexTrail.jsonld]),
   style: '',

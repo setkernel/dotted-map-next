@@ -1,19 +1,19 @@
-import { DottedMap as WorldMap } from '@setkernel/dotted-map-next';
-import { DottedMap as GridMap } from '@setkernel/dotted-map-next/without-countries';
+import { DottedMap as WorldMap } from 'dotted-world-map';
+import { DottedMap as GridMap } from 'dotted-world-map/without-countries';
 import type {
   DottedMapInstance,
   MapData,
   Shape,
-} from '@setkernel/dotted-map-next/without-countries';
+} from 'dotted-world-map/without-countries';
 
 // Dotted map: the world, or the countries you name, drawn in dots or hexagons
 // as an inline SVG, with pins. A copy-paste component for React that needs
-// @setkernel/dotted-map-next 2.x and nothing else.
+// dotted-world-map 2.x and nothing else.
 //
 //   npx shadcn@latest add https://dotted-world-map.com/r/dotted-map.json
 //
 // Or copy this file into your project and run
-// `npm install @setkernel/dotted-map-next@^2`. Usage and options:
+// `npm install dotted-world-map@^2`. Usage and options:
 // https://github.com/setkernel/dotted-map-next/tree/main/examples/react
 //
 // It has no hooks and no "use client". In a React Server Component (the

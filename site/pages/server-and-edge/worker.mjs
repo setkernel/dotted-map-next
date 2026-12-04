@@ -1,4 +1,4 @@
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const svg = new DottedMap({ height: 40 }).getSVG({ color: '#8c959f' });
 

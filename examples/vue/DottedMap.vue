@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Dotted map: the world, or the countries you name, drawn in dots or hexagons
 // as an inline SVG, with pins. A copy-paste component for Vue 3.3+ and Nuxt 3+
-// that needs @setkernel/dotted-map-next 2.x and nothing else: copy this file
-// into your project and run `npm install @setkernel/dotted-map-next@^2`.
+// that needs dotted-world-map 2.x and nothing else: copy this file
+// into your project and run `npm install dotted-world-map@^2`.
 // Usage and options:
 // https://github.com/setkernel/dotted-map-next/tree/main/examples/vue
 //
@@ -16,8 +16,8 @@
 // `[data-country='FRA'] { color: #2563eb }` colours France with no JavaScript.
 import { computed, normalizeClass } from 'vue';
 import type { HTMLAttributes } from 'vue';
-import { DottedMap } from '@setkernel/dotted-map-next';
-import type { Shape } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
+import type { Shape } from 'dotted-world-map';
 
 export type DottedMapPin = {
   lat: number;

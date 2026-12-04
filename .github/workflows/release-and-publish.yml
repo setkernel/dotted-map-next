@@ -88,7 +88,7 @@ jobs:
       - name: 📤 Upload validated build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dotted-map-next-validated-artifacts-${{ github.sha }}
+          name: dotted-world-map-validated-artifacts-${{ github.sha }}
           path: |
             index.js
             without-countries.js
@@ -154,13 +154,13 @@ jobs:
           ## Installation
           
           \`\`\`bash
-          npm install @setkernel/dotted-map-next@${{ steps.version.outputs.version_without_v }}
+          npm install dotted-world-map@${{ steps.version.outputs.version_without_v }}
           \`\`\`
           
           ## Usage
           
           \`\`\`javascript
-          const DottedMap = require('@setkernel/dotted-map-next').default;
+          const DottedMap = require('dotted-world-map').default;
           const map = new DottedMap({ height: 60, grid: 'diagonal' });
           \`\`\`
           
@@ -275,10 +275,10 @@ jobs:
           if [ "${{ job.status }}" == "success" ]; then
             echo "🚀 **Package Published to NPM!**" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
-            echo "- **Package**: @setkernel/dotted-map-next" >> $GITHUB_STEP_SUMMARY
+            echo "- **Package**: dotted-world-map" >> $GITHUB_STEP_SUMMARY
             echo "- **Version**: ${{ needs.create-github-release.outputs.version_without_v }}" >> $GITHUB_STEP_SUMMARY
-            echo "- **NPM**: https://www.npmjs.com/package/@setkernel/dotted-map-next" >> $GITHUB_STEP_SUMMARY
-            echo "- **Install**: \`npm install @setkernel/dotted-map-next\`" >> $GITHUB_STEP_SUMMARY
+            echo "- **NPM**: https://www.npmjs.com/package/dotted-world-map" >> $GITHUB_STEP_SUMMARY
+            echo "- **Install**: \`npm install dotted-world-map\`" >> $GITHUB_STEP_SUMMARY
           else
             echo "❌ **NPM Publishing Failed**" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
@@ -286,73 +286,9 @@ jobs:
             echo "- **Manual Fix**: Run \`npm publish --access public --otp=YOUR_CODE\`" >> $GITHUB_STEP_SUMMARY
           fi
 
-  publish-to-github:
-    name: 📦 Publish Package to GitHub Packages
-    needs: [run-pre-release-validation, create-github-release]
-    runs-on: ubuntu-latest
-    if: always() && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || startsWith(github.ref, 'refs/tags/')) && needs.create-github-release.outputs.release_created == 'true' && (needs.run-pre-release-validation.result == 'success' || github.event.inputs.skip_tests == 'true')
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - name: 📥 Checkout code for GitHub Packages publishing (with latest changes)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-          ref: main
-
-      - name: ⚙️ Setup Node.js for GitHub Packages registry
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          registry-url: 'https://npm.pkg.github.com'
-          cache: 'npm'
-
-      - name: 🔄 Pull latest changes including version bump
-        run: |
-          git pull origin main
-          echo "Current version: $(node -p "require('./package.json').version")"
-
-      - name: 📦 Install dependencies for GitHub Packages publishing
-        run: npm ci
-
-      - name: ✅ Validate version synchronization
-        run: |
-          PACKAGE_VERSION=$(node -p "require('./package.json').version")
-          EXPECTED_VERSION="${{ needs.create-github-release.outputs.version_without_v }}"
-          if [ "$PACKAGE_VERSION" != "$EXPECTED_VERSION" ]; then
-            echo "❌ Version mismatch: package.json has $PACKAGE_VERSION but expected $EXPECTED_VERSION"
-            exit 1
-          fi
-          echo "✅ Version validation passed: $PACKAGE_VERSION"
-
-      - name: 🔨 Build package for GitHub Packages deployment
-        run: npm run build
-
-      - name: 🚀 Deploy package to GitHub Packages registry
-        run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        continue-on-error: true
-
-      - name: 📊 Generate GitHub Packages deployment summary
-        run: |
-          if [ "${{ job.status }}" == "success" ]; then
-            echo "🚀 **Package Published to GitHub Packages!**" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "- **Package**: @setkernel/dotted-map-next" >> $GITHUB_STEP_SUMMARY
-            echo "- **Version**: ${{ needs.create-github-release.outputs.version_without_v }}" >> $GITHUB_STEP_SUMMARY
-            echo "- **GitHub Packages**: https://github.com/setkernel/dotted-map-next/packages" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "❌ **GitHub Packages Publishing Failed**" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "- **Reason**: May be due to existing version or permissions" >> $GITHUB_STEP_SUMMARY
-          fi
-
   send-release-notifications:
     name: 📣 Send Release Completion Notifications
-    needs: [run-pre-release-validation, create-github-release, publish-to-npm, publish-to-github]
+    needs: [run-pre-release-validation, create-github-release, publish-to-npm]
     runs-on: ubuntu-latest
     if: always() && needs.create-github-release.outputs.release_created == 'true'
     steps:
@@ -360,7 +296,7 @@ jobs:
         run: |
           echo "🎉 **Release Complete!**" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- **Package**: @setkernel/dotted-map-next" >> $GITHUB_STEP_SUMMARY
+          echo "- **Package**: dotted-world-map" >> $GITHUB_STEP_SUMMARY
           echo "- **Version**: ${{ needs.create-github-release.outputs.new_version }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Previous Version**: ${{ needs.run-pre-release-validation.outputs.current_version || 'unknown' }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Repository**: https://github.com/setkernel/dotted-map-next" >> $GITHUB_STEP_SUMMARY
@@ -372,11 +308,4 @@ jobs:
             echo "✅ **NPM Publishing**: Success" >> $GITHUB_STEP_SUMMARY
           else
             echo "❌ **NPM Publishing**: Failed (may need manual publish with 2FA)" >> $GITHUB_STEP_SUMMARY
-          fi
-          
-          # GitHub Packages Publishing Status
-          if [ "${{ needs.publish-to-github.result }}" == "success" ]; then
-            echo "✅ **GitHub Packages Publishing**: Success" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "❌ **GitHub Packages Publishing**: Failed" >> $GITHUB_STEP_SUMMARY
           fi

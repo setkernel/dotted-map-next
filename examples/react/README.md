@@ -6,7 +6,7 @@
 npx shadcn@latest add https://dotted-world-map.com/r/dotted-map.json
 ```
 
-The command writes `components/ui/dotted-map.tsx` and installs `@setkernel/dotted-map-next` 2.x, the component's one dependency. Without the shadcn CLI, copy `dotted-map.tsx` into your project and run `npm install @setkernel/dotted-map-next@^2`.
+The command writes `components/ui/dotted-map.tsx` and installs `dotted-world-map` 2.x, the component's one dependency. Without the shadcn CLI, copy `dotted-map.tsx` into your project and run `npm install dotted-world-map@^2`.
 
 ## Our offices
 
@@ -65,14 +65,14 @@ In a client component the library would go to the browser with the map, about 43
 ```js
 // scripts/world-map.mjs: run once at build time
 import { writeFileSync } from 'node:fs';
-import { getMapJSON } from '@setkernel/dotted-map-next';
+import { getMapJSON } from 'dotted-world-map';
 
 writeFileSync('components/world-map.json', getMapJSON({ height: 60 }));
 ```
 
 ```tsx
 'use client';
-import type { MapData } from '@setkernel/dotted-map-next/without-countries';
+import type { MapData } from 'dotted-world-map/without-countries';
 import { PrecomputedDottedMap } from '@/components/ui/dotted-map';
 import world from '@/components/world-map.json';
 

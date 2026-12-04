@@ -1,5 +1,5 @@
 // <run>
-import { DottedMap } from '@setkernel/dotted-map-next';
+import { DottedMap } from 'dotted-world-map';
 
 const map = new DottedMap({ height: 40 });
 map.addPin({ lat: 37.7749, lng: -122.4194 });

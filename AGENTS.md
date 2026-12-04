@@ -6,7 +6,7 @@ secrets, branches and commits, the end-of-run report) come from setkernel's cent
 (https://github.com/setkernel/hq/blob/main/docs/repo-standard.md); don't repeat them here.
 
 ## What this repo is
-`@setkernel/dotted-map-next`: a JavaScript library that draws the world, a region or any country
+`dotted-world-map`: a JavaScript library that draws the world, a region or any country
 as an SVG of dots or hexagons, with pins. Published to npm and GitHub
 Packages. See `README.md` for the API and `CHANGELOG.md` for history.
 
