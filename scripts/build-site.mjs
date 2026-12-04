@@ -61,7 +61,8 @@ cpSync(SITE, OUT, { recursive: true });
 // The questions people ask a search or answer engine. One source for the
 // visible FAQ, the FAQPage JSON-LD and llms.txt, so the three always agree.
 // Each answer opens with a sentence that is complete on its own. Answers are
-// plain text; `backticks` mark code, which the page shows as <code>.
+// plain text; `backticks` mark code: <code> on the page, Markdown code in
+// llms.txt, and dropped from the JSON-LD.
 const FAQ = [
   [
     'What is Dotted World Map?',
@@ -69,7 +70,7 @@ const FAQ = [
   ],
   [
     'How do I make a dotted world map in JavaScript?',
-    'Install `@setkernel/dotted-map-next`, create a map with a height, and call `getSVG()`. The quick start above shows the whole call, with a pin.',
+    'Install `@setkernel/dotted-map-next`, create a map with a height, and call `getSVG()`, which returns the map as an SVG string. Add pins with `addPin()` before that call.',
   ],
   [
     'Can it draw one country or one region?',
@@ -174,7 +175,7 @@ writeFileSync(
 
 ## Questions
 
-${FAQ.map(([q, a]) => `### ${q}\n\n${plain(a)}`).join('\n\n')}
+${FAQ.map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n')}
 `,
 );
 

@@ -86,25 +86,6 @@ pre {
 
 .bar,
 main,
-.faq dl {
-  margin: 0;
-  max-width: var(--measure);
-}
-
-.faq dt {
-  font-weight: 600;
-  margin-top: 1.5rem;
-}
-
-.faq dt:first-child {
-  margin-top: 0;
-}
-
-.faq dd {
-  margin: 0.35rem 0 0;
-  color: var(--muted);
-}
-
 .foot {
   max-width: 72rem;
   margin: 0 auto;
@@ -240,6 +221,25 @@ pre {
 }
 
 .facts dd {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+}
+
+.faq dl {
+  margin: 0;
+  max-width: var(--measure);
+}
+
+.faq dt {
+  font-weight: 600;
+  margin-top: 1.5rem;
+}
+
+.faq dt:first-child {
+  margin-top: 0;
+}
+
+.faq dd {
   margin: 0.35rem 0 0;
   color: var(--muted);
 }
