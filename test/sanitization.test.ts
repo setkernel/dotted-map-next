@@ -34,13 +34,17 @@ const berlin = { lat: 52.52, lng: 13.4 };
 const elements = (svg: string) =>
   svg.match(/<(circle|polygon) [^>]*\/>/g) ?? [];
 
+// A number as getSVG writes it: with at most 3 decimals
+// (setkernel/dotted-map-next#51).
+const short = (value: number) => Number(value.toFixed(3));
+
 // The SVG holds only the tags and attributes the library writes, so no value
 // has closed its quote or its tag.
 const assertClean = (svg: string) => {
   expect(svg).not.toMatch(/script|alert|onload|javascript|url\(|expression/i);
   for (const tag of svg.match(/<[^<>]*>/g) ?? []) {
     expect(tag).toMatch(
-      /^<(\/svg|svg( (viewBox|xmlns|aria-hidden)="[^"]*"){3}|rect( (width|height|fill)="[^"]*"){3} \/|(circle|polygon)( (cx|cy|r|points|fill)="[^"]*")+ \/)>$/,
+      /^<(\/svg|svg( (viewBox|xmlns|aria-hidden)="[^"]*"){3}|\/g|g fill="[^"]*"|rect( (width|height|fill)="[^"]*"){3}\/|(circle|polygon)( (cx|cy|r|points|fill)="[^"]*")+\/)>$/,
     );
   }
   expect(svg.replace(/<[^<>]*>/g, '').trim()).toBe('');
@@ -150,7 +154,7 @@ describe('radius', () => {
     const svg = map.getSVG({ color: '#000', radius: 1001 });
     assertClean(svg);
     expect(elements(svg)).not.toHaveLength(0);
-    expect(elements(svg).every((el) => el.includes(' r="1001" '))).toBe(true);
+    expect(elements(svg).every((el) => el.endsWith(' r="1001"/>'))).toBe(true);
 
     const hexagons = map.getSVG({
       shape: 'hexagon',
@@ -159,13 +163,13 @@ describe('radius', () => {
     });
     assertClean(hexagons);
     expect(elements(hexagons)[0]).toContain(
-      ` ${x},${y + 2 * (1001 / Math.sqrt(3))} ${x - 1001},`,
+      ` ${short(x)},${short(y + 2 * (1001 / Math.sqrt(3)))} ${short(x - 1001)},`,
     );
 
     const withPin = pinned();
     const pin = withPin.addPin({ ...berlin, svgOptions: { radius: 1001 } })!;
     expect(withPin.getSVG({ color: '#000', radius: 0.2 })).toContain(
-      `<circle cx="${pin.x}" cy="${pin.y}" r="1001" fill="#000" />`,
+      `<circle cx="${short(pin.x)}" cy="${short(pin.y)}" r="1001"/>`,
     );
   });
 });
@@ -191,7 +195,7 @@ describe('strings that are not written', () => {
     const svg = map.getSVG({ color: '#000' });
     assertClean(svg);
     expect(svg).toContain(
-      `<circle cx="${pin.x}" cy="${pin.y}" r="0.6" fill="#000" />`,
+      `<circle cx="${short(pin.x)}" cy="${short(pin.y)}" r="0.6"/>`,
     );
   });
 });
@@ -275,9 +279,9 @@ describe('coordinates of a precomputed map', () => {
     const svg = changed().getSVG({ color: '#000' });
     assertClean(svg);
     expect(elements(svg)).toEqual([
-      '<circle cx="0" cy="2" r="0.6" fill="#000" />',
-      '<circle cx="3" cy="0" r="0.6" fill="#000" />',
-      '<circle cx="0" cy="0" r="0.6" fill="#000" />',
+      '<circle cx="0" cy="2" r="0.6"/>',
+      '<circle cx="3" cy="0" r="0.6"/>',
+      '<circle cx="0" cy="0" r="0.6"/>',
     ]);
   });
 
@@ -288,9 +292,9 @@ describe('coordinates of a precomputed map', () => {
     // Each is a pin, of radius 0.6: twice the map's. Its lowest corner is
     // 2 × 0.6 / √3 under its centre.
     const drop = 2 * (0.6 / Math.sqrt(3));
-    expect(elements(svg)[0]).toContain(` 0,${2 + drop} `);
-    expect(elements(svg)[1]).toContain(` 3,${drop} `);
-    expect(elements(svg)[2]).toContain(` 0,${drop} `);
+    expect(elements(svg)[0]).toContain(` 0,${short(2 + drop)} `);
+    expect(elements(svg)[1]).toContain(` 3,${short(drop)} `);
+    expect(elements(svg)[2]).toContain(` 0,${short(drop)} `);
   });
 });
 

@@ -49,7 +49,11 @@ describe.each(['vertical', 'diagonal'] as const)(
       const pin = map.addPin({ ...PARIS, svgOptions: { color: PIN_COLOR } })!;
       expect(map.getPoints()).toHaveLength(count);
       expect(dotsAt(map, PARIS)).toEqual([pin]);
-      const drawn = map.getSVG({}).split(`cx="${pin.x}" cy="${pin.y}"`);
+      // getSVG writes `y` with at most 3 decimals; on the diagonal grid it
+      // has more (setkernel/dotted-map-next#51).
+      const drawn = map
+        .getSVG({})
+        .split(`cx="${pin.x}" cy="${Number(pin.y.toFixed(3))}"`);
       expect(drawn).toHaveLength(2);
       expect(drawn[1]).toMatch(new RegExp(`^ r="0.6" fill="${PIN_COLOR}"`));
 
@@ -107,18 +111,32 @@ describe.each([
       new DottedMapWithoutCountries({ map: JSON.parse(getMapJSON(settings)) }),
   ],
 ])('The size of a pin, on %s', (_entry, build) => {
-  // The element drawn for a point of radius `r` in `fill`, as getSVG writes it.
+  // The element drawn for a point of radius `r`, as getSVG writes it: each
+  // number with at most 3 decimals, and a `fill` only for a pin's own colour,
+  // since the map's colour is on the group (setkernel/dotted-map-next#51).
+  const short = (value: number) => Number(value.toFixed(3));
   const drawn = (
     shape: 'circle' | 'hexagon',
     { x, y }: { x: number; y: number },
     r: number,
-    fill: string,
+    fill?: string,
   ) => {
+    const attribute = fill === undefined ? '' : ` fill="${fill}"`;
     if (shape === 'circle') {
-      return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" />`;
+      return `<circle cx="${short(x)}" cy="${short(y)}" r="${short(r)}"${attribute}/>`;
     }
     const h = r / Math.sqrt(3);
-    return `<polygon points="${x + r},${y - h} ${x + r},${y + h} ${x},${y + 2 * h} ${x - r},${y + h} ${x - r},${y - h} ${x},${y - 2 * h}" fill="${fill}" />`;
+    const corners = [
+      [x + r, y - h],
+      [x + r, y + h],
+      [x, y + 2 * h],
+      [x - r, y + h],
+      [x - r, y - h],
+      [x, y - 2 * h],
+    ];
+    return `<polygon points="${corners
+      .map((corner) => corner.map(short).join(','))
+      .join(' ')}"${attribute}/>`;
   };
 
   it.each(['circle', 'hexagon'] as const)(
@@ -144,19 +162,21 @@ describe.each([
 
       // No setting: dots of 0.3 and pins of 0.6, in currentColor.
       const svg = map.getSVG({ shape });
-      expect(svg).toContain(drawn(shape, dot, 0.3, 'currentColor'));
-      expect(svg).toContain(drawn(shape, plain, 0.6, 'currentColor'));
+      expect(svg).toContain('<g fill="currentColor">');
+      expect(svg).toContain(drawn(shape, dot, 0.3));
+      expect(svg).toContain(drawn(shape, plain, 0.6));
       expect(svg).toContain(drawn(shape, coloured, 0.6, PIN_COLOR));
-      expect(svg).toContain(drawn(shape, own, 0.1, 'currentColor'));
-      expect(svg).toContain(drawn(shape, zero, 0, 'currentColor'));
+      expect(svg).toContain(drawn(shape, own, 0.1));
+      expect(svg).toContain(drawn(shape, zero, 0));
 
       // The default follows the map's radius, and the pin takes its colour.
       const small = map.getSVG({ shape, radius: 0.22, color: '#123' });
-      expect(small).toContain(drawn(shape, dot, 0.22, '#123'));
-      expect(small).toContain(drawn(shape, plain, 0.44, '#123'));
+      expect(small).toContain('<g fill="#123">');
+      expect(small).toContain(drawn(shape, dot, 0.22));
+      expect(small).toContain(drawn(shape, plain, 0.44));
       expect(small).toContain(drawn(shape, coloured, 0.44, PIN_COLOR));
-      expect(small).toContain(drawn(shape, own, 0.1, '#123'));
-      expect(small).toContain(drawn(shape, zero, 0, '#123'));
+      expect(small).toContain(drawn(shape, own, 0.1));
+      expect(small).toContain(drawn(shape, zero, 0));
     },
   );
 });
