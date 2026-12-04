@@ -1,6 +1,6 @@
 # Migrating from `dotted-map`
 
-This page is for code that uses [`dotted-map`](https://www.npmjs.com/package/dotted-map) 3.x and moves to `@setkernel/dotted-map-next` 2.0. Coming from `@setkernel/dotted-map-next` 1.x instead? See [Migrating from 1.x to 2.0](../README.md#migrating-from-1x-to-20) in the README.
+This page is for code that uses [`dotted-map`](https://www.npmjs.com/package/dotted-map) 3.x and moves to `@setkernel/dotted-map-next` 2.0. Coming from `@setkernel/dotted-map-next` 1.x instead? See [Migrating from 1.x to 2.0](api.md#migrating-from-1x-to-20) in the API reference.
 
 > **No `projection` option.** `dotted-map` 3.x has a `projection` option with ten projections (`mercator`, `equirectangular`, `robinson`, `equalEarth`, `mollweide`, `miller`, `sinusoidal`, `orthographic`, `gallPeters`, `vanDerGrinten`) and a `center`. This library draws Web Mercator only. 2.0 ignores a `projection` it is given and draws Mercator, with no error at run time (TypeScript reports the unknown option). **If your map uses a projection other than `mercator`, stay on `dotted-map`.**
 
@@ -143,7 +143,7 @@ const svg = new DottedMap({ height: 60 }).getSVG({ className: 'h-auto w-full tex
 
 ## Precomputed maps
 
-2.0 writes a different JSON format, with a `version` field, and its `without-countries` entry throws on a map from `dotted-map`. Make every precomputed map again with `getMapJSON` from 2.0. Code that reads `points` or `X_MIN` from the JSON must change: [Precomputing the map](../README.md#precomputing-the-map) describes the format.
+2.0 writes a different JSON format, with a `version` field, and its `without-countries` entry throws on a map from `dotted-map`. Make every precomputed map again with `getMapJSON` from 2.0. Code that reads `points` or `X_MIN` from the JSON must change: [Precomputing the map](api.md#precomputing-the-map) describes the format.
 
 Before:
 

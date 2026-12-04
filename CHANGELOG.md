@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.0.0] - Unreleased
 
-2.0 changes defaults, markup and the precomputed format, and it throws where 1.x drew something wrong without a word. Each breaking change below has a row in [Migrating from 1.x to 2.0](README.md#migrating-from-1x-to-20) in the README, with what a 1.x caller does. Numbers in parentheses are the issues.
+2.0 changes defaults, markup and the precomputed format, and it throws where 1.x drew something wrong without a word. Each breaking change below has a row in [Migrating from 1.x to 2.0](docs/api.md#migrating-from-1x-to-20) in the API reference, with what a 1.x caller does. Numbers in parentheses are the issues.
 
 ### Added
 - `getSVG({ countryColors })` colours the dots of each country it lists, for an SVG that page CSS cannot reach: a file, an `<img>`, a CSS background. `{ FRA: '#e11d48' }` writes `fill="currentColor" color="#e11d48"` on `<g data-country="FRA">` and on no other element; no dot gets a `fill`. Each colour is checked as `color` is, and the main entry throws the constructor's `Invalid country codes: …` error for a code that is not in `countries.geo.json` (#74).
