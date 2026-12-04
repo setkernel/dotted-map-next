@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING:** `radius` defaults to `0.3` (1.x: `0.5`) for both shapes. It is in grid units: one unit is the distance between two neighbouring dots in a row, so at `0.5` a dot touches the neighbouring dot. `getSVG()` with no `radius` draws separate dots, not a solid shape.
 - **BREAKING:** a hexagon's `radius` is in grid units, as a circle's is: the distance from the centre to the middle of a side, so a hexagon is 2 × `radius` wide. 1.x put the corners 2 × `radius` from the centre, which made a hexagon √3 times wider than a circle of the same `radius`. On the diagonal grid, hexagons of `radius: 0.5` tile with no gap and no overlap. A pin's `svgOptions.radius` uses the same unit.
 - **BREAKING:** a pin with no `svgOptions.radius` is drawn at twice the map's `radius` (1.x: the map's `radius`, so a pin looked exactly like a dot). `map.addPin({ lat, lng })` draws a pin of 0.6 on dots of 0.3, and with `getSVG({ radius: 0.22 })` one of 0.44. A pin with no `svgOptions.color` is still drawn in the map's `color`.
+- **BREAKING (types):** `getPoints()` returns `(GridDot | Point<TData>)[]` (1.x: `Point[]`). A dot of the grid is `{ x, y }` and never had `lat` or `lng`, so `getPoints()[0].lat.toFixed()` compiled and threw. `GridDot` is a new type export of both entries; `point.lat !== undefined` narrows a point to a pin's `Point`. `addPin()` and `getPin()` still return `Point`.
 - **BREAKING:** the package needs Node.js 22.12 or newer (`engines`; 1.x: 20). Node 20 reached end of life in April 2026. CI tests Node 22, 24 and 26.
 
 ### Migrating from 1.x to 2.0
@@ -30,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | A hexagon's `radius` is in grid units | Multiply the old value by √3 (1.732): `0.22` becomes `0.38`. |
 | A pin's `svgOptions.radius` defaults to twice the map's `radius` | Pass the map's radius as the pin's `svgOptions.radius`. |
 | Dots are grouped by country and pins come after them | Change selectors or snapshot tests that read the markup. |
+| `getPoints()` returns `(GridDot \| Point)[]` | Check `point.lat !== undefined` before reading `lat`, `lng` or `data`, and type a list of its points as `(GridDot \| Point)[]`. |
 | Node.js 22.12 or newer | Upgrade from Node 20, which is past end of life. |
 
 ## [1.0.0] - 2024-07-09

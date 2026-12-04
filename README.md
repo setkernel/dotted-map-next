@@ -258,8 +258,10 @@ Get all points on the map.
 
 ```js
 const points = map.getPoints();
-// Returns: [{ x, y, lat, lng, data?, svgOptions? }]
+// Returns: a dot of the grid as { x, y }, a pin as { x, y, lat, lng, data?, svgOptions? }
 ```
+
+Only a pin has `lat`, `lng`, `data` and `svgOptions`. In TypeScript a point is `GridDot | Point`, and a check such as `point.lat !== undefined` narrows it to a pin's `Point`.
 
 #### `map.getSVG(options)`
 Generate SVG string. Every option can be left out, and so can the argument: `map.getSVG()` draws circles of radius 0.3 in `currentColor`. An SVG that is inline in a page then takes the page's text colour; in a file or an `<img>` it is black.
@@ -363,7 +365,7 @@ clearCache();
 
 ```ts
 import { DottedMap } from '@setkernel/dotted-map-next';
-import type { Pin, Point, Region, SvgSettings } from '@setkernel/dotted-map-next';
+import type { GridDot, Pin, Point, Region, SvgSettings } from '@setkernel/dotted-map-next';
 ```
 
 | Type | What it is |
@@ -373,7 +375,8 @@ import type { Pin, Point, Region, SvgSettings } from '@setkernel/dotted-map-next
 | `MapData` | A precomputed map: `JSON.parse(getMapJSON(…))`. |
 | `Region` | A `region`: `{ lat: { min, max }, lng: { min, max } }`. |
 | `Pin`, `SvgOptions` | The argument of `addPin()` and `getPin()`, and its `svgOptions`. |
-| `Point` | What `addPin()`, `getPin()` and `getPoints()` return. |
+| `Point` | The point of a pin: what `addPin()` and `getPin()` return, with `x`, `y`, `lat`, `lng`, `data?` and `svgOptions?`. |
+| `GridDot` | A dot of the grid: `{ x, y }`. `getPoints()` returns `(GridDot \| Point)[]`. |
 | `SvgSettings` | The argument of `getSVG()`. |
 
 The type argument of a map is the type of its pins' `data`. `Pin` and `Point` take the same argument:
@@ -386,7 +389,7 @@ interface Office {
 const map = new DottedMap<Office>({ height: 60 });
 const point = map.addPin({ lat: 48.8534, lng: 2.3488, data: { name: 'Paris' } });
 point?.data?.name; // string | undefined
-map.getPoints(); // Point<Office>[]
+map.getPoints(); // (GridDot | Point<Office>)[]
 
 map.addPin({ lat: 40.73061, lng: -73.935242, data: { nmae: 'New York' } });
 // error TS2353: Object literal may only specify known properties, and 'nmae' does not exist in type 'Office'.
@@ -394,7 +397,7 @@ map.addPin({ lat: 40.73061, lng: -73.935242, data: { nmae: 'New York' } });
 
 A map with no type argument takes any `data`, and gives it back as `unknown`.
 
-Upgrading from 1.x: `data` was `any`, so write `new DottedMap<MyData>(…)` where the code reads `point.data`. `const { DottedMap } = require(…)` may replace `require(…).default`. Build a map with `new`: a class throws when it is called without, and 1.x did not. A method that is read off a map still works without it, as in `const { getSVG } = map`.
+Upgrading from 1.x: `data` was `any`, so write `new DottedMap<MyData>(…)` where the code reads `point.data`. `const { DottedMap } = require(…)` may replace `require(…).default`. Build a map with `new`: a class throws when it is called without, and 1.x did not. A method that is read off a map still works without it, as in `const { getSVG } = map`. `getPoints()` returns `(GridDot | Point)[]` (1.x: `Point[]`, though a dot never had `lat` or `lng`): check `point.lat !== undefined` before reading a pin's `lat`, `lng` or `data`.
 
 ## Security Features
 
