@@ -384,11 +384,45 @@ legend strong + code {
 
 .play button {
   padding: 0.45rem 0.9rem;
-  font: 600 0.875rem 'Inter', sans-serif;
+  font:
+    600 0.875rem 'Inter',
+    sans-serif;
   color: inherit;
   background: none;
   border: 1px solid currentColor;
   cursor: pointer;
+}
+
+/* The presets read as a row of choices: a name, then what it is for. */
+.presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+  margin: 1.5rem 0 2rem;
+}
+
+#presets-label {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.play .presets button {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+  font-weight: 400;
+  border-color: var(--rule);
+  border-left: 3px solid var(--accent);
+  background: var(--code);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
 }
 
 .foot {

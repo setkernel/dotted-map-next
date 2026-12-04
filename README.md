@@ -2,7 +2,27 @@
 
 A small JavaScript library that draws the world, a region or any country as an SVG of dots or hexagons, with pins.
 
-Website: https://dotted-world-map.com
+Website: https://dotted-world-map.com. Try every option, start from a preset and download the SVG in the [playground](https://dotted-world-map.com/#playground).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/world-pins-circle-dark.svg" />
+  <img src="images/world-pins-circle-light.svg" width="100%" alt="The world in dots, with pins on New York, Paris and Tokyo" />
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/africa-hexagon-dark.svg" />
+  <img src="images/africa-hexagon-light.svg" height="160" alt="Africa in hexagons" />
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/europe-circle-dark.svg" />
+  <img src="images/europe-circle-light.svg" height="160" alt="Europe in dots" />
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/jpn-hexagon-dark.svg" />
+  <img src="images/jpn-hexagon-light.svg" height="160" alt="Japan in hexagons" />
+</picture>
+
+These maps are the 2.0 defaults, drawn by `scripts/render-gallery.mjs` into `images/`.
 
 [![npm version](https://badge.fury.io/js/@setkernel%2Fdotted-map-next.svg)](https://www.npmjs.com/package/@setkernel/dotted-map-next)
 [![CI](https://github.com/setkernel/dotted-map-next/workflows/🔄%20Continuous%20Integration/badge.svg)](https://github.com/setkernel/dotted-map-next/actions/workflows/ci.yml)

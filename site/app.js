@@ -1,7 +1,49 @@
 // The playground: each change of the form draws the map again with the built
 // ESM entry. Run npm run build && npm run site, then serve _site/.
-/* global document, navigator, performance, requestAnimationFrame, cancelAnimationFrame */
+/* global document, navigator, performance, requestAnimationFrame, cancelAnimationFrame,
+   location, history, window, setTimeout, clearTimeout, URL, URLSearchParams, Blob, RadioNodeList */
 import { DottedMap } from '@setkernel/dotted-map-next';
+
+// The presets, as the fields they change: each is a starting point that looks
+// finished, for one use, which its button names in index.html.
+const PRESETS = {
+  offices: {
+    height: '50',
+    radius: '0.26',
+    color: '#39414d',
+    backgroundColor: '#0d1117',
+    pins: '40.71, -74.01, New York\n51.51, -0.13, London\n-23.55, -46.63, São Paulo\n1.35, 103.82, Singapore\n-33.87, 151.21, Sydney',
+    'svgOptions.color': '#ff7a3d',
+    'svgOptions.radius': '0.7',
+    avoidOuterPins: 'on',
+    title: 'Our offices',
+  },
+  markets: {
+    color: '#b9b4a9',
+    countryColors:
+      'USA #0969da\nCAN #0969da\nBRA #0969da\nGBR #0969da\nDEU #0969da\nIND #0969da\nAUS #0969da',
+    title: 'The countries we ship to',
+  },
+  continent: {
+    height: '40',
+    'region.lat.min': '-36',
+    'region.lat.max': '38',
+    'region.lng.min': '-19',
+    'region.lng.max': '53',
+    shape: 'hexagon',
+    radius: '0.46',
+    color: '#c2410c',
+    title: 'Africa',
+  },
+  country: {
+    countries: 'JPN',
+    grid: 'vertical',
+    radius: '0.36',
+    pins: '35.68, 139.69, Tokyo\n34.69, 135.5, Osaka\n43.06, 141.35, Sapporo\n33.59, 130.4, Fukuoka',
+    'svgOptions.color': '#e8590c',
+    title: 'Our stores in Japan',
+  },
+};
 
 const form = document.getElementById('controls');
 const preview = document.getElementById('preview');
@@ -86,7 +128,52 @@ const literal = (value, indent = '') => {
   return `{\n${entries.map((e) => `${indent}  ${e},\n`).join('')}${indent}}`;
 };
 
+// The fields that differ from their defaults, as URL parameters: the hash of
+// a link that draws the same map.
+const state = () => {
+  const params = new URLSearchParams();
+  for (const el of form.querySelectorAll('[name]')) {
+    if (el.type === 'radio' || el.type === 'checkbox') {
+      if (el.checked && !el.defaultChecked) params.set(el.name, el.value);
+    } else if (el.value !== el.defaultValue) params.set(el.name, el.value);
+  }
+  return params;
+};
+
+// The defaults, then the given fields; a name no field has is skipped. The
+// reset event draws the map, after these fields are set.
+const apply = (params) => {
+  form.reset();
+  for (const [name, value] of params) {
+    const field = form.elements[name];
+    if (field instanceof RadioNodeList) field.value = value;
+    else if (field?.type === 'checkbox') field.checked = true;
+    else if (field) field.value = value;
+  }
+};
+
+// Only a hash with settings is ours: a link to #playground stays as it is.
+const fromHash = () => {
+  if (location.hash.includes('=')) {
+    apply(new URLSearchParams(location.hash.slice(1)));
+    return true;
+  }
+};
+
+// The hash follows the form once it stops changing: Safari refuses more than
+// 100 history changes in 30 seconds, and a dragged slider makes more.
+let saving;
+const save = () => {
+  const hash = state().toString();
+  if (!hash && !location.hash.includes('=')) return;
+  const url = hash ? `#${hash}` : location.pathname + location.search;
+  history.replaceState(null, '', url);
+};
+
+let markup = '';
 const draw = () => {
+  clearTimeout(saving);
+  saving = setTimeout(save, 300);
   const options = read();
   code.textContent = [
     "import { DottedMap } from '@setkernel/dotted-map-next';\n",
@@ -100,9 +187,9 @@ const draw = () => {
   try {
     const map = new DottedMap(options.map);
     for (const pin of options.pins) map.addPin(pin);
-    const svg = map.getSVG(options.svg);
-    preview.innerHTML = svg;
-    status.textContent = `${map.getPoints().length.toLocaleString('en')} points, ${Math.round(svg.length / 1000)} kB, drawn in ${Math.round(performance.now() - start)} ms`;
+    markup = map.getSVG(options.svg);
+    preview.innerHTML = markup;
+    status.textContent = `${map.getPoints().length.toLocaleString('en')} points, ${Math.round(markup.length / 1000)} kB, drawn in ${Math.round(performance.now() - start)} ms`;
     // The placeholders show what the library chose for the empty fields.
     const { image } = map;
     for (const el of region) {
@@ -129,18 +216,38 @@ const draw = () => {
 let changed;
 let frame;
 const schedule = (event) => {
-  changed = event.target;
+  changed = event.type === 'input' ? event.target : undefined;
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(draw);
 };
 form.addEventListener('input', schedule);
 form.addEventListener('reset', schedule);
+window.addEventListener('hashchange', fromHash);
 
-document.getElementById('copy').addEventListener('click', () =>
-  navigator.clipboard.writeText(code.textContent).then(
-    () => (copied.textContent = 'Copied.'),
-    () => (copied.textContent = 'Not copied: select the code to copy it.'),
-  ),
-);
+for (const button of document.querySelectorAll('[data-preset]')) {
+  button.addEventListener('click', () =>
+    apply(new URLSearchParams(PRESETS[button.dataset.preset])),
+  );
+}
 
-draw();
+const copy = (id, text, fallback) =>
+  document.getElementById(id).addEventListener('click', () =>
+    navigator.clipboard.writeText(text()).then(
+      () => (copied.textContent = 'Copied.'),
+      () => (copied.textContent = `Not copied: ${fallback}.`),
+    ),
+  );
+copy('copy', () => code.textContent, 'select the code to copy it');
+copy('copy-svg', () => markup, 'download the SVG instead');
+
+document.getElementById('download').addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(
+    new Blob([markup], { type: 'image/svg+xml' }),
+  );
+  link.download = 'dotted-map.svg';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href));
+});
+
+if (!fromHash()) draw();
