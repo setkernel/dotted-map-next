@@ -215,7 +215,7 @@ describe('getSVG', () => {
 
       const pin = map.addPin({ ...madrid, svgOptions: { color } })!;
       expect(map.getSVG({ color: '#000' })).toContain(
-        circle(pin.x, pin.y, 0.3, color),
+        circle(pin.x, pin.y, 0.6, color),
       );
     },
   );
@@ -348,10 +348,10 @@ describe('getSVG', () => {
     // colour of its own, and a dot never has one.
     it.each([
       [{ color: '#d6ff79', radius: 0.4 }, '#d6ff79', 0.4],
-      [{ color: '#d6ff79' }, '#d6ff79', 0.2],
+      [{ color: '#d6ff79' }, '#d6ff79', 0.4],
       [{ radius: 0.4 }, undefined, 0.4],
-      [{}, undefined, 0.2],
-      [undefined, undefined, 0.2],
+      [{}, undefined, 0.4],
+      [undefined, undefined, 0.4],
     ])(
       'with svgOptions %o has the fill %s and the radius %s',
       (svgOptions, fill, r) => {
@@ -770,10 +770,17 @@ describe.each([
     const { points, svg } = drawn();
     expect(points.some(({ y }) => /\.\d{4}/.test(String(y)))).toBe(true);
     expect(svg).not.toMatch(/\.\d{4}/);
-    // Each number is the nearest thousandth of the point's.
+    // Each number is the nearest thousandth of the point's. Only the two
+    // pins have `svgOptions`; a pin with no radius of its own is drawn at
+    // twice the map's (setkernel/dotted-map-next#82).
     expect(elements(svg)).toEqual(
       points.map(({ x, y, svgOptions }) =>
-        draw(x, y, svgOptions?.radius ?? 0.22, svgOptions?.color),
+        draw(
+          x,
+          y,
+          svgOptions?.radius ?? (svgOptions ? 2 : 1) * 0.22,
+          svgOptions?.color,
+        ),
       ),
     );
   });

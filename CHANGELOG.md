@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING:** `grid` defaults to `'diagonal'` (1.x: `'vertical'`). `new DottedMap({ height: 60 })` and `getMapJSON({ height: 60 })` build the diagonal grid. `grid: 'vertical'` gives the same points as 1.x.
 - **BREAKING:** `radius` defaults to `0.3` (1.x: `0.5`) for both shapes. It is in grid units: one unit is the distance between two neighbouring dots in a row, so at `0.5` a dot touches the neighbouring dot. `getSVG()` with no `radius` draws separate dots, not a solid shape.
 - **BREAKING:** a hexagon's `radius` is in grid units, as a circle's is: the distance from the centre to the middle of a side, so a hexagon is 2 × `radius` wide. 1.x put the corners 2 × `radius` from the centre, which made a hexagon √3 times wider than a circle of the same `radius`. On the diagonal grid, hexagons of `radius: 0.5` tile with no gap and no overlap. A pin's `svgOptions.radius` uses the same unit.
+- **BREAKING:** a pin with no `svgOptions.radius` is drawn at twice the map's `radius` (1.x: the map's `radius`, so a pin looked exactly like a dot). `map.addPin({ lat, lng })` draws a pin of 0.6 on dots of 0.3, and with `getSVG({ radius: 0.22 })` one of 0.44. A pin with no `svgOptions.color` is still drawn in the map's `color`.
 
 ### Migrating from 1.x to 2.0
 
@@ -19,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | `grid` defaults to `'diagonal'` | Pass `grid: 'vertical'`. |
 | `radius` defaults to `0.3` | Pass `radius: 0.5`. |
 | A hexagon's `radius` is in grid units | Multiply the old value by √3 (1.732): `0.22` becomes `0.38`. |
+| A pin's `svgOptions.radius` defaults to twice the map's `radius` | Pass the map's radius as the pin's `svgOptions.radius`. |
 
 ## [1.0.0] - 2024-07-09
 
