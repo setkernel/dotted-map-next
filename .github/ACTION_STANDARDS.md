@@ -118,7 +118,7 @@ All workflows use these standardized environment variables:
 
 ```yaml
 env:
-  NODE_VERSION: '20.x'
+  NODE_VERSION: '26.x'
 ```
 
 ### Workflow-Specific Environment Variables
@@ -126,14 +126,14 @@ env:
 **CI & General Workflows:**
 ```yaml
 env:
-  NODE_VERSION: '20.x'
+  NODE_VERSION: '26.x'
   ARTIFACT_RETENTION_DAYS: 30
 ```
 
 **Publishing Workflows:**
 ```yaml
 env:
-  NODE_VERSION: '20.x'
+  NODE_VERSION: '26.x'
   REGISTRY_URL: 'https://registry.npmjs.org'
   ARTIFACT_RETENTION_DAYS: 30
 ```
