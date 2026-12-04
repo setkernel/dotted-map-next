@@ -199,7 +199,7 @@ describe('getSVG', () => {
 
       const pin = map.addPin({ ...madrid, svgOptions: { color } })!;
       expect(map.getSVG({ color: '#000' })).toContain(
-        circle(pin.x, pin.y, 0.3, color),
+        circle(pin.x, pin.y, 0.6, color),
       );
     },
   );
@@ -323,10 +323,10 @@ describe('getSVG', () => {
   ] as const)('a pin on a map of shape %s', (shape, draw) => {
     it.each([
       [{ color: '#d6ff79', radius: 0.4 }, '#d6ff79', 0.4],
-      [{ color: '#d6ff79' }, '#d6ff79', 0.2],
+      [{ color: '#d6ff79' }, '#d6ff79', 0.4],
       [{ radius: 0.4 }, '#000', 0.4],
-      [{}, '#000', 0.2],
-      [undefined, '#000', 0.2],
+      [{}, '#000', 0.4],
+      [undefined, '#000', 0.4],
     ])(
       'with svgOptions %o is drawn in %s at radius %s',
       (svgOptions, fill, r) => {

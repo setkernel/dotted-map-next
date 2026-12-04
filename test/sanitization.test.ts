@@ -191,7 +191,7 @@ describe('strings that are not written', () => {
     const svg = map.getSVG({ color: '#000' });
     assertClean(svg);
     expect(svg).toContain(
-      `<circle cx="${pin.x}" cy="${pin.y}" r="0.3" fill="#000" />`,
+      `<circle cx="${pin.x}" cy="${pin.y}" r="0.6" fill="#000" />`,
     );
   });
 });
@@ -275,9 +275,9 @@ describe('coordinates of a precomputed map', () => {
     const svg = changed().getSVG({ color: '#000' });
     assertClean(svg);
     expect(elements(svg)).toEqual([
-      '<circle cx="0" cy="2" r="0.3" fill="#000" />',
-      '<circle cx="3" cy="0" r="0.3" fill="#000" />',
-      '<circle cx="0" cy="0" r="0.3" fill="#000" />',
+      '<circle cx="0" cy="2" r="0.6" fill="#000" />',
+      '<circle cx="3" cy="0" r="0.6" fill="#000" />',
+      '<circle cx="0" cy="0" r="0.6" fill="#000" />',
     ]);
   });
 
@@ -285,9 +285,9 @@ describe('coordinates of a precomputed map', () => {
     const svg = changed().getSVG({ shape: 'hexagon', color: '#000' });
     assertClean(svg);
     expect(elements(svg)).toHaveLength(3);
-    // The lowest corner of each hexagon of radius 0.3: 2 × 0.3 / √3 under
-    // its centre.
-    const drop = 2 * (0.3 / Math.sqrt(3));
+    // Each is a pin, of radius 0.6: twice the map's. Its lowest corner is
+    // 2 × 0.6 / √3 under its centre.
+    const drop = 2 * (0.6 / Math.sqrt(3));
     expect(elements(svg)[0]).toContain(` 0,${2 + drop} `);
     expect(elements(svg)[1]).toContain(` 3,${drop} `);
     expect(elements(svg)[2]).toContain(` 0,${drop} `);

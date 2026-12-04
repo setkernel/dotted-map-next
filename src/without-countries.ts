@@ -14,7 +14,8 @@ export interface SvgOptions {
   color?: string;
   /**
    * This pin's size, in grid units: it means what the `radius` of `getSVG`
-   * means.
+   * means. Default: twice the map's `radius`, so 0.6 with no option (1.x: the
+   * map's `radius`).
    */
   radius?: number;
 }
@@ -532,12 +533,20 @@ function createDottedMapWithoutCountries<TData>({
       const name = checkText('title', title);
       const about = checkText('description', description);
 
-      const getPoint = ({ x, y, svgOptions }: Point) => {
+      // The pins are told from the dots by identity: a pin may have no
+      // `svgOptions`, as a dot has none.
+      const pinPoints = new Set<Point>(pins.values());
+
+      const getPoint = (point: Point) => {
+        const { x, y, svgOptions } = point;
         const sanitizedX = sanitizeNumericValue(x);
         const sanitizedY = sanitizeNumericValue(y);
-        // A pin's radius of 0 is its own: only `undefined` takes the map's.
+        // A pin with no radius of its own is drawn at twice the map's, so
+        // that it can be seen among the dots. A radius of 0 is its own: only
+        // `undefined` takes the default.
         const own = svgOptions && checkSvgOptions(svgOptions);
-        const pointRadius = own?.radius ?? mapRadius;
+        const pointRadius =
+          own?.radius ?? (pinPoints.has(point) ? 2 : 1) * mapRadius;
         const pointColor = own?.color ?? mapColor;
 
         if (shape === 'circle') {
