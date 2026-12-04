@@ -39,6 +39,8 @@
       crossorigin
     />
     <link rel="stylesheet" href="styles.css" />
+    <!--importmap-->
+    <script type="module" src="app.js"></script>
   </head>
   <body>
     <header class="bar">
@@ -93,6 +95,72 @@ map.addPin({
 });
 
 const svg = map.getSVG({ shape: 'circle', radius: 0.3, color: '#1f2328' });</code></pre>
+      </section>
+
+      <section class="play" aria-labelledby="playground">
+        <h2 id="playground">Playground</h2>
+        <p>
+          Every 2.0 option, drawn live in your browser by the library from main,
+          before 2.0 is on npm. The code under the map draws what you see, with
+          only the options you changed: the empty fields show the defaults.
+        </p>
+        <div class="play-body">
+          <form class="controls" id="controls">
+            <fieldset data-call="map">
+              <legend><strong>Map</strong> <code>new DottedMap({…})</code></legend>
+              <div class="pair">
+                <label><code>height</code><input name="height" type="number" min="1" value="60" data-keep /></label>
+                <label><code>width</code><input name="width" type="number" min="1" data-keep /></label>
+              </div>
+              <label><code>countries</code><input name="countries" placeholder="FRA, DEU" spellcheck="false" autocomplete="off" /></label>
+              <fieldset class="pair">
+                <legend><code>region</code>, in degrees</legend>
+                <label><code>lat.min</code><input name="region.lat.min" type="number" step="any" placeholder="-56" /></label>
+                <label><code>lat.max</code><input name="region.lat.max" type="number" step="any" placeholder="71" /></label>
+                <label><code>lng.min</code><input name="region.lng.min" type="number" step="any" placeholder="-179" /></label>
+                <label><code>lng.max</code><input name="region.lng.max" type="number" step="any" placeholder="179" /></label>
+              </fieldset>
+              <fieldset class="seg">
+                <legend><code>grid</code></legend>
+                <label><input type="radio" name="grid" value="diagonal" checked />diagonal</label>
+                <label><input type="radio" name="grid" value="vertical" />vertical</label>
+              </fieldset>
+              <label class="check"><input type="checkbox" name="avoidOuterPins" /><code>avoidOuterPins</code></label>
+            </fieldset>
+            <fieldset data-call="svg">
+              <legend><strong>SVG</strong> <code>getSVG({…})</code></legend>
+              <fieldset class="seg">
+                <legend><code>shape</code></legend>
+                <label><input type="radio" name="shape" value="circle" checked />circle</label>
+                <label><input type="radio" name="shape" value="hexagon" />hexagon</label>
+              </fieldset>
+              <label class="range"><code>radius</code><input name="radius" type="range" min="0.05" max="0.6" step="0.01" value="0.3" /><output id="radius-value">0.3</output></label>
+              <label><code>color</code><input name="color" placeholder="currentColor" spellcheck="false" /></label>
+              <label><code>backgroundColor</code><input name="backgroundColor" placeholder="none" spellcheck="false" /></label>
+              <label><span><code>countryColors</code> one country per line</span><textarea name="countryColors" rows="2" placeholder="FRA #c2410c&#10;JPN teal" spellcheck="false"></textarea></label>
+              <label><code>className</code><input name="className" placeholder="none" spellcheck="false" /></label>
+              <label><code>title</code><input name="title" placeholder="none: screen readers skip the map" /></label>
+              <label><code>description</code><input name="description" placeholder="none" /></label>
+            </fieldset>
+            <fieldset data-call="pin">
+              <legend><strong>Pins</strong> <code>addPin({…})</code></legend>
+              <label><span><code>lat, lng, data.name</code> one pin per line</span><textarea name="pins" rows="3" placeholder="48.86, 2.35, Paris" spellcheck="false"></textarea></label>
+              <label><code>svgOptions.color</code><input name="svgOptions.color" placeholder="the map's color" spellcheck="false" /></label>
+              <label><code>svgOptions.radius</code><input name="svgOptions.radius" type="number" min="0" step="0.05" placeholder="0.6" /></label>
+            </fieldset>
+            <button type="reset">Reset to the defaults</button>
+          </form>
+          <div class="stage">
+            <figure class="map preview" aria-labelledby="preview-title">
+              <div id="preview"></div>
+              <figcaption><strong id="preview-title">Preview</strong> <span id="status" role="status"></span></figcaption>
+            </figure>
+            <div class="code">
+              <pre><code id="code"></code></pre>
+              <p><button type="button" id="copy">Copy code</button> <span id="copied" role="status"></span></p>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="gallery" aria-labelledby="one-grid">
@@ -170,7 +238,7 @@ const svg = map.getSVG({ shape: 'circle', radius: 0.3, color: '#1f2328' });</cod
         <h2 id="coming">2.0 is on its way</h2>
         <p>
           Smaller SVG output, typed pin data, maps a screen reader can name, and
-          a playground on this site where you can tune every option and copy the
+          the playground above, where you can tune every option and copy the
           code. Follow the work on
           <a href="https://github.com/setkernel/dotted-map-next">GitHub</a>.
         </p>

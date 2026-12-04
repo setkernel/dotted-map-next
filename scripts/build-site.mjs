@@ -58,6 +58,27 @@ const MAPS = {
 rmSync(OUT, { recursive: true, force: true });
 cpSync(SITE, OUT, { recursive: true });
 
+// The playground (app.js) runs the built ESM entry, which imports packages by
+// name, so the page gets an import map to copies of them in lib/.
+const IMPORTS = { '@setkernel/dotted-map-next': './lib/dotted-map-next.js' };
+cpSync(
+  new URL('../index.mjs', import.meta.url),
+  new URL('lib/dotted-map-next.js', OUT),
+);
+for (const name of [
+  '@turf/boolean-point-in-polygon',
+  '@turf/invariant',
+  '@turf/helpers',
+  'point-in-polygon-hao',
+  'robust-predicates',
+]) {
+  const entry = import.meta.resolve(name);
+  const dir = `/node_modules/${name}/`;
+  const root = entry.slice(0, entry.lastIndexOf(dir) + dir.length);
+  cpSync(new URL(root), new URL(`lib/${name}/`, OUT), { recursive: true });
+  IMPORTS[name] = `./lib/${name}/${entry.slice(root.length)}`;
+}
+
 // The questions people ask a search or answer engine. One source for the
 // visible FAQ, the FAQPage JSON-LD and llms.txt, so the three always agree.
 // Each answer opens with a sentence that is complete on its own. Answers are
@@ -151,10 +172,12 @@ const FILL = {
       (block) =>
         `<script type="application/ld+json">${JSON.stringify(block).replace(/</g, '\\u003c')}</script>`,
     ).join('\n'),
+  importmap: () =>
+    `<script type="importmap">${JSON.stringify({ imports: IMPORTS })}</script>`,
 };
 
 const page = readFileSync(new URL('index.html', SITE), 'utf8').replace(
-  /<!--(map|faq|jsonld)(?::(\w+))?-->/g,
+  /<!--(map|faq|jsonld|importmap)(?::(\w+))?-->/g,
   (marker, kind, name) => FILL[kind](name),
 );
 writeFileSync(new URL('index.html', OUT), page);
