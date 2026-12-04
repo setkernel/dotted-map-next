@@ -9,7 +9,7 @@ import DottedMap, {
 import DottedMapWithoutCountries, {
   DottedMap as NamedDottedMapWithoutCountries,
 } from '../src/without-countries.js';
-import type { MapData, Pin, Point } from '../src/with-countries.js';
+import type { GridDot, MapData, Pin, Point } from '../src/with-countries.js';
 
 const PARIS = { lat: 48.8566, lng: 2.3522 };
 const settings = { height: 12 };
@@ -73,7 +73,9 @@ describe("The type of a pin's data", () => {
     expectTypeOf(point).toEqualTypeOf<Point<Office> | undefined>();
     expectTypeOf(point!.data).toEqualTypeOf<Office | undefined>();
     expectTypeOf(offices.getPin(PARIS)).toEqualTypeOf(point);
-    expectTypeOf(offices.getPoints()).toEqualTypeOf<Point<Office>[]>();
+    expectTypeOf(offices.getPoints()).toEqualTypeOf<
+      (GridDot | Point<Office>)[]
+    >();
     expectTypeOf(light.addPin(PARIS)).toEqualTypeOf(point);
     expect(point?.data?.name).toBe('Paris');
     expect(offices.getPoints()).toContainEqual(point);
@@ -94,5 +96,41 @@ describe("The type of a pin's data", () => {
     // A function that takes any map takes a map with a type argument.
     const count = (any: DottedMap) => any.getPoints().length;
     expect(count(new DottedMap<Office>(settings))).toBeGreaterThan(0);
+  });
+});
+
+// A dot of the grid is `{ x, y }` alone; only a pin has `lat`, `lng`, `data`
+// and `svgOptions` (setkernel/dotted-map-next#156).
+describe('A point of getPoints()', () => {
+  it.each([
+    ['the main entry', () => new DottedMap<Office>(settings)],
+    [
+      'the precomputed entry',
+      () => new DottedMapWithoutCountries<Office>({ map }),
+    ],
+  ])('has `lat` and `lng` only once it is checked, in %s', (_entry, build) => {
+    const offices = build();
+    offices.addPin({ ...PARIS, data: { name: 'Paris' } });
+    const points = offices.getPoints();
+    const [dot] = points;
+
+    expect(Object.keys(dot)).toEqual(['x', 'y']);
+    // @ts-expect-error -- a dot of the grid has no `lat`
+    expect(() => dot.lat.toFixed(2)).toThrow(TypeError);
+
+    const pin = points.find((point) => point.lat !== undefined);
+    expect(pin?.data).toEqual({ name: 'Paris' });
+    if (pin?.lat !== undefined) {
+      expectTypeOf(pin).toEqualTypeOf<Point<Office>>();
+      expect(pin.lat.toFixed(2)).toMatch(/^-?\d+\.\d\d$/);
+      expect(Number.isFinite(pin.lng)).toBe(true);
+    }
+  });
+
+  it('is a pin point from addPin() and getPin(), with `lat` and `lng`', () => {
+    const offices = new DottedMap<Office>(settings);
+
+    expectTypeOf(offices.addPin(PARIS)!.lat).toBeNumber();
+    expectTypeOf(offices.getPin(PARIS)!.lng).toBeNumber();
   });
 });

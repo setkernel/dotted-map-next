@@ -17,6 +17,7 @@ import type {
 export type {
   DottedMapInstance,
   Grid,
+  GridDot,
   Image,
   MapData,
   MultiPolygonFeature,
