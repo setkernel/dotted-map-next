@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `getSVG({ className })` sets the `class` of the root `<svg>`, to size and theme the map with utility classes or CSS modules. It is escaped, and with no `className` the root has no `class`. No other element has a `class` or an `id`.
+
 ### Changed
 - **BREAKING:** `grid` defaults to `'diagonal'` (1.x: `'vertical'`). `new DottedMap({ height: 60 })` and `getMapJSON({ height: 60 })` build the diagonal grid. `grid: 'vertical'` gives the same points as 1.x.
 - **BREAKING:** `radius` defaults to `0.3` (1.x: `0.5`) for both shapes. It is in grid units: one unit is the distance between two neighbouring dots in a row, so at `0.5` a dot touches the neighbouring dot. `getSVG()` with no `radius` draws separate dots, not a solid shape.
