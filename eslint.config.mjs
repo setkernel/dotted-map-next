@@ -26,7 +26,24 @@ export default defineConfig(
   {
     files: ['scripts/**/*.mjs'],
     languageOptions: {
-      globals: { console: 'readonly', process: 'readonly', URL: 'readonly' },
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+        Request: 'readonly',
+        URL: 'readonly',
+      },
+    },
+  },
+  {
+    // The examples of the site's guide pages: scripts/build-site.mjs runs
+    // them, in Node.js or as an edge function, and reads their `svg`.
+    files: ['site/pages/**/*.mjs'],
+    languageOptions: { globals: { Response: 'readonly' } },
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { varsIgnorePattern: '^svg$' },
+      ],
     },
   },
 );

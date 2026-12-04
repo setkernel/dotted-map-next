@@ -1,0 +1,24 @@
+<!--
+question: How do I add a dotted world map to an Astro site?
+name: Astro
+description: Add a dotted SVG world map to an Astro site with no client JavaScript: draw it in a component's frontmatter and render it with set:html. Code and a live map.
+answer: Draw the map in the frontmatter of an Astro component with `@setkernel/dotted-map-next`, and render the SVG string that `getSVG()` returns with `<Fragment set:html={svg} />`. Astro runs the frontmatter at build time or on the server, so the page gets the SVG and no client JavaScript.
+related: server-and-edge, svelte, dark-mode
+playground: height=40&pins=19.43%2C+-99.13%2C+Mexico+City
+-->
+<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>
+
+<h2 id="component">The component</h2>
+<p>
+  <code>set:html</code> inserts the string as HTML. That is safe here: the
+  library escapes every text it writes and throws on a colour or a number it
+  cannot draw.
+</p>
+<!--example:src/components/WorldMap.astro-->
+
+<h2 id="page">On a page</h2>
+<p>
+  Import the component into a page. <code>astro build</code> writes the map into
+  the page's HTML, with no <code>&lt;script&gt;</code>.
+</p>
+<!--code:src/pages/index.astro-->

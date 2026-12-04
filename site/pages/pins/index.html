@@ -1,0 +1,43 @@
+<!--
+question: How do I put a pin on a world map at a latitude and longitude?
+title: How do I pin a latitude and longitude on a world map?
+name: Pins
+description: Put a pin on a dotted SVG world map at any latitude and longitude with addPin(): the default pin, its colour and size, your own data, and pins at sea.
+answer: Call `map.addPin({ lat, lng })` before `map.getSVG()`: the pin snaps to the nearest point of the grid and is drawn twice the size of a dot, in the map's colour. Give it `svgOptions` for its own colour and size, and `data` for your own fields, which `addPin()` returns with the pin's position.
+related: highlight-countries, hexagon-map, react
+playground: height=40&pins=-33.87%2C+151.21%2C+Sydney
+-->
+<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>
+
+<h2 id="default">The default pin</h2>
+<p>
+  <code>lat</code> and <code>lng</code> are in degrees, north and east
+  positive. A pin with no <code>svgOptions</code> is drawn at twice the map's
+  <code>radius</code>: 0.6 on dots of 0.3.
+</p>
+<!--example:pin.mjs-->
+
+<h2 id="colours">Colours, sizes and data</h2>
+<p>
+  <code>svgOptions.color</code> takes any CSS colour, and
+  <code>svgOptions.radius</code> is in grid units, as the map's
+  <code>radius</code> is. <code>data</code> is not drawn: it stays with the pin.
+  <code>addPin()</code> returns the pin as a point, with the
+  <code>x</code>, <code>y</code>, <code>lat</code> and <code>lng</code> it
+  snapped to and your <code>data</code>, and <code>getPoints()</code> lists it
+  with the dots, for a list or a tooltip beside the map.
+</p>
+<!--example:offices.mjs-->
+<p>
+  In TypeScript, <code>new DottedMap&lt;{ name: string }&gt;(…)</code> types
+  each pin's <code>data</code>.
+</p>
+
+<h2 id="at-sea">Pins outside the land</h2>
+<p>
+  A pin at sea is drawn at its place on the grid, where there are no dots. With
+  <code>avoidOuterPins: true</code>, <code>addPin()</code> returns
+  <code>undefined</code> for a pin outside the map's countries, and draws
+  nothing.
+</p>
+<!--example:at-sea.mjs-->

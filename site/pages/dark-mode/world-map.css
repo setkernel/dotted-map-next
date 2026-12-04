@@ -1,0 +1,4 @@
+.world-map {
+  color-scheme: light dark;
+  color: light-dark(#1b1a17, #e9e6df);
+}

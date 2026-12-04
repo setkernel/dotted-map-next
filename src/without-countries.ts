@@ -72,7 +72,10 @@ export interface SvgSettings {
   countryColors?: Readonly<Record<string, string>>;
 }
 
-/** `TData` is the type of `data` on the point of a pin. A dot has no `data`. */
+/**
+ * The point of a pin, as `addPin()` and `getPin()` return it, and as
+ * `getPoints()` returns a pin. `TData` is the type of its `data`.
+ */
 export interface Point<TData = unknown> {
   x: number;
   y: number;
@@ -80,6 +83,20 @@ export interface Point<TData = unknown> {
   lng: number;
   data?: TData;
   svgOptions?: SvgOptions;
+}
+
+/**
+ * A dot of the grid, as `getPoints()` returns it: its position alone. The
+ * fields it does not have are typed `undefined`, so a check such as
+ * `point.lat !== undefined` tells a pin's `Point` from it.
+ */
+export interface GridDot {
+  x: number;
+  y: number;
+  lat?: undefined;
+  lng?: undefined;
+  data?: undefined;
+  svgOptions?: undefined;
 }
 
 /** Land outline used by `avoidOuterPins`, as produced by `getMapJSON`. */
@@ -167,7 +184,12 @@ export interface DottedMapInstance<TData = unknown> {
    * the Web Mercator range (±85.0511287798066) or `lng` outside ±180.
    */
   getPin(pin: Pin<TData>): Point<TData> | undefined;
-  getPoints(): Point<TData>[];
+  /**
+   * Every point of the map: each dot of the grid, as `{ x, y }`, or the pin
+   * on its cell, then the pins on cells that have no dot. Only a pin has
+   * `lat`, `lng`, `data` and `svgOptions`.
+   */
+  getPoints(): (GridDot | Point<TData>)[];
   /**
    * Writes the map as an SVG string. With no argument, every setting has its
    * default: circles of radius 0.3 in `currentColor`. The colour is the `fill`
@@ -203,9 +225,9 @@ export declare namespace DottedMapWithoutCountriesLib {
 
 type InsidePolygon = Parameters<typeof inside>[1];
 
-// A dot of the grid: a point with no `data`, whatever the type of the map's,
-// and the id of its country, which `getPoints()` leaves out.
-type Dot = Point<never> & { country?: string };
+// A dot of the grid, and the id of its country, which `getPoints()` leaves
+// out.
+type Dot = GridDot & { country?: string };
 
 // The error for a value that an option refuses. It shows a string in quotes,
 // a number as it is, and the type of anything else. Unless `Kind` says which,
@@ -540,7 +562,7 @@ function createDottedMapWithoutCountries<TData>({
 
   // The cell (column, row) of a drawn position. On a diagonal grid the two
   // differ: x is half a column further on even rows, and y is the row * ystep.
-  const cellKey = ({ x, y }: Point) => {
+  const cellKey = ({ x, y }: { x: number; y: number }) => {
     const row = Math.round(y / ystep);
     const column = Math.round(
       row % 2 === 0 && grid === 'diagonal' ? x - 0.5 : x,
@@ -550,7 +572,7 @@ function createDottedMapWithoutCountries<TData>({
 
   // Every point of this map: each dot of the grid, or the pin on its cell,
   // then the pins on cells that have no dot.
-  const mergePoints = (ownDot: (dot: Dot) => Dot): Point<TData>[] => {
+  const mergePoints = (ownDot: (dot: Dot) => Dot): (Dot | Point<TData>)[] => {
     if (pins.size === 0) return dots.map(ownDot);
     const unplaced = new Map(pins);
     const points = dots.map((dot) => {
@@ -615,7 +637,7 @@ function createDottedMapWithoutCountries<TData>({
     getPoints() {
       // Dots are copied, so a caller who changes one changes no other map.
       // The copy has the position alone: the country is for `getSVG`.
-      return mergePoints(({ x, y }) => ({ x, y }) as Dot);
+      return mergePoints(({ x, y }) => ({ x, y }));
     },
     getSVG({
       shape = 'circle',
@@ -640,9 +662,9 @@ function createDottedMapWithoutCountries<TData>({
 
       // The pins are told from the dots by identity: a pin may have no
       // `svgOptions`, as a dot has none.
-      const pinPoints = new Set<Point>(pins.values());
+      const pinPoints = new Set<Dot | Point<TData>>(pins.values());
 
-      const getPoint = (point: Point) => {
+      const getPoint = (point: Dot | Point<TData>) => {
         const { x, y, svgOptions } = point;
         const sanitizedX = sanitizeNumericValue(x);
         const sanitizedY = sanitizeNumericValue(y);
@@ -794,7 +816,7 @@ export class DottedMap<TData = unknown> implements DottedMapInstance<TData> {
     return closuresOf(this).getPin(pin);
   }
 
-  getPoints(): Point<TData>[] {
+  getPoints(): (GridDot | Point<TData>)[] {
     return closuresOf(this).getPoints();
   }
 

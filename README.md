@@ -33,7 +33,7 @@ These maps are the 2.0 defaults, drawn by `scripts/render-gallery.mjs` into `ima
 
 ## Installation
 
-Requires Node.js 20 or later.
+Requires Node.js 22.12 or later (`engines` in `package.json`). CI tests Node 22, 24 and 26.
 
 ```bash
 npm install @setkernel/dotted-map-next
@@ -71,20 +71,41 @@ fs.writeFileSync('./map.svg', svgMap);
 
 `DottedMap` is also the default export of both entries, as in 1.x: `import DottedMap from '@setkernel/dotted-map-next'` and `require('@setkernel/dotted-map-next').default` give the same class.
 
+## Migrating from 1.x to 2.0
+
+2.0 changes defaults, markup and the precomputed format, and it throws where 1.x drew something wrong without a word. Each row is one breaking change: what changed, and what a 1.x caller does to keep working. The sections linked from a row have the details.
+
+| Change in 2.0 | What to do |
+| --- | --- |
+| **Node.js:** the package needs Node.js 22.12 or newer (1.x: 14). | Upgrade Node. Node 20 reached end of life in April 2026. |
+| **Dependencies:** `proj4` is no longer a dependency: the projection is built in. | If your own code imports `proj4`, add it to your own `dependencies`. |
+| **Class:** `DottedMap` is a class, exported by name too. Calling it without `new` throws (1.x worked without). Pin `data` is typed by the map's type argument and read back as `unknown` without one (1.x: `any`). See [TypeScript](#typescript). | Call it with `new`. Write `new DottedMap<MyData>(…)` where the code reads `point.data`. |
+| **`getPoints()` type:** it returns `(GridDot \| Point)[]` (1.x: `Point[]`, though a dot of the grid never had `lat` or `lng`). See [`map.getPoints()`](#mapgetpoints). | Check `point.lat !== undefined` before reading a pin's `lat`, `lng` or `data`, and type a list of its points as `(GridDot \| Point)[]`. |
+| **Grid:** `grid` defaults to `'diagonal'` (1.x: `'vertical'`). | Pass `grid: 'vertical'` to keep the 1.x points. |
+| **Dot size:** `radius` defaults to `0.3` (1.x: `0.5`), in grid units for both shapes. See [`map.getSVG(options)`](#mapgetsvgoptions). | Pass `radius: 0.5` to keep dots that touch. |
+| **Hexagon size:** a hexagon's `radius` reaches the middle of a side, as a circle's does. 1.x put the corners at 2 × `radius`, √3 times wider. | Multiply a hexagon's `radius`, and a pin's `svgOptions.radius` on a hexagon map, by 1.732: `0.22` becomes `0.38`. |
+| **Colour:** `color` defaults to `currentColor` (1.x wrote `current`, which is not a colour, and browsers drew black). | Pass `color: '#000'` to keep black dots on a page whose text is not black. |
+| **Invalid options throw:** `getSVG()` and `addPin()` throw on a colour, radius or shape they cannot draw (1.x drew `#000000`, `0.5` or circles instead). See [Options that cannot be drawn](#options-that-cannot-be-drawn). | Fix the value. Catch the error where the value comes from user input. |
+| **Pin size:** a pin with no `svgOptions.radius` is drawn at twice the map's `radius` (1.x: the same size as a dot). A pin's `svgOptions.radius: 0` is drawn as `r="0"` (1.x: the map's `radius`). | Pass the map's radius as the pin's `svgOptions.radius` to keep 1.x pins. Leave `svgOptions.radius` out to get the default. |
+| **Pins stay on their map:** a pin belongs to the map it was added to. In 1.x it went into the cached grid, so every later map with the same settings drew it too. | Call `addPin` on each map that shows the pin. |
+| **Pins that cannot be placed:** with `avoidOuterPins`, `addPin` and `getPin` return `undefined` for a place outside the countries and store nothing (1.x stored a pin drawn at (0, 0)). A `lat` or `lng` that is missing, not finite or out of range throws, and `lng: 181` no longer wraps round. | Check the result before reading `x` or `y`. Check coordinates that come from user input, or catch the error. |
+| **Map settings are checked:** a `height` or `width` that is `0`, negative or not finite throws, a `region` outside the Web Mercator range throws, and a grid over 1,000,000 cells throws (1.x: up to 10,000 on each side). See [Input Validation](#input-validation). | Leave a size out instead of passing `0`. Keep a `region` off the poles. Lower `height` or `width` for a map over the limit. |
+| **Country ids:** `'-99'` throws: Northern Cyprus is `'CYN'` and Somaliland is `'SOL'` (1.x gave both `'-99'`, and drew Somaliland). | Use `'SOL'` for what `'-99'` drew, or `'CYN'`. |
+| **Markup:** the dots share one `fill` on a `<g>`, numbers have at most 3 decimals and there is no padding; the dots of each country are in a `<g data-country="…">` and the pins come after every dot in a `<g data-pin="">`; `backgroundColor` is a `<rect>`, not an inline `style`; every string is escaped. See [`map.getSVG(options)`](#mapgetsvgoptions). | Change CSS selectors, scripts and snapshot tests that read the markup. |
+| **viewBox:** it starts at `-0.5` and is up to one unit larger, so the dots on the edges are not cut. | Nothing to do, unless an overlay is placed by a fraction of the image: measure it again. |
+| **Precomputed maps:** `getMapJSON` writes a new, versioned format, and the `without-countries` entry throws on a 1.x map or on a field that is not what `getMapJSON` writes. See [Precomputing the map](#precomputing-the-map). | Make every precomputed map again with `getMapJSON` from 2.0. Code that read `points` or `X_MIN` from the JSON must change. |
+| **Country outlines:** `getMapJSON` leaves the country polygons out unless `avoidOuterPins` is `true`, and the `without-countries` entry throws when `avoidOuterPins` is set and the map has no polygons. | Pass `avoidOuterPins: true` to `getMapJSON` when the app sets it on the map. |
+
 ## Performance
 
 The first map with given settings computes its grid: each grid cell is tested against the country polygons whose bounding box holds it, and a cell in open sea against none. The grid is then cached.
 
-Build time of the world map, `new DottedMap({ height, grid })` in a fresh process (median of 5 runs, Node 26.13.1, Intel Core i7-14700):
+Time to build the world map on the default grid, from [`docs/numbers.md`](docs/numbers.md), which `node scripts/measure.mjs` writes after `npm run build` (Node 26.13.1, Intel Core i7-14700; times vary by machine):
 
-| `height`, `grid` | dots | first build |
-|---|---|---|
-| 60, vertical | 2,701 | 31 ms |
-| 60, diagonal | 3,085 | 34 ms |
-| 200, vertical | 29,563 | 200 ms |
-| 200, diagonal | 34,167 | 253 ms |
-
-Before the bounding-box check the same four maps took 239 ms, 272 ms, 2,524 ms and 2,906 ms on that machine.
+| `height` | dots | first map in a fresh process (median of 5) | second map, from the cache (median of 5) |
+|---|---:|---:|---:|
+| 60 | 3,085 | 39.6 ms | 0.043 ms |
+| 100 | 8,549 | 65.6 ms | 0.045 ms |
 
 ### Caching
 
@@ -217,13 +238,16 @@ const MyComponent = () => {
 Upgrading from 1.x: regenerate every precomputed map with `getMapJSON` from 2.0. A map made by 1.x has no `version`, and the `without-countries` entry refuses it: `new DottedMap({ map })` throws `map.version must be 2, got undefined: regenerate the map with getMapJSON from 2.x`. Code that read fields of the JSON itself, such as `points` or `X_MIN`, must change: the format holds only the fields shown above, and `poly` with `avoidOuterPins: true`. A map whose fields are not what `getMapJSON` writes throws an error that names the field.
 
 ### Bundle Size Comparison
+
+What an app's bundle pays, with every dependency inside: the ES module entry bundled and minified by the repository's tsup, for the browser. The numbers are from [`docs/numbers.md`](docs/numbers.md), which `node scripts/measure.mjs` writes after `npm run build`; gzip is `node:zlib` at its default level.
+
 | Bundle | Minified | Gzipped | Use Case |
 |--------|---------:|--------:|----------|
-| `@setkernel/dotted-map-next` | 264 KB | 108 KB | Full functionality with countries |
-| `@setkernel/dotted-map-next/without-countries` | 6.9 KB | 3.4 KB | Precomputed maps only |
-| A precomputed world map (`height: 60`, default grid, no polygons) | 6.4 KB | 2.4 KB | The data the `without-countries` entry reads (1.x format: 125 KB, 16 KB gzipped) |
+| `@setkernel/dotted-map-next` and its dependency | 61,930 B | 43,699 B | Full functionality with countries |
+| `@setkernel/dotted-map-next/without-countries`, its dependency and a precomputed world map (`height: 60`) | 17,791 B | 7,680 B | Precomputed maps only |
+| The precomputed world map alone (`getMapJSON({ height: 60 })`: default grid, no polygons) | 6,356 B | 2,430 B | The data the `without-countries` entry reads (1.x format: 124,511 B) |
 
-The bundle sizes are those of the CommonJS builds; the ES modules are a little smaller.
+The published entry files on their own, without the dependency, are 57,348 B (`index.mjs`) and 6,783 B (`without-countries.mjs`) minified. `npm run size`, which CI runs, fails when the gzipped size of a published file grows by more than 10% over `size-baseline.json`.
 
 ## API Reference
 
@@ -279,8 +303,10 @@ Get all points on the map.
 
 ```js
 const points = map.getPoints();
-// Returns: [{ x, y, lat, lng, data?, svgOptions? }]
+// Returns: a dot of the grid as { x, y }, a pin as { x, y, lat, lng, data?, svgOptions? }
 ```
+
+Only a pin has `lat`, `lng`, `data` and `svgOptions`. In TypeScript a point is `GridDot | Point`, and a check such as `point.lat !== undefined` narrows it to a pin's `Point`.
 
 #### `map.getSVG(options)`
 Generate SVG string. Every option can be left out, and so can the argument: `map.getSVG()` draws circles of radius 0.3 in `currentColor`. An SVG that is inline in a page then takes the page's text colour; in a file or an `<img>` it is black.
@@ -384,7 +410,7 @@ clearCache();
 
 ```ts
 import { DottedMap } from '@setkernel/dotted-map-next';
-import type { Pin, Point, Region, SvgSettings } from '@setkernel/dotted-map-next';
+import type { GridDot, Pin, Point, Region, SvgSettings } from '@setkernel/dotted-map-next';
 ```
 
 | Type | What it is |
@@ -394,7 +420,8 @@ import type { Pin, Point, Region, SvgSettings } from '@setkernel/dotted-map-next
 | `MapData` | A precomputed map: `JSON.parse(getMapJSON(…))`. |
 | `Region` | A `region`: `{ lat: { min, max }, lng: { min, max } }`. |
 | `Pin`, `SvgOptions` | The argument of `addPin()` and `getPin()`, and its `svgOptions`. |
-| `Point` | What `addPin()`, `getPin()` and `getPoints()` return. |
+| `Point` | The point of a pin: what `addPin()` and `getPin()` return, with `x`, `y`, `lat`, `lng`, `data?` and `svgOptions?`. |
+| `GridDot` | A dot of the grid: `{ x, y }`. `getPoints()` returns `(GridDot \| Point)[]`. |
 | `SvgSettings` | The argument of `getSVG()`. |
 
 The type argument of a map is the type of its pins' `data`. `Pin` and `Point` take the same argument:
@@ -407,7 +434,7 @@ interface Office {
 const map = new DottedMap<Office>({ height: 60 });
 const point = map.addPin({ lat: 48.8534, lng: 2.3488, data: { name: 'Paris' } });
 point?.data?.name; // string | undefined
-map.getPoints(); // Point<Office>[]
+map.getPoints(); // (GridDot | Point<Office>)[]
 
 map.addPin({ lat: 40.73061, lng: -73.935242, data: { nmae: 'New York' } });
 // error TS2353: Object literal may only specify known properties, and 'nmae' does not exist in type 'Office'.
@@ -415,7 +442,7 @@ map.addPin({ lat: 40.73061, lng: -73.935242, data: { nmae: 'New York' } });
 
 A map with no type argument takes any `data`, and gives it back as `unknown`.
 
-Upgrading from 1.x: `data` was `any`, so write `new DottedMap<MyData>(…)` where the code reads `point.data`. `const { DottedMap } = require(…)` may replace `require(…).default`. Build a map with `new`: a class throws when it is called without, and 1.x did not. A method that is read off a map still works without it, as in `const { getSVG } = map`.
+Upgrading from 1.x: `data` was `any`, so write `new DottedMap<MyData>(…)` where the code reads `point.data`. `const { DottedMap } = require(…)` may replace `require(…).default`. Build a map with `new`: a class throws when it is called without, and 1.x did not. A method that is read off a map still works without it, as in `const { getSVG } = map`. `getPoints()` returns `(GridDot | Point)[]` (1.x: `Point[]`, though a dot never had `lat` or `lng`): check `point.lat !== undefined` before reading a pin's `lat`, `lng` or `data`.
 
 ## Security Features
 
@@ -518,12 +545,12 @@ Upgrading from 1.x: a `height` or `width` of `0` is now an error (leave the sett
 
 ## Testing
 
-Run the comprehensive test suite:
+The tests are Vitest files in `test/`. CI runs them with coverage on Node 22, 24 and 26, and fails when statements, branches, functions or lines fall below 95%:
 
 ```bash
-npm test                    # Basic tests
-npm run test:enhanced       # Full test suite (24 tests)
-npm run test:all           # All tests
+npm test                         # every test in test/
+npm run test:vitest:coverage     # the same, with the coverage thresholds CI checks
+npm run smoke                   # build, pack and install the package, then import and require both entries
 ```
 
 ## Data Sources
@@ -540,7 +567,9 @@ MIT License - see LICENSE file for details.
 Issues and pull requests are welcome! Please ensure all tests pass and follow the existing code style.
 
 ```bash
-npm run test:all    # Run all tests
-npm run build      # Build the library
-npm run format     # Format code
+npm test               # Run all tests
+npm run lint           # ESLint
+npm run typecheck      # TypeScript, no output
+npm run build          # Build the library
+npm run format         # Format code
 ```

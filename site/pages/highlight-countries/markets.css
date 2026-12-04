@@ -1,0 +1,9 @@
+.markets {
+  color: #8c959f;
+}
+
+.markets [data-country='BRA'],
+.markets [data-country='IND'],
+.markets [data-country='KEN'] {
+  color: #e8590c;
+}

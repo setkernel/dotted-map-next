@@ -1,0 +1,41 @@
+<!--
+question: Can I render a dotted map on the server or at the edge?
+name: Server and edge
+description: Render a dotted SVG world map on the server or at the edge: write it to a file in Node.js, return it as image/svg+xml from an edge function, or precompute it.
+answer: Yes: `@setkernel/dotted-map-next` uses no DOM, no canvas and no Node.js modules, so `getSVG()` returns the same SVG string in Node.js, in an edge function and in the browser. Write the string to a file, send it as `image/svg+xml`, or put it in the HTML your server renders.
+related: nextjs, astro, dark-mode
+playground: height=40&pins=52.52%2C+13.40%2C+Berlin
+-->
+<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>
+
+<h2 id="node">Node.js: write a file</h2>
+<p>
+  Run it with <code>node write-map.mjs</code>. This page is built the same
+  way: every map on it is drawn by its code, in Node.js, when the site is
+  built.
+</p>
+<!--example:write-map.mjs-->
+
+<h2 id="edge">An edge function</h2>
+<p>
+  The <code>fetch</code> handler of a module worker, the format Cloudflare
+  Workers runs. The map is drawn once, when the worker starts, and each request
+  gets the same string.
+</p>
+<!--example:worker.mjs-->
+
+<h2 id="precomputed">The precomputed entry</h2>
+<p>
+  The first map with given settings computes its grid, about 40 ms for the
+  world at <code>height: 60</code> in a new Node.js process, and caches it.
+  Where each start counts, compute the grid once, at build time, with
+  <code>getMapJSON()</code>, and draw it with the
+  <code>without-countries</code> entry, which holds no country data.
+</p>
+<!--example:make-map.mjs light-worker.mjs-->
+<p>
+  Bundled with its dependencies and the world at <code>height: 60</code>,
+  that worker's map code is 7,549 bytes gzipped, against 43,525 bytes for the
+  main entry and its dependencies. The map's settings are fixed when it is
+  precomputed: pins and every <code>getSVG()</code> option still work.
+</p>

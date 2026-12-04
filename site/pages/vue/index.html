@@ -1,0 +1,25 @@
+<!--
+question: How do I make a dotted world map in Vue or Nuxt?
+name: Vue and Nuxt
+description: A dotted SVG world map in Vue or Nuxt: draw it in a single-file component with @setkernel/dotted-map-next and render it with v-html. Code and a live map.
+answer: Draw the map in the `<script setup>` of a single-file component with `@setkernel/dotted-map-next`, and render the SVG string that `getSVG()` returns with `v-html`. The same component works in Nuxt, which renders it on the server, so the map is in the HTML of the page.
+related: svelte, react, highlight-countries
+playground: height=40&pins=52.52%2C+13.40%2C+Berlin
+-->
+<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>
+
+<h2 id="component">The single-file component</h2>
+<p>
+  <code>v-html</code> inserts the string as HTML. That is safe here: the library
+  escapes every text it writes and throws on a colour or a number it cannot
+  draw.
+</p>
+<!--example:app/components/WorldMap.vue-->
+
+<h2 id="nuxt">In Nuxt</h2>
+<p>
+  The paths above and below are those of a Nuxt 4 app, whose code is in
+  <code>app/</code>. Nuxt renders the component on the server, and
+  <code>nuxt generate</code> writes the map into the HTML of the page.
+</p>
+<!--code:app/app.vue-->

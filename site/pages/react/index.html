@@ -1,0 +1,39 @@
+<!--
+question: How do I make a dotted world map in React?
+name: React
+description: A dotted world map in React: draw the SVG with @setkernel/dotted-map-next and render it, in a client or a server component. Code, a live map, the install line.
+answer: Draw the map with `@setkernel/dotted-map-next`, whose `getSVG()` returns an SVG string, and render that string with `<div dangerouslySetInnerHTML={{ __html: svg }} />`. The string is safe to insert: the library escapes every text it writes and throws on a colour or a number it cannot draw.
+related: nextjs, pins, highlight-countries
+playground: height=40&pins=35.68%2C+139.65%2C+Tokyo
+-->
+<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>
+
+<h2 id="component">The component</h2>
+<p>
+  The map is drawn once, when the module loads, and every render of
+  <code>WorldMap</code> uses the same string.
+</p>
+<!--example:WorldMap.jsx-->
+
+<h2 id="server-component">A server component</h2>
+<p>
+  <code>WorldMap</code> has no state, no effects and no event handlers, so in a
+  React Server Components framework, such as the Next.js App Router, it is a
+  server component as it is: the server sends the SVG in the HTML, and the
+  browser downloads none of the library. A server component can draw a map for
+  its props on each render, as <code>PinMap</code> does; after the first map,
+  the grid of a given <code>height</code> comes from the library's cache.
+</p>
+<!--code:PinMap.jsx-->
+<p>
+  Use it as
+  <code>&lt;PinMap pins={[{ lat: 48.8566, lng: 2.3522 }]} title="Paris" /&gt;</code>.
+</p>
+
+<h2 id="client">In the browser</h2>
+<p>
+  In a client component the library runs in the browser: the main entry with
+  its dependencies is 43,525 bytes gzipped. A map precomputed at build time
+  and drawn with the <code>without-countries</code> entry is 7,549 bytes, as
+  the <a href="/nextjs/#client">Next.js page</a> shows.
+</p>
