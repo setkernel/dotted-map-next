@@ -502,7 +502,7 @@ import { DottedMap } from '@setkernel/dotted-map-next';
 const svg = new DottedMap({ height: 60, grid: 'vertical' }).getSVG({ radius: 0.5 });
 ```
 
-The defaults differ: [Migrating from 1.x to 2.0](https://github.com/setkernel/dotted-map-next/blob/main/docs/api.md#migrating-from-1x-to-20) lists each one, and the [comparison](#comparison) has the numbers.
+The defaults differ: [Migrating from `dotted-map`](https://github.com/setkernel/dotted-map-next/blob/main/docs/migrating-from-dotted-map.md) says what looks different, what throws now and what to type, and the [comparison](#comparison) has the numbers.
 
 ## API
 
