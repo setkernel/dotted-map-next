@@ -71,6 +71,10 @@ fs.writeFileSync('./map.svg', svgMap);
 
 `DottedMap` is also the default export of both entries, as in 1.x: `import DottedMap from '@setkernel/dotted-map-next'` and `require('@setkernel/dotted-map-next').default` give the same class.
 
+## Migrating from dotted-map
+
+Coming from [`dotted-map`](https://www.npmjs.com/package/dotted-map) 3.x? [Migrating from `dotted-map`](docs/migrating-from-dotted-map.md) says what looks different, what throws now and what to type. There is no `projection` option: this library draws Web Mercator only.
+
 ## Migrating from 1.x to 2.0
 
 2.0 changes defaults, markup and the precomputed format, and it throws where 1.x drew something wrong without a word. Each row is one breaking change: what changed, and what a 1.x caller does to keep working. The sections linked from a row have the details.
