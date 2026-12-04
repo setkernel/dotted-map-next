@@ -196,6 +196,18 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
     },
   );
 
+  it('adds no markup through the getSVG option className, which is written escaped', () => {
+    for (const shape of SHAPES) {
+      const map = build();
+      map.addPin(PARIS);
+      const svg = map.getSVG({ shape, className: payload });
+      // The same elements and attributes as the map with a plain class.
+      expect(markupOf(svg)).toEqual(
+        markupOf(map.getSVG({ shape, className: 'map' })),
+      );
+    }
+  });
+
   it.each(['color', 'radius'])(
     'adds no markup through the addPin option svgOptions.%s, which throws an error that names it',
     (option) => {

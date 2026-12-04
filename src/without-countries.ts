@@ -52,6 +52,13 @@ export interface SvgSettings {
    * `<title>`. Written only with a `title`.
    */
   description?: string;
+  /**
+   * The `class` of the root `<svg>`, to size and theme the map with utility
+   * classes or CSS modules. Trimmed and escaped. Without it, or when it is
+   * empty or only white space, the root has no `class`. No other element of
+   * the SVG has a `class` or an `id`.
+   */
+  className?: string;
 }
 
 /** `TData` is the type of `data` on the point of a pin. A dot has no `data`. */
@@ -157,7 +164,8 @@ export interface DottedMapInstance<TData = unknown> {
    * 3 decimals: `getPoints()` has every position in full. Throws a `TypeError`
    * or a `RangeError` that names the option when a `shape`, `color`,
    * `backgroundColor` or `radius`, or a point's `svgOptions`, cannot be drawn,
-   * and a `TypeError` when a `title` or a `description` is not a string.
+   * and a `TypeError` when a `title`, a `description` or a `className` is not
+   * a string.
    */
   getSVG(settings?: SvgSettings): string;
   image: Image;
@@ -277,7 +285,8 @@ const escapeAttribute = (value: string): string =>
 // `<img>` is then not drawn at all.
 const NOT_XML = /[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 
-// A `title` or a `description` as it is written, in an attribute or as text.
+// A `title`, a `description` or a `className` as it is written, in an
+// attribute or as text.
 // It is free text: cleaned and escaped, and never refused for what it says.
 // '' when there is none: left out, empty or only white space.
 const checkText = (option: string, value: unknown): string => {
@@ -588,6 +597,7 @@ function createDottedMapWithoutCountries<TData>({
       radius = 0.3,
       title,
       description,
+      className,
     } = {}) {
       if (shape !== 'circle' && shape !== 'hexagon') {
         throw refused('shape', "'circle' or 'hexagon'", shape);
@@ -597,6 +607,7 @@ function createDottedMapWithoutCountries<TData>({
       const mapRadius = checkRadius('radius', radius);
       const name = checkText('title', title);
       const about = checkText('description', description);
+      const classes = checkText('className', className);
 
       // The pins are told from the dots by identity: a pin may have no
       // `svgOptions`, as a dot has none.
@@ -693,7 +704,11 @@ function createDottedMapWithoutCountries<TData>({
         accessibility = `role="img" aria-label="${name}"`;
       }
 
-      return `<svg viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg" ${accessibility}>${drawn.join('')}</g></svg>`;
+      // The root is the one element with a `class`: the caller's, when there
+      // is one.
+      const root = classes ? ` class="${classes}"` : '';
+
+      return `<svg viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg"${root} ${accessibility}>${drawn.join('')}</g></svg>`;
     },
     image: {
       // A copy: the region belongs to the caller's map or to the cached grid.

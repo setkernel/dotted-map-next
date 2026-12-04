@@ -539,6 +539,85 @@ describe('title and description', () => {
   });
 });
 
+// The caller's class on the root (setkernel/dotted-map-next#75), to size and
+// theme the map without cutting the string open.
+describe('className', () => {
+  const ROOT =
+    '<svg viewBox="-0.5 -0.5 6 5" xmlns="http://www.w3.org/2000/svg"';
+
+  it('writes the class on the root, before role and aria-label', () => {
+    const svg = spain().getSVG({ className: 'w-full text-slate-400' });
+    expect(
+      svg.startsWith(
+        `${ROOT} class="w-full text-slate-400" aria-hidden="true"><g `,
+      ),
+    ).toBe(true);
+    expect(spain().getSVG({ className: ' map ', title: 'Offices' })).toContain(
+      `${ROOT} class="map" role="img" aria-label="Offices"><title>`,
+    );
+  });
+
+  it.each<[string, SvgSettings | undefined]>([
+    ['no argument', undefined],
+    ['no className', { title: 'Offices' }],
+    ['an empty className', { className: '' }],
+    ['a className of white space', { className: ' \n\t' }],
+  ])('writes no class with %s', (_, settings) => {
+    expect(spain().getSVG(settings)).not.toContain('class=');
+  });
+
+  it('writes no class and no id on any other element', () => {
+    const map = new DottedMap({ height: 5, countries: ['ESP', 'PRT'] });
+    map.addPin({ ...madrid, svgOptions: { color: 'red', radius: 0.4 } });
+    map.addPin({ lat: 38.7, lng: -9.1 });
+    for (const shape of ['circle', 'hexagon'] as const) {
+      const svg = map.getSVG({
+        shape,
+        className: 'map',
+        title: 'Offices',
+        description: 'Our 2 offices',
+        backgroundColor: '#fff',
+      });
+      expect(svg.match(/ class=/g)).toHaveLength(1);
+      expect(svg).toMatch(/^<svg [^>]* class="map"[^>]*>/);
+      expect(svg).not.toMatch(/ id=/);
+    }
+  });
+
+  it('escapes the class and the title: no new attribute and no new element', () => {
+    const svg = spain().getSVG({
+      className: 'x" onload="alert(1)',
+      title: '</title><script>',
+    });
+    const name = '&lt;/title&gt;&lt;script&gt;';
+    expect(svg).toContain(
+      `${ROOT} class="x&quot; onload=&quot;alert(1)" role="img" aria-label="${name}"><title>${name}</title><g `,
+    );
+    // The root's attributes and every element are those of the same map with
+    // plain values.
+    const plain = spain().getSVG({ className: 'map', title: 'Offices' });
+    const markup = (text: string) => [
+      [...text.match(/^<svg[^>]*>/)![0].matchAll(/ ([\w-]+)="[^"]*"/g)].map(
+        ([, attribute]) => attribute,
+      ),
+      text.match(/<\/?[a-z]+/g),
+    ];
+    expect(markup(svg)).toEqual(markup(plain));
+    expect(svg).not.toContain('<script');
+  });
+
+  it.each<unknown>([5, null, ['map'], false])(
+    'throws a TypeError that names className when it is %j',
+    (value) => {
+      const settings = { className: value } as SvgSettings;
+      expect(() => spain().getSVG(settings)).toThrow(TypeError);
+      expect(() => spain().getSVG(settings)).toThrow(
+        /^className must be a string, got /,
+      );
+    },
+  );
+});
+
 // Each `it.fails` states the fixed behaviour and fails today. The fix makes the
 // test body pass, `it.fails` then reports a failure, and the fix drops `.fails`.
 describe('known bugs', () => {

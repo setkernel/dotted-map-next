@@ -251,7 +251,8 @@ const svg = map.getSVG({
   color: '#333333',         // Point color (default: 'currentColor')
   radius: 0.3,              // Point size in grid units, a finite number of 0 or more (default: 0.3); see below
   title: 'Offices',         // The map's name for screen readers (default: none)
-  description: 'Our 4 offices' // What the map shows, for screen readers; needs a title (default: none)
+  description: 'Our 4 offices', // What the map shows, for screen readers; needs a title (default: none)
+  className: 'w-full text-slate-400' // The class of the root <svg> (default: none)
 });
 ```
 
@@ -273,6 +274,8 @@ Upgrading from 1.x: `radius` defaults to `0.3` (1.x: `0.5`), so pass `radius: 0.
 - Without a `title`, the root has `aria-hidden="true"`: an unnamed picture of dots is decoration, and a screen reader skips it. Thousands of unnamed shapes are not read out. A `title` that is empty or only white space counts as none, and a `description` is written only with a `title`.
 
 Pass a `title` when the map carries meaning, such as office locations. A map inside an element that has its own label, or in an `<img>` with an `alt`, needs none. Both texts are trimmed and XML-escaped, and the characters XML cannot hold (such as NUL) are left out. A `title` or a `description` that is not a string throws a `TypeError` that names the option.
+
+`className` sets the `class` of the root `<svg>`, so utility classes or a CSS module can size and theme the map with no change to the string: `map.getSVG({ className: 'w-full text-slate-400' })` gives `<svg … class="w-full text-slate-400" …>`. It is trimmed and XML-escaped, and the characters XML cannot hold are left out. Without it, or when it is empty or only white space, the root has no `class`. No other element has a `class` or an `id`. A `className` that is not a string throws a `TypeError` that names the option.
 
 The dots of each country are in a group of their own, and every pin is in one group after them, so the page's CSS and scripts can reach them:
 
