@@ -14,9 +14,6 @@ graph TD
     %% CI Workflow
     subgraph CI ["🔄 Continuous Integration"]
         CI_QA[🧪 Quality Assurance & Testing]
-        CI_DEPENDABOT[🤖 Auto-merge Dependabot PRs]
-        
-        CI_QA --> CI_DEPENDABOT
     end
     
     %% Release & Publish Workflow
@@ -51,7 +48,6 @@ graph TD
     
     %% Conditional Dependencies
     DEPS_UPDATE -.->|Creates PR| CI
-    CI_DEPENDABOT -.->|Auto-merge if tests pass| DEPS_UPDATE
     
     %% Styling
     classDef workflow fill:#e1f5fe,stroke:#0288d1,stroke-width:2px
@@ -60,7 +56,7 @@ graph TD
     classDef trigger fill:#fff3e0,stroke:#f57c00,stroke-width:2px
     
     class CI,RELEASE,DEPS workflow
-    class CI_QA,CI_DEPENDABOT,REL_VALIDATION,REL_CREATE,REL_PUBLISH,REL_NOTIFY,DEPS_AUDIT,DEPS_UPDATE job
+    class CI_QA,REL_VALIDATION,REL_CREATE,REL_PUBLISH,REL_NOTIFY,DEPS_AUDIT,DEPS_UPDATE job
     class NPM_REGISTRY,GITHUB_PACKAGES,GITHUB_RELEASES external
     class PUSH,PR,SCHEDULE,MANUAL_RELEASE,MANUAL_DEPS trigger
 ```

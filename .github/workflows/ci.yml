@@ -77,18 +77,3 @@ jobs:
             without-countries.d.ts
             without-countries.d.mts
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
-
-  auto-merge-dependency-updates:
-    name: 🤖 Auto-merge Dependabot Pull Requests
-    runs-on: ubuntu-latest
-    needs: [run-quality-assurance-checks]
-    if: needs.run-quality-assurance-checks.result == 'success' && github.actor == 'dependabot[bot]' && github.event_name == 'pull_request'
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - name: 🔄 Enable auto-merge for verified dependency updates
-        run: gh pr merge --auto --merge "$PR_URL"
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -9,10 +9,8 @@ This repository uses a streamlined workflow system designed to prevent conflicts
 - **Purpose**: Automated testing and quality checks
 - **Jobs**:
   - 🧪 **Quality Assurance & Testing**: Comprehensive testing, building, and validation
-  - 🤖 **Auto-merge Dependabot PRs**: Automatically merges dependency updates if tests pass
 - **Features**:
   - Runs tests and builds on every push/PR
-  - Auto-merges Dependabot PRs if tests pass
   - Uploads build artifacts for main branch commits
   - Ignores documentation-only changes
 
@@ -42,7 +40,6 @@ This repository uses a streamlined workflow system designed to prevent conflicts
   - Security audit with high/critical vulnerability detection
   - Automated dependency updates via PR
   - Full test suite validation after updates
-  - Auto-merge eligible for CI-passing dependency PRs
 
 ## Usage Instructions
 
@@ -136,7 +133,7 @@ delete the `NPM_TOKEN` repository secret. Optionally, under **Publishing access*
 ### CI Failures
 1. Review test output in workflow logs
 2. Fix issues in new PR
-3. Dependabot PRs auto-merge if tests pass
+3. Dependabot PRs merge like any other PR: two seat approvals, then the gate
 
 ### Dependency Issues
 1. Check weekly dependency management workflow
@@ -147,7 +144,7 @@ delete the `NPM_TOKEN` repository secret. Optionally, under **Publishing access*
 
 1. **Use Release & Publish** for all normal releases
 2. **Enable dry run** when testing release process
-3. **Review dependency PRs** before auto-merge
+3. **Review dependency PRs** like any other PR
 4. **Follow semantic versioning** (patch/minor/major)
 5. **Write clear commit messages** (used in changelog)
 
