@@ -1,8 +1,9 @@
 // Builds the site into _site/: site/ as it is, with each <!--map:NAME-->
 // in index.html replaced by the SVG the built package draws for MAPS[NAME];
 // a page for each folder of site/pages/ (GUIDES), whose examples the build
-// runs to draw the maps under them; and the files for crawlers: llms.txt,
-// llms-full.txt, robots.txt and sitemap.xml. It then checks the built site and
+// runs to draw the maps under them; the files for crawlers: llms.txt,
+// llms-full.txt, robots.txt and sitemap.xml; and r/dotted-map.json, the React
+// component as a shadcn registry item. It then checks the built site and
 // exits 1 on a page without a unique title, description or canonical URL, a
 // link in llms.txt to a page that is not built, a file loaded from another
 // host, or a page over BUDGET bytes gzipped.
@@ -546,6 +547,46 @@ Website: ${ORIGIN}/. Source: ${REPO}. Version ${pkg.version}.
 
 ${sections.join('\n\n')}
 `,
+);
+
+// The React component as a shadcn registry item (ui.shadcn.com/docs/registry),
+// for `npx shadcn@latest add ${ORIGIN}/r/dotted-map.json`. Its content is
+// read from examples/react at each build, so the two cannot drift.
+const component = readFileSync(
+  new URL('../examples/react/dotted-map.tsx', import.meta.url),
+  'utf8',
+);
+// The item installs this package and nothing else, so the component may
+// import only React and this package: `import … from`, `export … from` and a
+// bare `import '…'` are all checked.
+for (const [, fromClause, bare] of component.matchAll(
+  /^(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"]+)['"]|^import\s*['"]([^'"]+)['"]/gm,
+)) {
+  const from = fromClause ?? bare;
+  if (from !== 'react' && !`${from}/`.startsWith(`${pkg.name}/`)) {
+    throw new Error(`examples/react/dotted-map.tsx imports ${from}`);
+  }
+}
+mkdirSync(new URL('r/', OUT), { recursive: true });
+writeFileSync(
+  new URL('r/dotted-map.json', OUT),
+  `${JSON.stringify(
+    {
+      $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+      name: 'dotted-map',
+      type: 'registry:ui',
+      title: 'Dotted Map',
+      description:
+        'The world, or the countries you name, drawn in dots or hexagons as an inline SVG, with pins. No hooks: it renders in a React Server Component.',
+      // The component calls the 2.0 API (className, countryColors, title).
+      dependencies: [`${pkg.name}@^2.0.0`],
+      files: [
+        { path: 'ui/dotted-map.tsx', content: component, type: 'registry:ui' },
+      ],
+    },
+    null,
+    2,
+  )}\n`,
 );
 
 writeFileSync(

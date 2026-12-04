@@ -103,7 +103,25 @@ With a build step, such as Vite, esbuild or webpack, install the package and imp
 
 ### React
 
-A server component, the default in the Next.js App Router. The map is drawn on the server, and the library is not sent to the browser:
+[`examples/react/dotted-map.tsx`](https://github.com/setkernel/dotted-map-next/blob/main/examples/react/dotted-map.tsx) is a React component in the shadcn format: one file, with this package as its one dependency. One command adds it to your project as `components/ui/dotted-map.tsx`:
+
+```bash
+npx shadcn@latest add https://dotted-world-map.com/r/dotted-map.json
+```
+
+```tsx
+import { DottedMap } from '@/components/ui/dotted-map';
+
+<DottedMap
+  title="Our offices"
+  className="text-neutral-300 dark:text-neutral-700"
+  pins={[{ lat: 51.51, lng: -0.13, label: 'London', color: '#f97316' }]}
+/>;
+```
+
+It has no hooks and no `"use client"`, so in a React Server Component the browser gets the SVG and none of the library. [`examples/react`](https://github.com/setkernel/dotted-map-next/tree/main/examples/react) has its props, an "our offices" section and a variant for client components.
+
+Or render the SVG string yourself in a server component, the default in the Next.js App Router. The map is drawn on the server, and the library is not sent to the browser:
 
 ```jsx
 import { DottedMap } from '@setkernel/dotted-map-next';
