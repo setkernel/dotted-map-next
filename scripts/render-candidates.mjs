@@ -1,10 +1,10 @@
 // Renders the candidate 2.0 defaults that docs/design/options-2.0.md compares.
 // Usage: npm run build && node scripts/render-candidates.mjs
 // Output: docs/design/renders/*.svg (generated; re-run instead of editing).
-// Each sheet shows its candidates on a light and a dark page. "today" cells
-// hold the library's real getSVG() output; the other cells are drawn here from
-// the library's grid, because 1.x cannot express them yet. The pins sheets
-// compare the looks of a pin that was added with no svgOptions.
+// Each sheet shows its candidates on a light and a dark page. Every cell is
+// drawn here from the library's grid: a "1.x" cell as 1.1.2 drew it, which the
+// library no longer does, and the others as the candidate they show. The pins
+// sheets compare the looks of a pin that was added with no svgOptions.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import pkg from '@setkernel/dotted-map-next';
 
@@ -18,7 +18,8 @@ const MARGIN = 3;
 const SQRT3 = Math.sqrt(3);
 
 // Radius is in grid units for every shape: 0.5 touches the neighbouring dot.
-const TODAY = { id: 'today', grid: 'vertical' };
+// 1.x: the vertical grid and radius 0.5, in the unit 1.x gave each shape.
+const LEGACY = { id: '1.x', grid: 'vertical', radius: 0.5 };
 const candidate = (grid, radius) => ({ id: `${grid}-${radius}`, grid, radius });
 const WINNER = candidate('diagonal', 0.3);
 // Default pins: map.addPin({ lat, lng }) with no svgOptions, on the winning
@@ -45,23 +46,23 @@ const SHEETS = [
     'world-circle',
     'circle',
     WORLD,
-    [TODAY, candidate('vertical', 0.3), WINNER],
+    [LEGACY, candidate('vertical', 0.3), WINNER],
   ],
   [
     'country-circle',
     'circle',
     COUNTRY,
-    [TODAY, candidate('diagonal', 0.35), WINNER, candidate('diagonal', 0.25)],
+    [LEGACY, candidate('diagonal', 0.35), WINNER, candidate('diagonal', 0.25)],
   ],
   ['world-hexagon', 'hexagon', WORLD, [WINNER]],
   [
     'country-hexagon',
     'hexagon',
     COUNTRY,
-    [TODAY, candidate('diagonal', 0.5), candidate('diagonal', 0.38), WINNER],
+    [LEGACY, candidate('diagonal', 0.5), candidate('diagonal', 0.38), WINNER],
   ],
   // The zero-config call, new DottedMap({ height: 60 }).getSVG(): 1.x, then 2.0.
-  ['zero-config-before', 'circle', { height: 60 }, [TODAY]],
+  ['zero-config-before', 'circle', { height: 60 }, [LEGACY]],
   ['zero-config-after', 'circle', { height: 60 }, [WINNER]],
   ['pins-circle', 'circle', { height: 60 }, PIN_CANDIDATES],
   ['pins-hexagon', 'hexagon', { height: 60 }, PIN_CANDIDATES],
@@ -89,10 +90,17 @@ function draw(
 ) {
   const map = new DottedMap({ ...mapOptions, grid });
   const { width, height } = map.image;
-  if (id === 'today') {
-    // getSVG() with no argument throws in 1.x, so pass only `shape`. For the
-    // circle cells that equals getSVG({}), since 'circle' is the 1.x default.
-    return { box: [0, 0, width, height], svg: map.getSVG({ shape }) };
+  if (id === LEGACY.id) {
+    // As 1.1.2 drew it. A hexagon's corners are 2 × radius from its centre,
+    // so its flat sides are √3 × radius away. It gave every dot
+    // fill="current", which is not a colour, so the dots are black on every
+    // page. The viewBox starts at the centre of the first dot and cuts the
+    // dots on the edges.
+    const size = shape === 'hexagon' ? radius * SQRT3 : radius;
+    const dots = map.getPoints().map(({ x, y }) => DOT[shape](x, y, size));
+    const box = [0, 0, width, height];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}" fill="#000">${dots.join('')}</svg>`;
+    return { box, svg };
   }
   // The box holds every grid dot whole: half a unit around the outer centres.
   const diagonal = grid === 'diagonal';
