@@ -552,15 +552,17 @@ const component = readFileSync(
   'utf8',
 );
 // The item installs this package and nothing else, so the component may
-// import only React and this package.
-for (const [, from] of component.matchAll(
-  /^import\b[^;]*?from ['"]([^'"]+)['"]/gm,
+// import only React and this package: `import … from`, `export … from` and a
+// bare `import '…'` are all checked.
+for (const [, fromClause, bare] of component.matchAll(
+  /^(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"]+)['"]|^import\s*['"]([^'"]+)['"]/gm,
 )) {
+  const from = fromClause ?? bare;
   if (from !== 'react' && !`${from}/`.startsWith(`${pkg.name}/`)) {
     throw new Error(`examples/react/dotted-map.tsx imports ${from}`);
   }
 }
-mkdirSync(new URL('r/', OUT));
+mkdirSync(new URL('r/', OUT), { recursive: true });
 writeFileSync(
   new URL('r/dotted-map.json', OUT),
   `${JSON.stringify(
