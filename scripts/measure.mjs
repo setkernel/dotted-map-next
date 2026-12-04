@@ -410,7 +410,9 @@ const better = (timed) =>
 const list = (lines) =>
   lines.length
     ? lines.join('\n')
-    : '- Nowhere, among the alternatives measured.';
+    : alternatives.some((alt) => !alt.error)
+      ? '- Nowhere, among the alternatives measured.'
+      : '- Not known: no alternative was measured.';
 
 const report = `# Numbers
 
@@ -519,7 +521,7 @@ ${table(
 ${alternatives
   .map((alt) =>
     alt.error
-      ? `- ${altLabel(alt)}: not measured, ${alt.error}`
+      ? `- ${altLabel(alt)}: not measured: fetching it failed with "${alt.error}".`
       : alt.na
         ? `- ${altLabel(alt)}: "n/a" because it ${alt.na}.`
         : null,
