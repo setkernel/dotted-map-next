@@ -21,6 +21,13 @@ const short = (value: number) => Number(value.toFixed(3));
 // once, there.
 const group = (fill: string) => `<g fill="${fill}">`;
 
+// Inside it, the dots of each country have a group of their own, and the pins
+// one group after them (setkernel/dotted-map-next#73). Every dot of `spain()`
+// is in Spain.
+const spanish = (dots: string[]) =>
+  `<g data-country="ESP">${dots.join('')}</g>`;
+const pinGroup = (pins: string[]) => `<g data-pin="">${pins.join('')}</g>`;
+
 // `fill` is a pin's own colour. A dot has none, and neither has a pin that
 // sets no colour.
 type Draw = (x: number, y: number, r: number, fill?: string) => string;
@@ -48,6 +55,19 @@ const hexagon: Draw = (x, y, r, fill) => {
 const elements = (svg: string) =>
   svg.match(/<(circle|polygon) [^>]*\/>/g) ?? [];
 
+// The elements of `svg`, a drawing of `map`, in the order of getPoints(). On
+// a map of more than one country the SVG has the dots of each country
+// together (setkernel/dotted-map-next#73). The order is found from the
+// circles of the same map: it is the same for every shape.
+const inPointOrder = (map: DottedMap, svg: string) => {
+  const drawn = elements(map.getSVG()).map((circle) =>
+    /cx="([^"]*)" cy="([^"]*)"/.exec(circle)!.slice(1).join(','),
+  );
+  return map
+    .getPoints()
+    .map(({ x, y }) => elements(svg)[drawn.indexOf(`${short(x)},${short(y)}`)]);
+};
+
 // The background: a rectangle of the viewBox's size, at its origin.
 const background = (fill: string) =>
   `<rect x="-0.5" y="-0.5" width="100%" height="100%" fill="${fill}"/>`;
@@ -58,9 +78,9 @@ describe('getSVG', () => {
     const svg = map.getSVG({ color: '#000' });
     expect(map.image).toMatchObject({ width: 6, height: 5 });
     expect(svg).toMatch(
-      /^<svg viewBox="-0\.5 -0\.5 6 5" xmlns="http:\/\/www\.w3\.org\/2000\/svg" aria-hidden="true"><g fill="#000"><circle /,
+      /^<svg viewBox="-0\.5 -0\.5 6 5" xmlns="http:\/\/www\.w3\.org\/2000\/svg" aria-hidden="true"><g fill="#000"><g data-country="ESP"><circle /,
     );
-    expect(svg).toMatch(/"\/><\/g><\/svg>$/);
+    expect(svg).toMatch(/"\/><\/g><g data-pin=""><\/g><\/g><\/svg>$/);
     expect(elements(svg)).toEqual(
       map.getPoints().map(({ x, y }) => circle(x, y, 0.3)),
     );
@@ -90,7 +110,8 @@ describe('getSVG', () => {
     });
     const index = map.getPoints().findIndex(({ x, y }) => x === 10 && y === 10);
     expect(index).not.toBe(-1);
-    const polygon = elements(
+    const polygon = inPointOrder(
+      map,
       map.getSVG({ shape: 'hexagon', color: '#000', radius: 0.5 }),
     )[index];
     const corners = /^<polygon points="([^"]*)"/
@@ -121,7 +142,8 @@ describe('getSVG', () => {
       grid: 'diagonal',
     });
     const points = map.getPoints();
-    const polygons = elements(
+    const polygons = inPointOrder(
+      map,
       map.getSVG({ shape: 'hexagon', color: '#000', radius: 0.5 }),
     );
     const EPSILON = 1e-9;
@@ -204,7 +226,7 @@ describe('getSVG', () => {
       const map = spain();
       const dots = map.getPoints().map(({ x, y }) => circle(x, y, 0.3));
       expect(map.getSVG({ color })).toContain(
-        `${group(color)}${dots.join('')}</g>`,
+        `${group(color)}${spanish(dots)}`,
       );
       const svg = map.getSVG({ color: '#000', backgroundColor: color });
       // `transparent` paints nothing, so no rectangle is written for it.
@@ -299,11 +321,11 @@ describe('getSVG', () => {
 
           const children = svg.match(/<(?!\/?svg)[^>]*>/g) ?? [];
           expect(children[0]).toBe(background(backgroundColor));
-          expect(children.slice(1)).toEqual([
-            group('#000'),
-            ...elements(svg),
-            '</g>',
-          ]);
+          // The pin is drawn last, in the pin group.
+          const drawn = elements(svg);
+          expect(children.slice(1).join('')).toBe(
+            `${group('#000')}${spanish(drawn.slice(0, -1))}${pinGroup(drawn.slice(-1))}</g>`,
+          );
           expect(elements(svg)).toHaveLength(map.getPoints().length);
 
           // 100% of the viewBox's width and height, from its origin: the
@@ -328,11 +350,10 @@ describe('getSVG', () => {
         ]) {
           expect(svg).not.toContain('style=');
           expect(svg).not.toContain('<rect');
-          expect(svg.match(/<(?!\/?svg)[^>]*>/g)).toEqual([
-            group('currentColor'),
-            ...elements(svg),
-            '</g>',
-          ]);
+          const drawn = elements(svg);
+          expect(svg.match(/<(?!\/?svg)[^>]*>/g)!.join('')).toBe(
+            `${group('currentColor')}${spanish(drawn.slice(0, -1))}${pinGroup(drawn.slice(-1))}</g>`,
+          );
         }
       });
     },
@@ -364,18 +385,72 @@ describe('getSVG', () => {
         const pin = map.addPin({ ...madrid, svgOptions })!;
         const svg = map.getSVG({ shape, color: '#000', radius: 0.2 });
         expect(svg).toContain(group('#000'));
-        expect(elements(svg)).toEqual(
-          map
+        // The pin is drawn after the dots (setkernel/dotted-map-next#73).
+        expect(elements(svg)).toEqual([
+          ...map
             .getPoints()
-            .map(({ x, y }) =>
-              x === pin.x && y === pin.y
-                ? draw(x, y, r, fill)
-                : draw(x, y, 0.2),
-            ),
-        );
+            .filter(({ x, y }) => x !== pin.x || y !== pin.y)
+            .map(({ x, y }) => draw(x, y, 0.2)),
+          draw(pin.x, pin.y, r, fill),
+        ]);
         expect(elements(svg)).toContain(draw(4, 4, r, fill));
       },
     );
+  });
+});
+
+// The hooks for the page's CSS and scripts (setkernel/dotted-map-next#73): one
+// `<g data-country="…">` for each country that has dots, then one
+// `<g data-pin="">` that holds every pin.
+describe('the groups of the countries and of the pins', () => {
+  const paris = { lat: 48.8566, lng: 2.3522 };
+  const berlin = { lat: 52.52, lng: 13.405 };
+  // The shapes in each country's group, by its id, in the order of the groups.
+  const groupsOf = (svg: string): [string, string[]][] =>
+    [...svg.matchAll(/<g data-country="([^"]*)">(.*?)<\/g>/g)].map(
+      ([, country, shapes]) => [country, elements(shapes)],
+    );
+
+  it.each<[string, Settings]>([
+    ['the world', { height: 60 }],
+    ['France and Germany', { height: 30, countries: ['FRA', 'DEU'] }],
+  ])(
+    'on %s, the dot of Paris is in the group of France, and each dot in the group of one country',
+    (_name, settings) => {
+      const map = new DottedMap(settings);
+      const { x, y } = map.getPin(paris)!;
+      const dot = circle(x, y, 0.3);
+      const groups = groupsOf(map.getSVG());
+
+      const countries = groups.map(([country]) => country);
+      expect(countries).toContain('FRA');
+      expect(countries).toContain('DEU');
+      expect(new Set(countries).size).toBe(countries.length);
+      expect(groups.filter(([, shapes]) => shapes.includes(dot))).toEqual([
+        ['FRA', expect.any(Array)],
+      ]);
+      expect(groups.flatMap(([, shapes]) => shapes)).toHaveLength(
+        map.getPoints().length,
+      );
+    },
+  );
+
+  it('has every pin in one group after the groups of the countries', () => {
+    const map = new DottedMap({ height: 20, countries: ['FRA', 'DEU'] });
+    const dots = map.getPoints().length;
+    const [inParis, inBerlin] = [paris, berlin].map((pin) => map.addPin(pin)!);
+    // Each pin is on a dot, which it replaces.
+    expect(map.getPoints()).toHaveLength(dots);
+
+    const svg = map.getSVG();
+    expect(svg).toMatch(
+      /^<svg [^>]*><g fill="currentColor">(<g data-country="[A-Z]{3}">(<circle [^>]*\/>)+<\/g>){2}<g data-pin="">/,
+    );
+    // In the order of getPoints(): Berlin's row is above the row of Paris.
+    expect(svg).toContain(
+      `${pinGroup([inBerlin, inParis].map(({ x, y }) => circle(x, y, 0.6)))}</g></svg>`,
+    );
+    expect(elements(svg)).toHaveLength(dots);
   });
 });
 
@@ -400,7 +475,7 @@ describe('title and description', () => {
       '<title>Offices</title>',
       '<desc>Our 4 offices</desc>',
     ]);
-    expect(svg).toMatch(/<\/desc><rect [^>]*\/><g [^>]*><circle /);
+    expect(svg).toMatch(/<\/desc><rect [^>]*\/><g [^>]*><g [^>]*><circle /);
     expect(svg).not.toContain('aria-hidden');
   });
 
@@ -556,9 +631,7 @@ describe('known bugs', () => {
     (_call, draw) => {
       const map = spain();
       const dots = map.getPoints().map(({ x, y }) => circle(x, y, 0.3));
-      expect(draw(map)).toContain(
-        `${group('currentColor')}${dots.join('')}</g>`,
-      );
+      expect(draw(map)).toContain(`${group('currentColor')}${spanish(dots)}`);
     },
   );
 
@@ -830,9 +903,19 @@ describe.each([
 
   it('has one group, with the map colour, around every dot and every pin', () => {
     const { points, svg } = drawn();
-    expect(svg.match(/<\/?g\b[^>]*>/g)).toEqual(['<g fill="#423B38">', '</g>']);
+    // Inside it, the group of the country and the group of the two pins
+    // (setkernel/dotted-map-next#73).
+    expect(svg.match(/<\/?g\b[^>]*>/g)).toEqual([
+      '<g fill="#423B38">',
+      '<g data-country="ESP">',
+      '</g>',
+      '<g data-pin="">',
+      '</g>',
+      '</g>',
+    ]);
+    const shapes = elements(svg);
     expect(svg).toContain(
-      `<g fill="#423B38">${elements(svg).join('')}</g></svg>`,
+      `<g fill="#423B38">${spanish(shapes.slice(0, -2))}${pinGroup(shapes.slice(-2))}</g></svg>`,
     );
     expect(elements(svg)).toHaveLength(points.length);
   });
@@ -851,15 +934,18 @@ describe.each([
     expect(svg).not.toMatch(/\.\d{4}/);
     // Each number is the nearest thousandth of the point's. Only the two
     // pins have `svgOptions`; a pin with no radius of its own is drawn at
-    // twice the map's (setkernel/dotted-map-next#82).
+    // twice the map's (setkernel/dotted-map-next#82). The pins are drawn
+    // after the dots (setkernel/dotted-map-next#73).
+    const pins = points.filter((point) => point.svgOptions);
     expect(elements(svg)).toEqual(
-      points.map(({ x, y, svgOptions }) =>
-        draw(
-          x,
-          y,
-          svgOptions?.radius ?? (svgOptions ? 2 : 1) * 0.22,
-          svgOptions?.color,
-        ),
+      [...points.filter((point) => !point.svgOptions), ...pins].map(
+        ({ x, y, svgOptions }) =>
+          draw(
+            x,
+            y,
+            svgOptions?.radius ?? (svgOptions ? 2 : 1) * 0.22,
+            svgOptions?.color,
+          ),
       ),
     );
   });

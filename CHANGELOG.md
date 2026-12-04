@@ -9,8 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `getSVG({ className })` sets the `class` of the root `<svg>`, to size and theme the map with utility classes or CSS modules. It is escaped, and with no `className` the root has no `class`. No other element has a `class` or an `id`.
+- `getSVG()` puts the dots of each country in a `<g data-country="FRA">` of their own, and every pin in one `<g data-pin="">` after them. Page CSS such as `[data-country="FRA"] { color: #0969da; }` colours a country, and one delegated listener handles hover and click. The groups cost 3.2% in SVG size: the world at `height: 60` is 120,218 bytes, from 116,481.
+- `getMapJSON()` writes the country of each dot in two new fields, `countries` and `countryRuns`, and the `without-countries` entry draws the same groups from them. The world at `height: 60` is 6,356 bytes, from 2,115. A map without the two fields is drawn with every dot in one `<g>`, with no `data-country`.
 
 ### Changed
+- **BREAKING:** the dots are in one group for each country, inside the group that holds the map's colour, and the pins are drawn after every dot, in their own group (1.x: each pin was drawn in the place of the dot under it).
 - **BREAKING:** `grid` defaults to `'diagonal'` (1.x: `'vertical'`). `new DottedMap({ height: 60 })` and `getMapJSON({ height: 60 })` build the diagonal grid. `grid: 'vertical'` gives the same points as 1.x.
 - **BREAKING:** `radius` defaults to `0.3` (1.x: `0.5`) for both shapes. It is in grid units: one unit is the distance between two neighbouring dots in a row, so at `0.5` a dot touches the neighbouring dot. `getSVG()` with no `radius` draws separate dots, not a solid shape.
 - **BREAKING:** a hexagon's `radius` is in grid units, as a circle's is: the distance from the centre to the middle of a side, so a hexagon is 2 × `radius` wide. 1.x put the corners 2 × `radius` from the centre, which made a hexagon √3 times wider than a circle of the same `radius`. On the diagonal grid, hexagons of `radius: 0.5` tile with no gap and no overlap. A pin's `svgOptions.radius` uses the same unit.
@@ -25,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | `radius` defaults to `0.3` | Pass `radius: 0.5`. |
 | A hexagon's `radius` is in grid units | Multiply the old value by √3 (1.732): `0.22` becomes `0.38`. |
 | A pin's `svgOptions.radius` defaults to twice the map's `radius` | Pass the map's radius as the pin's `svgOptions.radius`. |
+| Dots are grouped by country and pins come after them | Change selectors or snapshot tests that read the markup. |
 | Node.js 22.12 or newer | Upgrade from Node 20, which is past end of life. |
 
 ## [1.0.0] - 2024-07-09

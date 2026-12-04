@@ -72,8 +72,12 @@ type FeatureCollection = {
   type: 'FeatureCollection';
   features: CountryFeature[];
 };
-// A polygon with its GeoJSON `bbox`: west, south, east, north.
-type BoxedPolygon = Polygon & { bbox: [number, number, number, number] };
+// A polygon with its GeoJSON `bbox` (west, south, east, north) and the id of
+// its country.
+type BoxedPolygon = Polygon & {
+  bbox: [number, number, number, number];
+  country: string;
+};
 
 // The outlines as GeoJSON, one MultiPolygon for each country in the order of
 // `ids`, read from the compact form: `CompactCountries` says how it is written.
@@ -319,15 +323,22 @@ const getMap = ({
   region = { ...region, lat: { ...region.lat }, lng: { ...region.lng } };
 
   const poly = geojsonToMultiPolygons(geojson);
-  // Each polygon with its bounding box, worked out once for the grid. A point
-  // is tested only against the polygons whose box holds it, so open sea costs
-  // no point-in-polygon test. A point in or on a polygon is in its box: the
-  // dots are those of a test against every polygon.
-  const land = poly.geometry.coordinates.map((coordinates): BoxedPolygon => {
-    const polygon = { type: 'Polygon' as const, coordinates };
-    const { lat, lng } = computeGeojsonBox(polygon);
-    return { ...polygon, bbox: [lng.min, lat.min, lng.max, lat.max] };
-  });
+  // Each polygon of `poly`, in its order, with its bounding box, worked out
+  // once for the grid, and its country. A point is tested only against the
+  // polygons whose box holds it, so open sea costs no point-in-polygon test. A
+  // point in or on a polygon is in its box: the dots are those of a test
+  // against every polygon.
+  const land = geojson.features.flatMap(({ id, geometry }) =>
+    geometry.coordinates.map((coordinates): BoxedPolygon => {
+      const polygon = { type: 'Polygon' as const, coordinates };
+      const { lat, lng } = computeGeojsonBox(polygon);
+      return {
+        ...polygon,
+        bbox: [lng.min, lat.min, lng.max, lat.max],
+        country: id,
+      };
+    }),
+  );
 
   const [X_MIN, Y_MIN] = toMercator(region.lng.min, region.lat.min);
   const [X_MAX, Y_MAX] = toMercator(region.lng.max, region.lat.max);
@@ -339,6 +350,11 @@ const getMap = ({
   height ??= Math.round((width * Y_RANGE) / X_RANGE);
 
   const runsByRow: number[][] = [];
+  // The country of each dot, in the order of the rows, as runs: the index of
+  // the country in `countryIndex`, then the number of dots one after the
+  // other that lie in it. A country's index is the order of its first dot.
+  const countryIndex = new Map<string, number>();
+  const countryRuns: number[] = [];
   const ystep = grid === 'diagonal' ? Math.sqrt(3) / 2 : 1;
 
   // The loop below runs a point-in-polygon test for each cell, so the limit
@@ -365,20 +381,30 @@ const getMap = ({
       );
       const [lng, lat] = wgs84Point;
 
-      if (
-        land.some(
-          (polygon) =>
-            lng >= polygon.bbox[0] &&
-            lat >= polygon.bbox[1] &&
-            lng <= polygon.bbox[2] &&
-            lat <= polygon.bbox[3] &&
-            inside(wgs84Point, polygon),
-        )
-      ) {
+      // A point on a border is in the first of its countries.
+      const found = land.find(
+        (polygon) =>
+          lng >= polygon.bbox[0] &&
+          lat >= polygon.bbox[1] &&
+          lng <= polygon.bbox[2] &&
+          lat <= polygon.bbox[3] &&
+          inside(wgs84Point, polygon),
+      );
+      if (found) {
         const last = runs.length - 1;
         // A dot in the column after a run makes that run one dot longer.
         if (last > 0 && runs[last - 1] + runs[last] === x) runs[last] += 1;
         else runs.push(x, 1);
+
+        let index = countryIndex.get(found.country);
+        if (index === undefined) {
+          index = countryIndex.size;
+          countryIndex.set(found.country, index);
+        }
+        // A dot in the country of the dot before it makes that run longer.
+        const lastRun = countryRuns.length - 1;
+        if (countryRuns[lastRun - 1] === index) countryRuns[lastRun] += 1;
+        else countryRuns.push(index, 1);
       }
     }
     runsByRow.push(runs);
@@ -386,8 +412,8 @@ const getMap = ({
 
   // The format of a precomputed map, and the cached grid too. Nothing that
   // follows from these fields is stored but `land`, which only the cached
-  // grid has: the `without-countries` entry rebuilds each dot and the
-  // projection values from them.
+  // grid has: the `without-countries` entry rebuilds each dot, its country and
+  // the projection values from them.
   return {
     version: 2,
     grid,
@@ -395,6 +421,8 @@ const getMap = ({
     height,
     region,
     rows: runsByRow,
+    countries: [...countryIndex.keys()],
+    countryRuns,
     poly, // the country polygons, for avoidOuterPins
     land, // the same polygons with their boxes, for the same feature
   };

@@ -121,21 +121,21 @@ console.log(mapJsonString);
 The string is a compact JSON object with a format version. This is France at `height: 8` on the vertical grid:
 
 ```json
-{"version":2,"grid":"vertical","width":8,"height":8,"region":{"lat":{"min":41.380007,"max":51.148506},"lng":{"min":-4.59235,"max":9.560016}},"rows":[[],[4,1],[2,6],[1,6],[2,5],[2,5],[2,5],[4,1]]}
+{"version":2,"grid":"vertical","width":8,"height":8,"region":{"lat":{"min":41.38,"max":51.149},"lng":{"min":-4.592,"max":9.56}},"rows":[[],[4,1],[2,6],[1,6],[2,5],[2,5],[2,5],[4,1]],"countries":["FRA"],"countryRuns":[0,29]}
 ```
 
-`rows` has one array for each row of the grid, from the top. A row lists its runs of dots from the left, two numbers for each run: the column of its first dot, then the number of dots in it. `[2,6]` is six dots, in columns 2 to 7. The `without-countries` entry rebuilds every dot and the projection from these fields, so nothing else is stored.
+`rows` has one array for each row of the grid, from the top. A row lists its runs of dots from the left, two numbers for each run: the column of its first dot, then the number of dots in it. `[2,6]` is six dots, in columns 2 to 7. `countries` lists the codes of the countries that have dots, in the order of their first dot, and `countryRuns` gives each dot its country, in the order of `rows`: two numbers for each run of dots in one country, the index of the country in `countries`, then the number of dots. `[0,29]` is all 29 dots in France. The `without-countries` entry rebuilds every dot, its country and the projection from these fields, so nothing else is stored. A map without `countries` and `countryRuns` is drawn with every dot in one `<g>`, with no `data-country`.
 
-The world map without the country polygons, in bytes, in the format of 1.x and in this one:
+The world map without the country polygons, in bytes, in the format of 1.x and in this one. The country of each dot (`countries` and `countryRuns`) is 60 to 67% of it:
 
 | `height`, `grid` | 1.x format | 2.0 | 2.0 gzipped |
 | --- | ---: | ---: | ---: |
-| 60, vertical | 64,429 | 1,914 | 792 |
-| 60, diagonal | 124,511 | 2,115 | 865 |
-| 200, vertical | 767,944 | 8,614 | 3,046 |
-| 200, diagonal | 1,440,881 | 10,040 | 3,510 |
+| 60, vertical | 64,429 | 5,688 | 2,234 |
+| 60, diagonal | 124,511 | 6,356 | 2,430 |
+| 200, vertical | 767,944 | 21,879 | 7,448 |
+| 200, diagonal | 1,440,881 | 25,161 | 8,294 |
 
-`getMapJSON` leaves the country polygons out, because only `avoidOuterPins` reads them and they are nearly all of the data: the world map at `height: 60` on the default grid is 2.1 KB without them and 239 KB with them. Pass `avoidOuterPins: true` to `getMapJSON` only when the app builds the map with `avoidOuterPins: true`:
+`getMapJSON` leaves the country polygons out, because only `avoidOuterPins` reads them and they are nearly all of the data: the world map at `height: 60` on the default grid is 6.4 KB without them and 182 KB with them. Pass `avoidOuterPins: true` to `getMapJSON` only when the app builds the map with `avoidOuterPins: true`:
 
 ```js
 const mapJsonString = getMapJSON({ height: 60, grid: 'diagonal', avoidOuterPins: true });
@@ -179,8 +179,8 @@ Upgrading from 1.x: regenerate every precomputed map with `getMapJSON` from 2.0.
 | Bundle | Minified | Gzipped | Use Case |
 |--------|---------:|--------:|----------|
 | `@setkernel/dotted-map-next` | 264 KB | 108 KB | Full functionality with countries |
-| `@setkernel/dotted-map-next/without-countries` | 6.1 KB | 3.0 KB | Precomputed maps only |
-| A precomputed world map (`height: 60`, default grid, no polygons) | 2.1 KB | 0.9 KB | The data the `without-countries` entry reads (1.x format: 125 KB, 16 KB gzipped) |
+| `@setkernel/dotted-map-next/without-countries` | 6.9 KB | 3.4 KB | Precomputed maps only |
+| A precomputed world map (`height: 60`, default grid, no polygons) | 6.4 KB | 2.4 KB | The data the `without-countries` entry reads (1.x format: 125 KB, 16 KB gzipped) |
 
 The bundle sizes are those of the CommonJS builds; the ES modules are a little smaller.
 
@@ -276,6 +276,24 @@ Upgrading from 1.x: `radius` defaults to `0.3` (1.x: `0.5`), so pass `radius: 0.
 Pass a `title` when the map carries meaning, such as office locations. A map inside an element that has its own label, or in an `<img>` with an `alt`, needs none. Both texts are trimmed and XML-escaped, and the characters XML cannot hold (such as NUL) are left out. A `title` or a `description` that is not a string throws a `TypeError` that names the option.
 
 `className` sets the `class` of the root `<svg>`, so utility classes or a CSS module can size and theme the map with no change to the string: `map.getSVG({ className: 'w-full text-slate-400' })` gives `<svg … class="w-full text-slate-400" …>`. It is trimmed and XML-escaped, and the characters XML cannot hold are left out. Without it, or when it is empty or only white space, the root has no `class`. No other element has a `class` or an `id`. A `className` that is not a string throws a `TypeError` that names the option.
+
+The dots of each country are in a group of their own, and every pin is in one group after them, so the page's CSS and scripts can reach them:
+
+```svg
+<svg …><g fill="currentColor"><g data-country="USA">…</g><g data-country="CAN">…</g>…<g data-pin="">…</g></g></svg>
+```
+
+`data-country` is the country's code, as in `countries` (`FRA`). The groups come in the order of each country's first drawn dot, from the top, and a country with no dot on the map has no group. A pin replaces the dot under it. `<g data-pin="">` is written on a map with no pin too.
+
+With the default `color`, each dot takes the colour of its group, so three lines of CSS highlight countries on a map inside `.map`:
+
+```css
+.map { color: #8c959f; }
+.map [data-country='FRA'],
+.map [data-country='DEU'] { color: #0969da; }
+```
+
+A `color` passed to `getSVG()` is the dots' `fill`: set `fill` in place of `color` in these rules to override it. One listener on `.map` handles hover and click for every country: `event.target.closest('[data-country]')?.dataset.country`.
 
 A colour (`color`, `backgroundColor` and a pin's `svgOptions.color`) is written as given when it is one of:
 
