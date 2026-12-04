@@ -409,6 +409,7 @@ legend strong + code {
 
 .play .presets button {
   display: grid;
+  align-content: start;
   gap: 0.15rem;
   padding: 0.7rem 0.9rem;
   text-align: left;
