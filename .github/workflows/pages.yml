@@ -9,6 +9,7 @@ on:
       - 'site/**'
       - 'src/**'
       - 'scripts/build-site.mjs'
+      - 'examples/react/**'
       - 'package.json'
       - 'package-lock.json'
       - 'tsup.config.ts'
