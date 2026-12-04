@@ -2,24 +2,28 @@
 # (docs/repo-standard.md, Dependabot). The `ignore` entries are the org version holds: change them there.
 version: 2
 updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  - package-ecosystem: 'github-actions'
+    directory: '/'
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
-      prefix: "ci"
+      prefix: 'ci'
     groups:
       github-actions:
-        patterns: ["*"]
-  - package-ecosystem: "npm"
-    directory: "/"
+        patterns: ['*']
+  - package-ecosystem: 'npm'
+    directory: '/'
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
-      prefix: "build"
+      prefix: 'build'
     groups:
       npm:
-        patterns: ["*"]
+        patterns: ['*']
     ignore:
-      - dependency-name: "typescript"
-        versions: [">=6.1.0"]
+      - dependency-name: 'typescript'
+        versions: ['>=6.1.0']
