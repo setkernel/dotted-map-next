@@ -1,24 +1,28 @@
 // Builds the site into _site/: site/ as it is, with each <!--map:NAME-->
-// in index.html replaced by the SVG the built package draws for MAPS[NAME],
-// and the files for crawlers: llms.txt, llms-full.txt, robots.txt and
-// sitemap.xml. It then checks the built site and exits 1 on a page without a
-// unique title, description or canonical URL, a link in llms.txt to a page
-// that is not built, a file loaded from another host, or a home page over
-// BUDGET bytes gzipped.
+// in index.html replaced by the SVG the built package draws for MAPS[NAME];
+// a page for each folder of site/pages/ (GUIDES), whose examples the build
+// runs to draw the maps under them; and the files for crawlers: llms.txt,
+// llms-full.txt, robots.txt and sitemap.xml. It then checks the built site and
+// exits 1 on a page without a unique title, description or canonical URL, a
+// link in llms.txt to a page that is not built, a file loaded from another
+// host, or a page over BUDGET bytes gzipped.
 // Usage: npm run build && npm run site
 import {
   cpSync,
   existsSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { DottedMap } from '@setkernel/dotted-map-next';
 
 const SITE = new URL('../site/', import.meta.url);
+const PAGES_SRC = new URL('pages/', SITE);
 const OUT = new URL('../_site/', import.meta.url);
 const ORIGIN = 'https://dotted-world-map.com';
 const PIN = { color: '#e8590c', radius: 0.6 };
@@ -70,7 +74,12 @@ const MAPS = {
 };
 
 rmSync(OUT, { recursive: true, force: true });
-cpSync(SITE, OUT, { recursive: true });
+// site/pages/ holds the sources of the guide pages, which are built below.
+const sources = fileURLToPath(PAGES_SRC).replace(/[\\/]$/, '');
+cpSync(SITE, OUT, {
+  recursive: true,
+  filter: (src) => src !== sources && !src.startsWith(sources + sep),
+});
 
 // The playground (app.js) runs the built ESM entry, which imports packages by
 // name, so the page gets an import map to copies of them in lib/.
@@ -174,6 +183,55 @@ const JSON_LD = [
   },
 ];
 
+const jsonld = (blocks) =>
+  blocks
+    .map(
+      (block) =>
+        `<script type="application/ld+json">${JSON.stringify(block).replace(/</g, '\\u003c')}</script>`,
+    )
+    .join('\n');
+
+// The guide pages, in the order the home page and llms.txt list them: each
+// answers one question. Each is a folder of site/pages/ with an index.html
+// (a block of `key: value` lines in a comment, then the page's body) and the
+// example files the body shows.
+const GUIDES = [
+  'hexagon-map',
+  'pins',
+  'highlight-countries',
+  'dark-mode',
+  'server-and-edge',
+  'react',
+  'nextjs',
+  'vue',
+  'svelte',
+  'astro',
+  'compare',
+];
+const folders = readdirSync(PAGES_SRC, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+  .map((entry) => entry.name);
+for (const name of new Set([...folders, ...GUIDES])) {
+  if (!folders.includes(name) || !GUIDES.includes(name)) {
+    throw new Error(`site/pages/${name}/ and GUIDES must name the same pages`);
+  }
+}
+const guides = GUIDES.map((slug) => {
+  const source = readFileSync(new URL(`${slug}/index.html`, PAGES_SRC), 'utf8');
+  const [, head, body] =
+    source.match(/^<!--\n([\s\S]*?)\n-->\n([\s\S]*)$/) ?? [];
+  if (!head) throw new Error(`site/pages/${slug}/index.html has no <!-- -->`);
+  const meta = Object.fromEntries(
+    head.split('\n').map((line) => line.match(/^(\w+): (.+)$/)?.slice(1) ?? []),
+  );
+  for (const key of ['question', 'name', 'description', 'answer', 'related']) {
+    if (!meta[key])
+      throw new Error(`site/pages/${slug}/index.html has no ${key}`);
+  }
+  // The question is the <h1>; the title is the question when it fits.
+  return { slug, path: `/${slug}/`, title: meta.question, ...meta, body };
+});
+
 const FILL = {
   map: (name) => {
     if (!MAPS[name]) throw new Error(`index.html asks for unknown map ${name}`);
@@ -181,11 +239,9 @@ const FILL = {
   },
   faq: () =>
     `<dl>\n${FAQ.map(([q, a]) => `<dt>${escape(q)}</dt>\n<dd>${html(a)}</dd>`).join('\n')}\n</dl>`,
-  jsonld: () =>
-    JSON_LD.map(
-      (block) =>
-        `<script type="application/ld+json">${JSON.stringify(block).replace(/</g, '\\u003c')}</script>`,
-    ).join('\n'),
+  guides: () =>
+    `<ul>\n${guides.map((g) => `<li><a href="${g.path}">${escape(g.question)}</a></li>`).join('\n')}\n</ul>`,
+  jsonld: () => jsonld(JSON_LD),
   importmap: () =>
     `<script type="importmap">${JSON.stringify({ imports: IMPORTS })}</script>`,
   // The site's base URL, for absolute URLs in the page (canonical, og:url).
@@ -193,10 +249,221 @@ const FILL = {
 };
 
 const page = readFileSync(new URL('index.html', SITE), 'utf8').replace(
-  /<!--(map|faq|jsonld|importmap|origin)(?::(\w+))?-->/g,
+  /<!--(map|faq|guides|jsonld|importmap|origin)(?::(\w+))?-->/g,
   (marker, kind, name) => FILL[kind](name),
 );
 writeFileSync(new URL('index.html', OUT), page);
+
+// The examples of a guide page. The page shows each file as it is, and the
+// build runs it with the built package, so the map under the code is the map
+// the code draws. A .mjs file runs whole. In a component, which Node cannot
+// run, only the lines between `// <run>` and `// </run>` run: the code that
+// draws the map. The marker lines are not shown. A .css file is shown and is
+// a style of the page, so it styles the map too. The examples of a page run
+// in order, in one folder, which is the current folder while they run: a
+// file that one writes is there for the next.
+const RUN = new URL('.examples/', OUT);
+const MARKER = /^[ \t]*\/\/ <\/?run>\n/gm;
+const NUMBERS = readFileSync(
+  new URL('../docs/numbers.md', import.meta.url),
+  'utf8',
+);
+// Markdown from docs/numbers.md as HTML: paragraphs, lists and tables.
+const markdown = (text) =>
+  text
+    .trim()
+    .split(/\n{2,}/)
+    .map((block) => {
+      const inline = (s) =>
+        html(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      const lines = block.split('\n');
+      if (lines.every((line) => line.startsWith('- '))) {
+        return `<ul>\n${lines.map((line) => `<li>${inline(line.slice(2))}</li>`).join('\n')}\n</ul>`;
+      }
+      if (!lines.every((line) => line.startsWith('|'))) {
+        return `<p>${inline(lines.join(' '))}</p>`;
+      }
+      const [head, rule, ...rows] = lines.map((line) =>
+        line
+          .slice(1, -1)
+          .split('|')
+          .map((cell) => cell.trim()),
+      );
+      const right = rule.map((cell) => cell.endsWith(':'));
+      const row = (cells, tag) =>
+        `<tr>${cells.map((c, i) => `<${tag}${right[i] ? ' class="num"' : ''}>${inline(c)}</${tag}>`).join('')}</tr>`;
+      return `<div class="table"><table>\n<thead>${row(head, 'th')}</thead>\n<tbody>\n${rows.map((r) => row(r, 'td')).join('\n')}\n</tbody>\n</table></div>`;
+    })
+    .join('\n');
+const numbers = (heading) => {
+  const section = NUMBERS.split(/^## /m).find((s) =>
+    s.startsWith(`${heading}\n`),
+  );
+  if (!section) throw new Error(`docs/numbers.md has no ## ${heading}`);
+  return markdown(section.slice(heading.length + 1));
+};
+const measured = (key) => NUMBERS.match(new RegExp(`^- ${key}: (.+)$`, 'm'))[1];
+
+const TEMPLATE = readFileSync(new URL('page.html', PAGES_SRC), 'utf8');
+const attr = (s) => escape(s).replace(/"/g, '&quot;');
+for (const guide of guides) {
+  const where = `site/pages/${guide.slug}/`;
+  const styles = [];
+  const examples = (files) =>
+    files.split(' ').map((file) => {
+      const source = readFileSync(
+        new URL(`${guide.slug}/${file}`, PAGES_SRC),
+        'utf8',
+      );
+      const marked = source.match(
+        /^[ \t]*\/\/ <run>\n([\s\S]*?)^[ \t]*\/\/ <\/run>\n/m,
+      );
+      return {
+        file,
+        source,
+        shown: source.replace(MARKER, ''),
+        code: file.endsWith('.mjs') ? source : marked?.[1],
+      };
+    });
+  const run = async (example, wanted) => {
+    const target = new URL(
+      `${guide.slug}/${example.file}${example.file.endsWith('.mjs') ? '' : '.mjs'}`,
+      RUN,
+    );
+    writeFileSync(
+      target,
+      wanted ? `${example.code}\nexport { svg };\n` : example.code,
+    );
+    const cwd = process.cwd();
+    process.chdir(fileURLToPath(new URL(`${guide.slug}/`, RUN)));
+    try {
+      return await import(target.href);
+    } catch (error) {
+      throw new Error(`${where}${example.file}: ${error.message}`, {
+        cause: error,
+      });
+    } finally {
+      process.chdir(cwd);
+    }
+  };
+  const figure = (example) =>
+    `<figure class="code"><figcaption><code>${escape(example.file)}</code></figcaption><pre><code>${escape(example.shown)}</code></pre></figure>`;
+  const show = async (kind, files) => {
+    const list = examples(files);
+    for (const { file } of list) {
+      mkdirSync(new URL('.', new URL(`${guide.slug}/${file}`, RUN)), {
+        recursive: true,
+      });
+    }
+    const runnable = list.filter((e) => e.code !== undefined);
+    if (kind === 'example' && !runnable.length) {
+      throw new Error(`${where}: nothing in ${files} runs to draw the map`);
+    }
+    let svg;
+    for (const example of runnable) {
+      const last = kind === 'example' && example === runnable.at(-1);
+      const module = await run(example, last);
+      if (!last) continue;
+      svg = module.svg;
+      // An edge function draws what its fetch handler returns.
+      if (typeof module.default?.fetch === 'function') {
+        const response = await module.default.fetch(
+          new Request(`${ORIGIN}/map.svg`),
+        );
+        const type = response.headers.get('content-type');
+        if (type !== 'image/svg+xml') {
+          throw new Error(`${where}${example.file} returns ${type}`);
+        }
+        svg = await response.text();
+      }
+      if (typeof svg !== 'string' || !svg.startsWith('<svg ')) {
+        throw new Error(`${where}${example.file} draws no SVG`);
+      }
+    }
+    for (const { file, source } of list) {
+      if (file.endsWith('.css')) styles.push(source);
+    }
+    const code = list.map(figure).join('\n');
+    if (!svg) return code;
+    const names = runnable.map((e) => `<code>${escape(e.file)}</code>`);
+    return `${code}\n<figure class="map">${svg}<figcaption>Drawn by ${names.join(' and ')}${list.length > runnable.length ? ', with the CSS above,' : ''} when this page was built.</figcaption></figure>`;
+  };
+  const BODY = {
+    example: (files) => show('example', files),
+    code: (files) => show('code', files),
+    numbers: (heading) => numbers(heading),
+    measured: () =>
+      `<p>Measured on ${escape(measured('Date'))} by <code>scripts/measure.mjs</code>: ${html(measured('Measured'))}.</p>`,
+  };
+  let body = '';
+  let at = 0;
+  for (const match of guide.body.matchAll(/<!--(\w+)(?::([^>]+?))?-->/g)) {
+    const fill = BODY[match[1]];
+    if (!fill) throw new Error(`${where}index.html: unknown ${match[0]}`);
+    body += guide.body.slice(at, match.index) + (await fill(match[2]));
+    at = match.index + match[0].length;
+  }
+  body += guide.body.slice(at);
+
+  const url = ORIGIN + guide.path;
+  const related = guide.related.split(/,\s*/).map((slug) => {
+    const other = guides.find((g) => g.slug === slug);
+    if (!other) throw new Error(`${where}index.html: no page ${slug}`);
+    return `<li><a href="${other.path}">${escape(other.question)}</a></li>`;
+  });
+  if (guide.playground) {
+    related.push(
+      `<li><a href="/#${attr(guide.playground)}">Open these options in the playground</a></li>`,
+    );
+  }
+  const values = {
+    title: attr(guide.title),
+    description: attr(guide.description),
+    url,
+    origin: ORIGIN,
+    name: attr(guide.name),
+    question: escape(guide.question),
+    answer: html(guide.answer),
+    jsonld: jsonld([
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Dotted World Map',
+            item: `${ORIGIN}/`,
+          },
+          { '@type': 'ListItem', position: 2, name: guide.name, item: url },
+        ],
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: guide.question,
+            acceptedAnswer: { '@type': 'Answer', text: plain(guide.answer) },
+          },
+        ],
+      },
+    ]),
+    style: styles.length ? `<style>\n${styles.join('\n')}</style>` : '',
+    body: body.trim(),
+    related: `<ul>\n${related.join('\n')}\n</ul>`,
+  };
+  mkdirSync(new URL(guide.slug, OUT), { recursive: true });
+  writeFileSync(
+    new URL(`${guide.slug}/index.html`, OUT),
+    TEMPLATE.replace(/<!--(\w+)-->/g, (marker, key) => {
+      if (!(key in values)) throw new Error(`page.html: unknown ${marker}`);
+      return values[key];
+    }),
+  );
+}
+rmSync(RUN, { recursive: true, force: true });
 
 // llms.txt (llmstxt.org): what a language model reads to answer questions
 // about the library. Every link goes to a built page or to the repository:
@@ -216,6 +483,10 @@ writeFileSync(
 - [Full documentation](${ORIGIN}/llms-full.txt): the quick start, every option and the framework recipes as one Markdown file
 - [Framework recipes](${REPO}#framework-integration): a React component; other frameworks render the SVG string the same way
 - [Questions](${ORIGIN}/#questions): what it is, frameworks, servers and edge functions, pins, licence
+
+## Guides
+
+${guides.map((g) => `- [${g.question}](${ORIGIN}${g.path}): ${g.answer}`).join('\n')}
 
 ## Optional
 
@@ -411,11 +682,10 @@ for (const file of readdirSync(OUT, { recursive: true })
   }
 }
 
-// The home page's budget: the HTML, CSS and JavaScript a browser fetches for
-// it, gzipped as the host serves them, the library included. JavaScript is
+// Each page's budget: the HTML, CSS and JavaScript a browser fetches for it,
+// gzipped as the host serves them, the library included. JavaScript is
 // followed through its imports, by the import map or by relative path.
 const BUDGET = 200_000;
-const HOME = new URL('index.html', OUT);
 // A URL as a file of the built site (a path from / is from the site's root),
 // or null when it is on another host.
 const local = (url, base) => {
@@ -424,60 +694,64 @@ const local = (url, base) => {
     : new URL(url, base);
   return resolved.href.startsWith(OUT.href) ? resolved.href : null;
 };
-const fetched = new Set([HOME.href]);
-const scripts = [];
-for (const { name, attrs } of tags(page)) {
-  if (name === 'link' && attrs.rel === 'stylesheet') {
-    const href = local(attrs.href, HOME);
-    if (href) fetched.add(href);
-  }
-  if (name === 'script' && attrs.src) {
-    const src = local(attrs.src, HOME);
-    if (src) scripts.push(src);
-  }
-}
-while (scripts.length) {
-  const script = scripts.pop();
-  if (fetched.has(script)) continue;
-  fetched.add(script);
-  const code = readFileSync(new URL(script), 'utf8');
-  for (const [, , a, , b] of code.matchAll(
-    /\b(?:import|export)\b[^'"`;]*?\bfrom\s*(['"])([^'"]+)\1|\bimport\s*\(?\s*(['"])([^'"]+)\3/g,
-  )) {
-    const specifier = a ?? b;
-    const target = IMPORTS[specifier]
-      ? local(IMPORTS[specifier], HOME)
-      : /^\.{0,2}\//.test(specifier) && local(specifier, script);
-    if (target) {
-      scripts.push(target);
-    } else {
-      problems.push(
-        `${script.slice(OUT.href.length)} imports ${specifier}, which is not a file of the site`,
-      );
+const budget = PAGES.map((file) => {
+  const base = new URL(file, OUT);
+  const fetched = new Set([base.href]);
+  const scripts = [];
+  for (const { name, attrs } of tags(read(file))) {
+    if (name === 'link' && attrs.rel === 'stylesheet') {
+      const href = local(attrs.href, base);
+      if (href) fetched.add(href);
+    }
+    if (name === 'script' && attrs.src) {
+      const src = local(attrs.src, base);
+      if (src) scripts.push(src);
     }
   }
-}
-const weights = [...fetched]
-  .map((href) => [
-    href.slice(OUT.href.length),
-    gzipSync(readFileSync(new URL(href))).length,
-  ])
-  .sort((a, b) => b[1] - a[1]);
-const total = weights.reduce((sum, [, bytes]) => sum + bytes, 0);
+  while (scripts.length) {
+    const script = scripts.pop();
+    if (fetched.has(script)) continue;
+    fetched.add(script);
+    const code = readFileSync(new URL(script), 'utf8');
+    for (const [, , a, , b] of code.matchAll(
+      /\b(?:import|export)\b[^'"`;]*?\bfrom\s*(['"])([^'"]+)\1|\bimport\s*\(?\s*(['"])([^'"]+)\3/g,
+    )) {
+      const specifier = a ?? b;
+      const target = IMPORTS[specifier]
+        ? local(IMPORTS[specifier], base)
+        : /^\.{0,2}\//.test(specifier) && local(specifier, script);
+      if (target) {
+        scripts.push(target);
+      } else {
+        problems.push(
+          `${script.slice(OUT.href.length)} imports ${specifier}, which is not a file of the site`,
+        );
+      }
+    }
+  }
+  const weights = [...fetched]
+    .map((href) => [
+      href.slice(OUT.href.length),
+      gzipSync(readFileSync(new URL(href))).length,
+    ])
+    .sort((a, b) => b[1] - a[1]);
+  const total = weights.reduce((sum, [, bytes]) => sum + bytes, 0);
+  const largest = weights[0].join(', ');
+  if (total > BUDGET) {
+    problems.push(
+      `${file} is ${total} bytes gzipped, over its budget of ${BUDGET} (largest: ${largest})`,
+    );
+  }
+  return `| ${urlPath(file)} | ${weights.length} | ${largest} | ${total} |`;
+});
 console.log(
   [
     '',
-    '| home page file | gzip (B) |',
-    '| --- | ---: |',
-    ...weights.map(([file, bytes]) => `| ${file} | ${bytes} |`),
-    `| total, budget ${BUDGET} | ${total} |`,
+    `| page | files | largest file, gzip (B) | total gzip (B), budget ${BUDGET} |`,
+    '| --- | ---: | --- | ---: |',
+    ...budget,
   ].join('\n'),
 );
-if (total > BUDGET) {
-  problems.push(
-    `the home page is ${total} bytes gzipped, over its budget of ${BUDGET}`,
-  );
-}
 
 if (problems.length) {
   console.error(`\nThe site is built, but:\n- ${problems.join('\n- ')}`);
