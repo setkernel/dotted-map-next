@@ -352,6 +352,7 @@ legend strong + code {
   grid-column: 1 / -1;
   order: 1;
   width: 100%;
+  margin: 0;
 }
 
 .controls :is(input:not([type]), input[type='number'], textarea) {
