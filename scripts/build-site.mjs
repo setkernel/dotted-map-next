@@ -1,7 +1,15 @@
 // Builds the site into _site/: site/ as it is, with each <!--map:NAME-->
-// in index.html replaced by the SVG the built package draws for MAPS[NAME].
+// in index.html replaced by the SVG the built package draws for MAPS[NAME],
+// and r/dotted-map.json, the React component as a shadcn registry item.
 // Usage: npm run build && npm run site
-import { cpSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { DottedMap } from '@setkernel/dotted-map-next';
 
 const SITE = new URL('../site/', import.meta.url);
@@ -200,6 +208,44 @@ writeFileSync(
 
 ${FAQ.map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n')}
 `,
+);
+
+// The React component as a shadcn registry item (ui.shadcn.com/docs/registry),
+// for `npx shadcn@latest add ${ORIGIN}/r/dotted-map.json`. Its content is
+// read from examples/react at each build, so the two cannot drift.
+const component = readFileSync(
+  new URL('../examples/react/dotted-map.tsx', import.meta.url),
+  'utf8',
+);
+// The item installs this package and nothing else, so the component may
+// import only React and this package.
+for (const [, from] of component.matchAll(
+  /^import\b[^;]*?from ['"]([^'"]+)['"]/gm,
+)) {
+  if (from !== 'react' && !`${from}/`.startsWith(`${pkg.name}/`)) {
+    throw new Error(`examples/react/dotted-map.tsx imports ${from}`);
+  }
+}
+mkdirSync(new URL('r/', OUT));
+writeFileSync(
+  new URL('r/dotted-map.json', OUT),
+  `${JSON.stringify(
+    {
+      $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+      name: 'dotted-map',
+      type: 'registry:ui',
+      title: 'Dotted Map',
+      description:
+        'The world, or the countries you name, drawn in dots or hexagons as an inline SVG, with pins. No hooks: it renders in a React Server Component.',
+      // The component calls the 2.0 API (className, countryColors, title).
+      dependencies: [`${pkg.name}@^2.0.0`],
+      files: [
+        { path: 'ui/dotted-map.tsx', content: component, type: 'registry:ui' },
+      ],
+    },
+    null,
+    2,
+  )}\n`,
 );
 
 writeFileSync(
