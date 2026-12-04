@@ -208,6 +208,35 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
     }
   });
 
+  it('adds no markup through a colour of the getSVG option countryColors, which throws an error that names it', () => {
+    const main = new DottedMap({ height: 6, countries: ['FRA'] });
+    for (const map of [build(), main]) {
+      for (const shape of SHAPES) {
+        expect(() =>
+          map.getSVG({ shape, countryColors: { FRA: payload } }),
+        ).toThrow(/^countryColors\.FRA must be a CSS colour, got /);
+      }
+    }
+  });
+
+  it('adds no markup through a code of the getSVG option countryColors, which is never written', () => {
+    for (const shape of SHAPES) {
+      const map = build();
+      map.addPin(PARIS);
+      // No group has the code, so nothing is coloured.
+      expectNoNewMarkup(
+        map.getSVG({ shape, countryColors: { [payload]: 'red' } }),
+        shape,
+      );
+    }
+    // The main entry knows every code, and refuses it.
+    expect(() =>
+      new DottedMap({ height: 6, countries: ['FRA'] }).getSVG({
+        countryColors: { [payload]: 'red' },
+      }),
+    ).toThrow(/^Invalid country codes: /);
+  });
+
   it.each(['color', 'radius'])(
     'adds no markup through the addPin option svgOptions.%s, which throws an error that names it',
     (option) => {
