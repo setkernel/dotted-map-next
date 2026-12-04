@@ -2,527 +2,552 @@
 
 A small JavaScript library that draws the world, a region or any country as an SVG of dots or hexagons, with pins.
 
-Website: https://dotted-world-map.com. Try every option, start from a preset and download the SVG in the [playground](https://dotted-world-map.com/#playground).
+[![npm version](https://img.shields.io/npm/v/@setkernel/dotted-map-next)](https://www.npmjs.com/package/@setkernel/dotted-map-next)
+[![CI](https://github.com/setkernel/dotted-map-next/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/setkernel/dotted-map-next/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/npm/l/@setkernel/dotted-map-next)](https://github.com/setkernel/dotted-map-next/blob/main/LICENSE)
+[![Bundle size: 43,699 B gzipped](https://img.shields.io/badge/bundle%2C%20gzipped-43%2C699%20B-blue)](https://github.com/setkernel/dotted-map-next/blob/main/docs/numbers.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/world-pins-circle-dark.svg" />
-  <img src="images/world-pins-circle-light.svg" width="100%" alt="The world in dots, with pins on New York, Paris and Tokyo" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/world-pins-circle-dark.svg" />
+  <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/world-pins-circle-light.svg" width="840" alt="The world in dots, with pins on New York, Paris and Tokyo" />
 </picture>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/africa-hexagon-dark.svg" />
-  <img src="images/africa-hexagon-light.svg" height="160" alt="Africa in hexagons" />
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/europe-circle-dark.svg" />
-  <img src="images/europe-circle-light.svg" height="160" alt="Europe in dots" />
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/jpn-hexagon-dark.svg" />
-  <img src="images/jpn-hexagon-light.svg" height="160" alt="Japan in hexagons" />
-</picture>
+## Quick start
 
-These maps are the 2.0 defaults, drawn by `scripts/render-gallery.mjs` into `images/`.
-
-[![npm version](https://badge.fury.io/js/@setkernel%2Fdotted-map-next.svg)](https://www.npmjs.com/package/@setkernel/dotted-map-next)
-[![CI](https://github.com/setkernel/dotted-map-next/workflows/🔄%20Continuous%20Integration/badge.svg)](https://github.com/setkernel/dotted-map-next/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node.js Version](https://img.shields.io/node/v/@setkernel/dotted-map-next.svg)](https://nodejs.org/)
-[![NPM Downloads](https://img.shields.io/npm/dm/@setkernel/dotted-map-next.svg)](https://www.npmjs.com/package/@setkernel/dotted-map-next)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue.svg)](https://www.typescriptlang.org/)
-
-## Installation
-
-Requires Node.js 20 or later.
-
-```bash
+```sh
 npm install @setkernel/dotted-map-next
 ```
 
-## Quick Start
-
 ```js
-const fs = require('fs');
-const { DottedMap } = require('@setkernel/dotted-map-next');
-// Or in the browser: import { DottedMap } from '@setkernel/dotted-map-next';
+import { writeFileSync } from 'node:fs';
+import { DottedMap } from '@setkernel/dotted-map-next';
 
-const map = new DottedMap({ height: 60, grid: 'diagonal' });
-
-map.addPin({
-  lat: 40.73061,
-  lng: -73.935242,
-  svgOptions: { color: '#d6ff79', radius: 0.4 },
-});
-map.addPin({
-  lat: 48.8534,
-  lng: 2.3488,
-  svgOptions: { color: '#fffcf2', radius: 0.4 },
-});
-
-const svgMap = map.getSVG({
-  radius: 0.22, // In grid units: at 0.5 a dot touches the next one (default: 0.3)
-  color: '#423B38',
-  shape: 'circle',
-  backgroundColor: '#020300',
-});
-
-fs.writeFileSync('./map.svg', svgMap);
+const svg = new DottedMap({ height: 60 }).getSVG();
+writeFileSync('map.svg', svg);
 ```
 
-`DottedMap` is also the default export of both entries, as in 1.x: `import DottedMap from '@setkernel/dotted-map-next'` and `require('@setkernel/dotted-map-next').default` give the same class.
+`map.svg` is the world in dots. With no options they are drawn in `currentColor`, so they are black in a file and take the text colour inside a page. On a server it needs Node.js 22.12 or later; it also runs in edge functions and browsers.
 
-## Performance
+Try every option, start from a preset and copy the code in the [playground](https://dotted-world-map.com/#playground).
 
-The first map with given settings computes its grid: each grid cell is tested against the country polygons whose bounding box holds it, and a cell in open sea against none. The grid is then cached.
+## Gallery
 
-Build time of the world map, `new DottedMap({ height, grid })` in a fresh process (median of 5 runs, Node 26.13.1, Intel Core i7-14700):
+<table>
+  <tr>
+    <td colspan="2" align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/world-hexagon-dark.svg" />
+        <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/world-hexagon-light.svg" width="380" alt="The world in hexagons" />
+      </picture>
+      <br /><code>shape: 'hexagon'</code>
+    </td>
+    <td colspan="2" align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/world-highlight-circle-dark.svg" />
+        <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/world-highlight-circle-light.svg" width="380" alt="The world in dots, with the United States, Brazil, France, India, Japan and Australia in blue" />
+      </picture>
+      <br /><code>countryColors</code>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/europe-circle-dark.svg" />
+        <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/europe-circle-light.svg" height="170" alt="Europe in dots" />
+      </picture>
+      <br /><code>region</code>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/jpn-hexagon-dark.svg" />
+        <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/jpn-hexagon-light.svg" height="170" alt="Japan in hexagons" />
+      </picture>
+      <br /><code>countries: ['JPN']</code>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/bra-circle-dark.svg" />
+        <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/bra-circle-light.svg" height="170" alt="Brazil in dots" />
+      </picture>
+      <br /><code>countries: ['BRA']</code>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/ind-hexagon-dark.svg" />
+        <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/ind-hexagon-light.svg" height="170" alt="India in hexagons" />
+      </picture>
+      <br /><code>countries: ['IND']</code>
+    </td>
+  </tr>
+</table>
 
-| `height`, `grid` | dots | first build |
-|---|---|---|
-| 60, vertical | 2,701 | 31 ms |
-| 60, diagonal | 3,085 | 34 ms |
-| 200, vertical | 29,563 | 200 ms |
-| 200, diagonal | 34,167 | 253 ms |
+The library drew every map on this page: `scripts/render-gallery.mjs` writes them into [`images/`](https://github.com/setkernel/dotted-map-next/tree/main/images), in light and dark.
 
-Before the bounding-box check the same four maps took 239 ms, 272 ms, 2,524 ms and 2,906 ms on that machine.
+## Recipes
 
-### Caching
+Each recipe is complete: paste it into a project that has the package installed. The [guides](https://dotted-world-map.com/#guides) show more, with the map each example draws.
 
-A later map with the same settings reads its grid from the cache instead of building it again.
+### Plain HTML
 
-The cache holds at most 16 grids, one for each combination of `height`, `width`, `countries`, `region` and `grid`. The 17th pushes out the least recently used one, which is computed again the next time it is asked for. `getMapJSON()` reads and fills the same cache as `new DottedMap()`.
+```html
+<div id="map"></div>
+<script type="module">
+  import { DottedMap } from 'https://cdn.jsdelivr.net/npm/@setkernel/dotted-map-next@2/+esm';
 
-`clearCache()` empties the cache, for a server that wants the memory back or a test that needs a cold start:
-
-```js
-import DottedMap, { clearCache } from '@setkernel/dotted-map-next';
-
-new DottedMap({ height: 60 }); // computed
-new DottedMap({ height: 60 }); // from the cache
-clearCache();
-new DottedMap({ height: 60 }); // computed again
+  const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
+  document.querySelector('#map').innerHTML = svg;
+</script>
 ```
 
-## Framework Integration
+With a build step, such as Vite, esbuild or webpack, install the package and import it by name instead: `import { DottedMap } from '@setkernel/dotted-map-next';`. In the browser, [the precomputed entry](#precomputed-maps-the-without-countries-entry) is the smaller download.
 
-### React Integration
+### React
+
+[`examples/react/dotted-map.tsx`](https://github.com/setkernel/dotted-map-next/blob/main/examples/react/dotted-map.tsx) is a React component in the shadcn format: one file, with this package as its one dependency. One command adds it to your project as `components/ui/dotted-map.tsx`:
+
+```bash
+npx shadcn@latest add https://dotted-world-map.com/r/dotted-map.json
+```
+
+```tsx
+import { DottedMap } from '@/components/ui/dotted-map';
+
+<DottedMap
+  title="Our offices"
+  className="text-neutral-300 dark:text-neutral-700"
+  pins={[{ lat: 51.51, lng: -0.13, label: 'London', color: '#f97316' }]}
+/>;
+```
+
+It has no hooks and no `"use client"`, so in a React Server Component the browser gets the SVG and none of the library. [`examples/react`](https://github.com/setkernel/dotted-map-next/tree/main/examples/react) has its props, an "our offices" section and a variant for client components.
+
+Or render the SVG string yourself in a server component, the default in the Next.js App Router. The map is drawn on the server, and the library is not sent to the browser:
+
 ```jsx
-import DottedMap from '@setkernel/dotted-map-next';
+import { DottedMap } from '@setkernel/dotted-map-next';
 
-const MyMapComponent = () => {
-  const map = new DottedMap({ height: 60, grid: 'diagonal' });
-  
-  // Add your pins
-  map.addPin({ lat: 40.7, lng: -74.0, svgOptions: { color: '#ff0000' } });
-  
-  const svgString = map.getSVG({ shape: 'circle', backgroundColor: '#f0f0f0' });
-  
-  return (
-    <div dangerouslySetInnerHTML={{ __html: svgString }} />
-  );
+export function WorldMap() {
+  const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
+  return <div dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+```
+
+A client component, which draws again when its pins change:
+
+```jsx
+'use client';
+
+import { useMemo } from 'react';
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+export function PinMap({ pins }) {
+  const svg = useMemo(() => {
+    const map = new DottedMap({ height: 60 });
+    for (const pin of pins) map.addPin(pin);
+    return map.getSVG({ title: 'Our offices' });
+  }, [pins]);
+  return <div dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+```
+
+Keep the pins in a constant or in state, such as `const offices = [{ lat: 51.5072, lng: -0.1276 }]`, and render `<PinMap pins={offices} />`: the map is drawn again only when `pins` changes. Guide: [React](https://dotted-world-map.com/react/).
+
+### Vue
+
+```vue
+<script setup>
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
+</script>
+
+<template>
+  <div v-html="svg" />
+</template>
+```
+
+For pins, a country list and themes, copy [`examples/vue/DottedMap.vue`](https://github.com/setkernel/dotted-map-next/blob/main/examples/vue/DottedMap.vue): one single-file component with the React component's props, drawn on the server in Nuxt and Vite SSR. [`examples/vue`](https://github.com/setkernel/dotted-map-next/tree/main/examples/vue) has its usage and a variant for client-only apps. Guide: [Vue and Nuxt](https://dotted-world-map.com/vue/).
+
+### Svelte
+
+[`examples/svelte/DottedMap.svelte`](https://github.com/setkernel/dotted-map-next/blob/main/examples/svelte/DottedMap.svelte) is a Svelte 5 component with the same props as the [React component](#react): one file to copy into `src/lib/`, with this package as its one dependency. It has no `onMount`, so SvelteKit draws the map on the server or in a prerendered page, and a class on it themes the dots:
+
+```svelte
+<DottedMap
+  title="Our offices"
+  class="text-neutral-300 dark:text-neutral-700"
+  pins={[{ lat: 51.51, lng: -0.13, label: 'London', color: '#f97316' }]}
+/>
+```
+
+[`examples/svelte`](https://github.com/setkernel/dotted-map-next/tree/main/examples/svelte) has its props and a variant for client-only apps. Or render the SVG string yourself:
+
+```svelte
+<script>
+  import { DottedMap } from '@setkernel/dotted-map-next';
+
+  const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
+</script>
+
+{@html svg}
+```
+
+Guide: [Svelte](https://dotted-world-map.com/svelte/).
+
+### Astro
+
+```astro
+---
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
+---
+
+<Fragment set:html={svg} />
+```
+
+Astro draws the map when it builds or renders the page, and the page ships no script for it. [`examples/astro/DottedMap.astro`](https://github.com/setkernel/dotted-map-next/blob/main/examples/astro/DottedMap.astro) is a component to copy, with the same props as the [React one](#react); [`examples/astro`](https://github.com/setkernel/dotted-map-next/tree/main/examples/astro) has its usage and an endpoint that serves the map as an image. Guide: [Astro](https://dotted-world-map.com/astro/).
+
+### Next.js
+
+The [React server component](#react) works in `app/` as it is. To serve the map as an image, add a route handler in `app/world.svg/route.js`. Next.js renders it once, at build time:
+
+```js
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+export const dynamic = 'force-static';
+
+export function GET() {
+  const svg = new DottedMap({ height: 60 }).getSVG({ color: '#8c959f' });
+  return new Response(svg, { headers: { 'content-type': 'image/svg+xml' } });
+}
+```
+
+Then use `<img src="/world.svg" alt="World map" />` on any page. Guide: [Next.js](https://dotted-world-map.com/nextjs/).
+
+### Node.js: write a file
+
+CommonJS and ES modules both work:
+
+```js
+const { writeFileSync } = require('node:fs');
+const { DottedMap } = require('@setkernel/dotted-map-next');
+
+const map = new DottedMap({ height: 60 });
+map.addPin({ lat: 52.52, lng: 13.405 });
+writeFileSync('berlin.svg', map.getSVG({ color: '#1f2328', title: 'Berlin on a world map' }));
+```
+
+### An edge function
+
+A module worker, the format Cloudflare Workers runs. The map is drawn once, when the worker starts:
+
+```js
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+const svg = new DottedMap({ height: 60 }).getSVG({ color: '#8c959f' });
+
+export default {
+  fetch() {
+    return new Response(svg, { headers: { 'content-type': 'image/svg+xml' } });
+  },
 };
 ```
 
-## Bundle Size Optimization
+Guide: [server and edge](https://dotted-world-map.com/server-and-edge/).
 
-### Precomputing the map
+### Precomputed maps: the `without-countries` entry
 
-For browser and React Native apps, you can precompute the grid to reduce bundle size and improve performance:
-
-```js
-// Step 1: Precompute during development
-const { getMapJSON } = require('@setkernel/dotted-map-next');
-
-const mapJsonString = getMapJSON({ height: 60, grid: 'diagonal' });
-console.log(mapJsonString);
-// Save this string to a file for your frontend
-```
-
-The string is a compact JSON object with a format version. This is France at `height: 8` on the vertical grid:
-
-```json
-{"version":2,"grid":"vertical","width":8,"height":8,"region":{"lat":{"min":41.38,"max":51.149},"lng":{"min":-4.592,"max":9.56}},"rows":[[],[4,1],[2,6],[1,6],[2,5],[2,5],[2,5],[4,1]],"countries":["FRA"],"countryRuns":[0,29]}
-```
-
-`rows` has one array for each row of the grid, from the top. A row lists its runs of dots from the left, two numbers for each run: the column of its first dot, then the number of dots in it. `[2,6]` is six dots, in columns 2 to 7. `countries` lists the codes of the countries that have dots, in the order of their first dot, and `countryRuns` gives each dot its country, in the order of `rows`: two numbers for each run of dots in one country, the index of the country in `countries`, then the number of dots. `[0,29]` is all 29 dots in France. The `without-countries` entry rebuilds every dot, its country and the projection from these fields, so nothing else is stored. A map without `countries` and `countryRuns` is drawn with every dot in one `<g>`, with no `data-country`.
-
-The world map without the country polygons, in bytes, in the format of 1.x and in this one. The country of each dot (`countries` and `countryRuns`) is 60 to 67% of it:
-
-| `height`, `grid` | 1.x format | 2.0 | 2.0 gzipped |
-| --- | ---: | ---: | ---: |
-| 60, vertical | 64,429 | 5,688 | 2,234 |
-| 60, diagonal | 124,511 | 6,356 | 2,430 |
-| 200, vertical | 767,944 | 21,879 | 7,448 |
-| 200, diagonal | 1,440,881 | 25,161 | 8,294 |
-
-`getMapJSON` leaves the country polygons out, because only `avoidOuterPins` reads them and they are nearly all of the data: the world map at `height: 60` on the default grid is 6.4 KB without them and 182 KB with them. Pass `avoidOuterPins: true` to `getMapJSON` only when the app builds the map with `avoidOuterPins: true`:
+The first map with given settings computes its grid. Compute it once, at build time:
 
 ```js
-const mapJsonString = getMapJSON({ height: 60, grid: 'diagonal', avoidOuterPins: true });
-```
-
-`new DottedMap({ map, avoidOuterPins: true })` from the `without-countries` entry throws when `map` has no polygons. The error says to pass `avoidOuterPins: true` to `getMapJSON`.
-
-```js
-// Step 2: Use lightweight version in your app
-import DottedMap from '@setkernel/dotted-map-next/without-countries';
-import MyMapString from './myMap'; // Your precomputed map data
-
-const MyComponent = () => {
-  // Super fast because it's precomputed ⚡️
-  const map = new DottedMap({ map: JSON.parse(MyMapString) });
-
-  map.addPin({
-    lat: 40.73061,
-    lng: -73.935242,
-    svgOptions: { color: '#d6ff79', radius: 0.4 },
-  });
-
-  const svgMap = map.getSVG({
-    radius: 0.22, // In grid units: at 0.5 a dot touches the next one
-    color: '#423B38',
-    shape: 'circle',
-    backgroundColor: '#020300',
-  });
-
-  return (
-    <div>
-      <img src={`data:image/svg+xml;utf8,${encodeURIComponent(svgMap)}`} />
-    </div>
-  );
-};
-```
-
-Upgrading from 1.x: regenerate every precomputed map with `getMapJSON` from 2.0. A map made by 1.x has no `version`, and the `without-countries` entry refuses it: `new DottedMap({ map })` throws `map.version must be 2, got undefined: regenerate the map with getMapJSON from 2.x`. Code that read fields of the JSON itself, such as `points` or `X_MIN`, must change: the format holds only the fields shown above, and `poly` with `avoidOuterPins: true`. A map whose fields are not what `getMapJSON` writes throws an error that names the field.
-
-### Bundle Size Comparison
-| Bundle | Minified | Gzipped | Use Case |
-|--------|---------:|--------:|----------|
-| `@setkernel/dotted-map-next` | 264 KB | 108 KB | Full functionality with countries |
-| `@setkernel/dotted-map-next/without-countries` | 6.9 KB | 3.4 KB | Precomputed maps only |
-| A precomputed world map (`height: 60`, default grid, no polygons) | 6.4 KB | 2.4 KB | The data the `without-countries` entry reads (1.x format: 125 KB, 16 KB gzipped) |
-
-The bundle sizes are those of the CommonJS builds; the ES modules are a little smaller.
-
-## API Reference
-
-### Constructor Options
-
-```js
-import DottedMap from '@setkernel/dotted-map-next';
-
-const map = new DottedMap({
-  height: 60,           // Map height in points
-  width: 100,           // Map width in points (specify either height or width)
-  countries: ['USA', 'CAN'], // Country codes (see countries.geo.json)
-  region: {             // Custom region bounds
-    lat: { min: 20, max: 50 },
-    lng: { min: -130, max: -60 }
-  },
-  grid: 'diagonal',     // 'diagonal' (default) | 'vertical' (the 1.x default)
-  avoidOuterPins: false // Prevent pins outside region/countries
-});
-```
-
-### Methods
-
-#### `map.addPin(options)`
-Add a pin to the map.
-
-```js
-const pin = map.addPin({
-  lat: 40.7589,         // Latitude
-  lng: -73.9851,        // Longitude
-  svgOptions: {         // Visual options
-    color: '#ff0000',   // Pin color
-    radius: 0.4         // Pin size in grid units: see `radius` under map.getSVG(options)
-  },
-  data: { name: 'NYC' } // Custom data
-});
-```
-
-Every `svgOptions` can be left out. A pin with no `svgOptions.radius` is drawn at twice the map's `radius`, so `map.addPin({ lat, lng })` is a dot of 0.6 on dots of 0.3, and with `getSVG({ radius: 0.22 })` it is 0.44. A pin with no `svgOptions.color` is drawn in the map's `color`. A pin's own `svgOptions.radius` is drawn as given, `0` too.
-
-Upgrading from 1.x: a pin with no `svgOptions.radius` was drawn at the map's `radius`, the same size as a dot, so it could not be seen. To keep that, pass the map's radius as the pin's `svgOptions.radius`.
-
-#### `map.getPin(coordinates)`
-Get pin coordinates for a lat/lng position.
-
-```js
-const pin = map.getPin({ lat: 40.7589, lng: -73.9851 });
-// Returns: { x, y, lat, lng }
-```
-
-#### `map.getPoints()`
-Get all points on the map.
-
-```js
-const points = map.getPoints();
-// Returns: a dot of the grid as { x, y }, a pin as { x, y, lat, lng, data?, svgOptions? }
-```
-
-Only a pin has `lat`, `lng`, `data` and `svgOptions`. In TypeScript a point is `GridDot | Point`, and a check such as `point.lat !== undefined` narrows it to a pin's `Point`.
-
-#### `map.getSVG(options)`
-Generate SVG string. Every option can be left out, and so can the argument: `map.getSVG()` draws circles of radius 0.3 in `currentColor`. An SVG that is inline in a page then takes the page's text colour; in a file or an `<img>` it is black.
-
-```js
-const svg = map.getSVG({
-  shape: 'circle',          // 'circle' | 'hexagon' (default: 'circle')
-  backgroundColor: '#f0f0f0', // Background color (default: 'transparent')
-  color: '#333333',         // Point color (default: 'currentColor')
-  radius: 0.3,              // Point size in grid units, a finite number of 0 or more (default: 0.3); see below
-  title: 'Offices',         // The map's name for screen readers (default: none)
-  description: 'Our 4 offices', // What the map shows, for screen readers; needs a title (default: none)
-  className: 'w-full text-slate-400', // The class of the root <svg> (default: none)
-  countryColors: { FRA: '#e11d48' } // A colour for the dots of each country listed (default: none); see below
-});
-```
-
-`radius` is in grid units: one unit is the distance between two neighbouring dots in a row, so at `0.5` a dot touches the neighbouring dot. The default is `0.3` for both shapes, which leaves a gap of 0.4 between two dots. It means the same size for both shapes:
-
-| `shape` | `radius` is | A dot is | At `radius: 0.5` |
-| --- | --- | --- | --- |
-| `'circle'` | the radius of the circle | 2 × `radius` wide and tall | a circle touches the next one in its row |
-| `'hexagon'` | the distance from the centre to the middle of a side | 2 × `radius` wide, and 4 × `radius` ÷ √3 (about 2.31 × `radius`) tall | on the diagonal grid, the hexagons tile edge to edge |
-
-A hexagon has a corner straight up, a corner straight down, and a flat side on the left and on the right. Its corners are at `(x, y ± 2r/√3)` and `(x ± r, y ± r/√3)`, so it wraps exactly around the circle of the same `radius`. A pin's `svgOptions.radius` means the same.
-
-Upgrading from 1.x: `radius` defaults to `0.3` (1.x: `0.5`), so pass `radius: 0.5` to keep dots that touch. A hexagon is drawn smaller for the same `radius`. 1.x put its corners 2 × `radius` from the centre, which is √3 times (about 1.73) the size above. Multiply a hexagon's `radius`, and a pin's `svgOptions.radius` on a hexagon map, by 1.732 to keep the same picture: `0.22` becomes `0.38`. A circle of a given `radius` is drawn as before.
-
-`title` and `description` say what a screen reader gets:
-
-- With a `title`, the map is one named image. The root has `role="img"` and `aria-label` with the title, a `<title>` is its first child, and a `<desc>` with the `description` follows when there is one:
-  `<svg … role="img" aria-label="Offices"><title>Offices</title><desc>Our 4 offices</desc>…`
-- Without a `title`, the root has `aria-hidden="true"`: an unnamed picture of dots is decoration, and a screen reader skips it. Thousands of unnamed shapes are not read out. A `title` that is empty or only white space counts as none, and a `description` is written only with a `title`.
-
-Pass a `title` when the map carries meaning, such as office locations. A map inside an element that has its own label, or in an `<img>` with an `alt`, needs none. Both texts are trimmed and XML-escaped, and the characters XML cannot hold (such as NUL) are left out. A `title` or a `description` that is not a string throws a `TypeError` that names the option.
-
-`className` sets the `class` of the root `<svg>`, so utility classes or a CSS module can size and theme the map with no change to the string: `map.getSVG({ className: 'w-full text-slate-400' })` gives `<svg … class="w-full text-slate-400" …>`. It is trimmed and XML-escaped, and the characters XML cannot hold are left out. Without it, or when it is empty or only white space, the root has no `class`. No other element has a `class` or an `id`. A `className` that is not a string throws a `TypeError` that names the option.
-
-The dots of each country are in a group of their own, and every pin is in one group after them, so the page's CSS and scripts can reach them:
-
-```svg
-<svg …><g fill="currentColor"><g data-country="USA">…</g><g data-country="CAN">…</g>…<g data-pin="">…</g></g></svg>
-```
-
-`data-country` is the country's code, as in `countries` (`FRA`). The groups come in the order of each country's first drawn dot, from the top, and a country with no dot on the map has no group. A pin replaces the dot under it. `<g data-pin="">` is written on a map with no pin too.
-
-With the default `color`, each dot takes the colour of its group, so three lines of CSS highlight countries on a map inside `.map`:
-
-```css
-.map { color: #8c959f; }
-.map [data-country='FRA'],
-.map [data-country='DEU'] { color: #0969da; }
-```
-
-A `color` passed to `getSVG()` is the dots' `fill`: set `fill` in place of `color` in these rules to override it. One listener on `.map` handles hover and click for every country: `event.target.closest('[data-country]')?.dataset.country`.
-
-Page CSS cannot reach an SVG used as a file, an `<img>` or a CSS background: a social image, an export, an email. There, `countryColors` writes the colours into the SVG. It maps a country's code to a CSS colour, so it covers both a highlight and a simple choropleth:
-
-```js
-map.getSVG({ color: '#8c959f', countryColors: { FRA: '#0969da', DEU: '#0969da' } });
-// <g fill="#8c959f">…<g data-country="FRA" fill="currentColor" color="#0969da">…</g>…
-```
-
-Each colour is checked as `color` is, and goes on the country's group as its `color`, with `fill="currentColor"` so that it shows whatever the map's `color` is. No dot and no pin gets a `fill` from it: a pin stays in its own colour or the map's. A code that is not in `countries.geo.json` throws the same `Invalid country codes: …` error as the constructor's `countries`; the `without-countries` entry has no list of codes, so there a code that no group has colours nothing. A country with no dots on the map draws nothing. A `countryColors` that is not an object throws a `TypeError` that names it.
-
-Use CSS on `data-country` for a map inline in a page: it follows the page's theme, and hover needs no new SVG. Use `countryColors` when the SVG leaves the page. CSS on the group still wins over `countryColors`, so the two can be mixed.
-
-A colour (`color`, `backgroundColor`, each colour of `countryColors` and a pin's `svgOptions.color`) is written as given when it is one of:
-
-- a hex colour of 3, 4, 6 or 8 digits: `#abc`, `#abcd`, `#a1b2c3`, `#a1b2c3d4`;
-- a word of letters: a named colour, `currentColor`, `transparent`, `inherit`;
-- `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()`, `color-mix()` or `var()`, such as `rgb(0 0 0 / 50%)`, `oklch(60% 0.15 50)` or `var(--dot)`. Inside the brackets it takes letters, digits, spaces, balanced brackets and `. , % / + - #`, and never `url(`.
-
-Anything else throws: see [Options that cannot be drawn](#options-that-cannot-be-drawn).
-
-### Static Methods
-
-#### `getMapJSON(options)`
-Precompute map data for lightweight bundle.
-
-```js
+import { writeFileSync } from 'node:fs';
 import { getMapJSON } from '@setkernel/dotted-map-next';
 
-const mapData = getMapJSON({ height: 60, grid: 'diagonal' });
+writeFileSync('world.json', getMapJSON({ height: 60 }));
 ```
 
-It takes the map options of `new DottedMap()` and returns a JSON string in the versioned format that [Precomputing the map](#precomputing-the-map) describes. With `avoidOuterPins: true` the result also holds the country polygons, which `avoidOuterPins` needs on a precomputed map.
-
-#### `clearCache()`
-Empties the cache of computed grids, which holds at most 16 of them (see [Performance](#performance)). It takes no argument and returns nothing.
+Then draw it with the `without-countries` entry, which holds no country data:
 
 ```js
-import { clearCache } from '@setkernel/dotted-map-next';
+import { DottedMap } from '@setkernel/dotted-map-next/without-countries';
+import world from './world.json' with { type: 'json' };
 
-clearCache();
+const svg = new DottedMap({ map: world }).getSVG({ title: 'World map' });
 ```
 
-### TypeScript
+Bundled with its dependencies and this map, it is 7,680 bytes gzipped, against 43,699 bytes for the main entry. The map's settings are fixed when it is computed; pins and every `getSVG()` option still work. If the map uses `avoidOuterPins: true`, pass it to `getMapJSON` too.
 
-`DottedMap` is a class in both entries, exported by name and by default: `new DottedMap(…) instanceof DottedMap` is `true`. The types of its arguments and results are named exports of the entry they belong to:
+### An `<img>` or a CSS background
 
-```ts
+```js
 import { DottedMap } from '@setkernel/dotted-map-next';
-import type { GridDot, Pin, Point, Region, SvgSettings } from '@setkernel/dotted-map-next';
+
+const svg = new DottedMap({ height: 60 }).getSVG({ color: '#8c959f' });
+const src = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+// <img src={src} alt="World map" />, or in CSS: background-image: url("…")
 ```
 
-| Type | What it is |
-| --- | --- |
-| `Settings`, `MapSettings` | `Settings` is the argument of `new DottedMap()` and of `getMapJSON()`, and `MapSettings` is the same without `avoidOuterPins`. Main entry only. |
-| `WithoutCountriesSettings` | The argument of `new DottedMap()` in the `without-countries` entry. That entry only. |
-| `MapData` | A precomputed map: `JSON.parse(getMapJSON(…))`. |
-| `Region` | A `region`: `{ lat: { min, max }, lng: { min, max } }`. |
-| `Pin`, `SvgOptions` | The argument of `addPin()` and `getPin()`, and its `svgOptions`. |
-| `Point` | The point of a pin: what `addPin()` and `getPin()` return, with `x`, `y`, `lat`, `lng`, `data?` and `svgOptions?`. |
-| `GridDot` | A dot of the grid: `{ x, y }`. `getPoints()` returns `(GridDot \| Point)[]`. |
-| `SvgSettings` | The argument of `getSVG()`. |
+An SVG in an `<img>` or a CSS background cannot see the page's CSS, so give it a `color`. With the default, `currentColor`, it is black.
 
-The type argument of a map is the type of its pins' `data`. `Pin` and `Point` take the same argument:
-
-```ts
-interface Office {
-  name: string;
-}
-
-const map = new DottedMap<Office>({ height: 60 });
-const point = map.addPin({ lat: 48.8534, lng: 2.3488, data: { name: 'Paris' } });
-point?.data?.name; // string | undefined
-map.getPoints(); // (GridDot | Point<Office>)[]
-
-map.addPin({ lat: 40.73061, lng: -73.935242, data: { nmae: 'New York' } });
-// error TS2353: Object literal may only specify known properties, and 'nmae' does not exist in type 'Office'.
-```
-
-A map with no type argument takes any `data`, and gives it back as `unknown`.
-
-Upgrading from 1.x: `data` was `any`, so write `new DottedMap<MyData>(…)` where the code reads `point.data`. `const { DottedMap } = require(…)` may replace `require(…).default`. Build a map with `new`: a class throws when it is called without, and 1.x did not. A method that is read off a map still works without it, as in `const { getSVG } = map`. `getPoints()` returns `(GridDot | Point)[]` (1.x: `Point[]`, though a dot never had `lat` or `lng`): check `point.lat !== undefined` before reading a pin's `lat`, `lng` or `data`.
-
-## Security Features
-
-### Escaped Output
-Every string written into the SVG is escaped, and every number written is a finite number, so no option can add markup or script to the output.
-
-### Options that cannot be drawn
-A colour, a radius or a shape that cannot be drawn is not replaced by a default. `getSVG()` and `addPin()` throw an error whose message names the option, and nothing is written or stored:
-
-| Option | Valid | Error |
-| --- | --- | --- |
-| `shape` | `'circle'` or `'hexagon'`. | `RangeError`; `TypeError` when it is not a string |
-| `color`, `backgroundColor`, `svgOptions.color`, each colour of `countryColors` (named as `countryColors.FRA`) | A colour in CSS syntax: the forms are listed under [`map.getSVG(options)`](#mapgetsvgoptions). | `RangeError`; `TypeError` when it is not a string |
-| `radius`, `svgOptions.radius` | A finite number of 0 or more. A string such as `'5px'` is not read as a number. | `TypeError` when it is not a finite number; `RangeError` when it is negative |
-
-A pin's `svgOptions` are checked in `addPin()`, so the error points at the pin. `getSVG()` checks them again when it writes them, for a point that changed after it was added.
+### Pins
 
 ```js
-try {
-  map.addPin({
-    lat: 40.7,
-    lng: -73.9,
-    svgOptions: { color: 'javascript:alert(1)' },
-  });
-} catch (error) {
-  console.error(error.message); // 'svgOptions.color must be a CSS colour, got "javascript:alert(1)"'
-}
+import { DottedMap } from '@setkernel/dotted-map-next';
 
-try {
-  map.getSVG({ color: '#12345' });
-} catch (error) {
-  console.error(error.message); // 'color must be a CSS colour, got "#12345"'
-}
-
-try {
-  map.getSVG({ radius: '5px' });
-} catch (error) {
-  console.error(error.message); // 'radius must be a finite number, got "5px"'
-}
-
-try {
-  map.getSVG({ shape: 'square' });
-} catch (error) {
-  console.error(error.message); // "shape must be 'circle' or 'hexagon', got \"square\""
-}
+const map = new DottedMap({ height: 60 });
+map.addPin({ lat: 40.7128, lng: -74.006, data: { name: 'New York' } });
+map.addPin({ lat: 35.6762, lng: 139.6503, svgOptions: { color: '#e8590c', radius: 0.6 } });
+const svg = map.getSVG({ color: '#8c959f', title: 'Our offices' });
 ```
 
-Upgrading from 1.x: the default `color` is `currentColor` (1.x wrote `current`, which is not a colour, and browsers drew black), so pass `color: '#000'` to keep black dots when the SVG is inline in a page whose text is not black. A colour, a radius or a shape that 1.x replaced without a word by `#000000`, `0.5` or circles now throws: fix the value, or catch the error where the value comes from user input. A radius above 1000 is drawn as given. A pin's `svgOptions.radius` of `0` is drawn with `r="0"` (1.x drew the map's radius): leave it out to get the default, twice the map's radius. `getSVG()` can be called with no argument.
+A pin takes the grid cell nearest to it. Without `svgOptions` it is drawn larger than a dot, in the map's colour. `getPoints()` gives back each pin with its `data`. With `avoidOuterPins: true` on the map, a pin at sea is not drawn and `addPin` returns `undefined`. Guide: [pins](https://dotted-world-map.com/pins/).
 
-### Input Validation
-`new DottedMap()` and `getMapJSON()` check their settings and throw before any map is computed:
-
-| Setting | Limit | Error |
-| --- | --- | --- |
-| `height`, `width` | Each one given must be a finite number above 0 (`NaN`, `Infinity`, `0` and negative numbers are refused). At least one is required. | `RangeError`; `Error` when both are missing |
-| `region.lat.min`, `region.lat.max` | Between −85.0511287798066 and 85.0511287798066, the Web Mercator latitude range. The projection has no value at the poles. | `RangeError` |
-| `region.lng.min`, `region.lng.max` | Between −180 and 180. | `RangeError` |
-| Grid size | At most 1,000,000 cells (columns × rows). The world map reaches it at a height of about 690 on the vertical grid and about 640 on the diagonal grid, which has more rows. | `RangeError` |
-| `countries` | An array of country codes: the ids of `countries.geo.json`, which are ISO 3166-1 alpha-3 codes in capitals (`FRA`). Northern Cyprus and Somaliland have no ISO code: they are `CYN` and `SOL`. Kosovo is `CS-KM`. | `Error` |
-| `grid` | `'diagonal'` (the default) or `'vertical'` (the default in 1.x). | `Error` |
-
-A map of `countries` without a `region` uses the countries' own bounding box, which may pass the latitude limit (Antarctica does).
+### One country
 
 ```js
-try {
-  new DottedMap({ height: NaN });
-} catch (error) {
-  console.error(error.message); // "height must be a positive finite number, got NaN"
-}
+import { DottedMap } from '@setkernel/dotted-map-next';
 
-try {
-  new DottedMap({
-    height: 60,
-    region: { lat: { min: -90, max: 90 }, lng: { min: -180, max: 180 } },
-  });
-} catch (error) {
-  console.error(error.message); // "region.lat.min must be between -85.0511287798066 and 85.0511287798066, got -90"
-}
+const map = new DottedMap({ height: 60, countries: ['FRA'] });
+const svg = map.getSVG({ title: 'Map of France' });
+```
 
-try {
-  new DottedMap({ height: 2000 });
-} catch (error) {
-  console.error(error.message); // "The map grid has 4204 columns × 2310 rows = 9711240 cells, above the limit of 1000000: lower height or width"
-}
+`countries` takes ISO 3166-1 alpha-3 codes, and the map fits their bounding box. For a box of your own, pass `region: { lat: { min, max }, lng: { min, max } }` instead.
 
-try {
-  new DottedMap({ height: 60, countries: ['INVALID'] });
-} catch (error) {
-  console.error(error.message); // "Invalid country codes: INVALID"
-}
+### Highlighted countries
 
-try {
-  new DottedMap({ height: 60, countries: ['-99'] });
-} catch (error) {
-  console.error(error.message); // "Invalid country codes: -99 (-99 was the id of two territories: use CYN for Northern Cyprus or SOL for Somaliland)"
+Each country's dots are in a `<g data-country="…">`. On a map inline in a page, CSS colours them:
+
+```js
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+const svg = new DottedMap({ height: 60 }).getSVG({ className: 'markets', title: 'Our markets' });
+```
+
+```css
+.markets { color: #8c959f; }
+.markets [data-country='BRA'],
+.markets [data-country='IND'] { color: #e8590c; }
+```
+
+For an SVG that leaves the page, such as a file, an `<img>` or an email, `countryColors` writes the colours into it:
+
+```js
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+const svg = new DottedMap({ height: 60 }).getSVG({
+  color: '#8c959f',
+  countryColors: { BRA: '#e8590c', IND: '#e8590c' },
+});
+```
+
+Guide: [highlight countries](https://dotted-world-map.com/highlight-countries/).
+
+### Dark mode with CSS only
+
+Put the SVG inline in the page and leave `color` out:
+
+```js
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+const svg = new DottedMap({ height: 60 }).getSVG({ className: 'world-map', title: 'World map' });
+```
+
+```css
+.world-map { color: #1f2328; }
+
+@media (prefers-color-scheme: dark) {
+  .world-map { color: #e6edf3; }
 }
 ```
 
-Upgrading from 1.x: a `height` or `width` of `0` is now an error (leave the setting out instead), the limit of 10,000 on each side is replaced by the cell limit, and a `region` must stay inside the ranges above. The country code `'-99'` is now an error: use `'SOL'` for Somaliland, which is what `'-99'` drew, and `'CYN'` for Northern Cyprus, which 1.x could not draw on its own.
+The dots are `currentColor`, so the media query recolours them: one SVG, no script. For an `<img>`, draw one file for each theme and switch between them with `<picture>`, as this README does. Guide: [dark mode](https://dotted-world-map.com/dark-mode/).
 
-## Testing
+## Comparison
 
-Run the comprehensive test suite:
+Measured on 2026-12-04 by `node scripts/measure.mjs`, which writes [`docs/numbers.md`](https://github.com/setkernel/dotted-map-next/blob/main/docs/numbers.md). The other rows are read from each package's published files at the version compared. A size is a minified browser bundle with every dependency inside, gzipped.
 
-```bash
-npm test                    # Basic tests
-npm run test:enhanced       # Full test suite (24 tests)
-npm run test:all           # All tests
+| | `@setkernel/dotted-map-next` | `dotted-map` | `svg-dotted-map` | `cobe` | Source |
+| --- | --- | --- | --- | --- | --- |
+| Version compared | `main`, unreleased 2.0 (`package.json`: 1.1.2) | 3.1.0 | 2.1.0 | 2.1.0 | `docs/numbers.md`, "Measured" |
+| Runtime dependencies (installed with them) | 1 (7) | 2 (10) | 0 | 0 | `docs/numbers.md`: "runtime dependencies in package.json", "packages installed with it" |
+| Bundle size, main entry | 43,699 B | 154,820 B | 14,075 B | 6,640 B | `docs/numbers.md`: "main entry bundled with its dependencies, minified: gzip bytes" |
+| Bundle size, light entry with a precomputed world map | 7,680 B | 61,881 B | no such entry | no such entry | `docs/numbers.md`: "light entry with a precomputed world map at height 60, bundled: gzip bytes" |
+| SVG of the world at `height: 60`, each at its defaults, gzipped | 10,350 B, 3,085 dots | 6,603 B, 2,659 dots | makes no SVG | makes no SVG | `docs/numbers.md`: "SVG, world, height 60, circles" rows |
+| Output | SVG string; points with `getPoints()` | SVG string; points with `getPoints()` | an array of points that you draw | a WebGL globe on a `<canvas>` | ours: `index.d.ts`; dotted-map: `dist/without-countries.d.mts`; svg-dotted-map: `createMap` in `dist/index.d.mts`; cobe: `createGlobe` in `dist/index.d.ts` |
+| Works without client JavaScript | yes | yes | yes, if you draw the points into SVG on the server | no: it draws in the browser | the same files |
+| Shapes | circle, hexagon | circle, hexagon | none: you draw each point | dots on a globe | ours: `Shape` in `without-countries.d.ts`; dotted-map: `SvgSettings` in `dist/types-F6gvGCSl.d.mts`; svg-dotted-map: `dist/index.d.mts`; cobe: `dist/index.d.ts` |
+| Country maps | yes, `countries` | yes, `countries` | yes, `countries` | no | `countries` in `index.d.ts`, `dist/types-F6gvGCSl.d.mts` and `dist/index.d.mts`; no such option in cobe's `COBEOptions` |
+| Projections | Web Mercator only | Mercator, equirectangular, Robinson, Equal Earth, Mollweide, Miller, sinusoidal, orthographic, Gall–Peters, Van der Grinten | Web Mercator | a globe; `flatten` unrolls it into a flat map | ours: no `projection` setting in `index.d.ts`; dotted-map: `ProjectionName` in `dist/types-F6gvGCSl.d.mts`; svg-dotted-map: the projection in `dist/index.mjs`; cobe: `flatten` in `dist/index.d.ts` |
+| Accessible output | `title` and `description` give `role="img"`, `aria-label`, `<title>` and `<desc>`; with no title, `aria-hidden="true"` | no role, label or title | you write the markup | a `<canvas>`, with no text | ours: `SvgSettings` in `without-countries.d.ts`; dotted-map: `getSVG` in `dist/without-countries.mjs`; svg-dotted-map: `createMap` in `dist/index.d.mts`; cobe: `dist/index.d.ts` |
+| Theming with `currentColor` | the default `color`; `className` and `data-country` for page CSS | no: the default `fill` is `current`, which is not a colour, so browsers draw black | you write the markup | no: colours are RGB arrays, such as `baseColor` | ours: `getSVG` in `without-countries.d.ts`; dotted-map: `getSVG` in `dist/without-countries.mjs`; svg-dotted-map: `createMap` in `dist/index.d.mts`; cobe: `COBEOptions` in `dist/index.d.ts` |
+| TypeScript types | yes | yes | yes | yes | `docs/numbers.md`: "types ship" |
+| Licence | MIT | MIT | MIT in `LICENSE`, not set in `package.json` | MIT | `docs/numbers.md`: "licence field"; svg-dotted-map's `LICENSE` |
+
+Pick dotted-map for a projection other than Mercator or a smaller gzipped SVG, svg-dotted-map to draw the points yourself with no dependencies, cobe for a spinning globe in the browser, and this package for an SVG of dots or hexagons that page CSS and screen readers can work with. The [comparison page](https://dotted-world-map.com/compare/) has every measured row.
+
+## FAQ
+
+### How do I make a dotted world map in React?
+
+Render the SVG string from `getSVG()` with `dangerouslySetInnerHTML`; in a React Server Component the map is drawn on the server and the browser gets only markup.
+
+```jsx
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+export function WorldMap() {
+  const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
+  return <div dangerouslySetInnerHTML={{ __html: svg }} />;
+}
 ```
 
-## Data Sources
+The [React recipe](#react) has a client component too.
 
-- **Countries GeoJSON**: https://github.com/johan/world.geo.json
-- **Geometry**: @turf/boolean-point-in-polygon for spatial operations
+### How do I add a pin at a latitude and longitude?
 
-## License
+Call `map.addPin({ lat, lng })` before `getSVG()`, and the pin is drawn on the grid cell nearest to that point.
 
-MIT License - see LICENSE file for details.
+```js
+import { DottedMap } from '@setkernel/dotted-map-next';
 
-## Contributing
-
-Issues and pull requests are welcome! Please ensure all tests pass and follow the existing code style.
-
-```bash
-npm run test:all    # Run all tests
-npm run build      # Build the library
-npm run format     # Format code
+const map = new DottedMap({ height: 60 });
+map.addPin({ lat: 48.8566, lng: 2.3522, svgOptions: { color: '#e8590c' } });
+const svg = map.getSVG({ title: 'Paris on a world map' });
 ```
+
+### How do I show only one country?
+
+Pass its ISO 3166-1 alpha-3 code in `countries`, and the map draws that country alone, fitted to its bounding box.
+
+```js
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+const svg = new DottedMap({ height: 60, countries: ['JPN'] }).getSVG({ title: 'Map of Japan' });
+```
+
+### How do I make a hexagon map?
+
+Pass `shape: 'hexagon'` to `getSVG()`; at `radius: 0.5` the hexagons tile edge to edge on the default grid.
+
+```js
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+const svg = new DottedMap({ height: 60 }).getSVG({ shape: 'hexagon', radius: 0.5 });
+```
+
+### How do I make it follow dark mode?
+
+Leave `color` at its default, `currentColor`, put the SVG inline in the page, and change the text colour in a `prefers-color-scheme: dark` media query.
+
+```css
+.world-map { color: #1f2328; }
+
+@media (prefers-color-scheme: dark) {
+  .world-map { color: #e6edf3; }
+}
+```
+
+The [dark mode recipe](#dark-mode-with-css-only) has the JavaScript.
+
+### Can I render it on the server or at the edge?
+
+Yes: the library uses no DOM, no canvas and no Node.js module, so `getSVG()` returns the same SVG string in Node.js, in an edge function and in the browser.
+
+```js
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+export default {
+  fetch() {
+    const svg = new DottedMap({ height: 60 }).getSVG({ color: '#8c959f' });
+    return new Response(svg, { headers: { 'content-type': 'image/svg+xml' } });
+  },
+};
+```
+
+### Does it need JavaScript in the browser?
+
+No: draw the map on the server or at build time, and the browser gets plain SVG markup with no script.
+
+```js
+import { writeFileSync } from 'node:fs';
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
+writeFileSync('index.html', `<!doctype html><title>World map</title>${svg}`);
+```
+
+### How big is it?
+
+The main entry with its dependencies is 43,699 bytes gzipped in a browser bundle, and the `without-countries` entry with a precomputed world map is 7,680 bytes.
+
+The SVG of the world at `height: 60` is 120,218 bytes, or 10,350 gzipped. Every size comes from [`docs/numbers.md`](https://github.com/setkernel/dotted-map-next/blob/main/docs/numbers.md), which this command writes in a clone of the repository:
+
+```sh
+npm run build && node scripts/measure.mjs
+```
+
+### Can I use it in an `<img>` or as a CSS background?
+
+Yes: give it a `color`, because an SVG in an `<img>` or a CSS background cannot see the page's CSS, then use the file or a data URL.
+
+```js
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+const svg = new DottedMap({ height: 60 }).getSVG({ color: '#8c959f' });
+const url = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+// element.style.backgroundImage = url;
+```
+
+### Is the map accessible to screen readers?
+
+Yes, when you give it a `title`: the SVG then has `role="img"`, an `aria-label` and a `<title>`, and without one it has `aria-hidden="true"`, so a screen reader skips it.
+
+```js
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map', description: 'Every country, in dots' });
+// <svg … role="img" aria-label="World map"><title>World map</title><desc>Every country, in dots</desc>…
+```
+
+### Which map projections does it support?
+
+Web Mercator only; `region` crops it to a box of latitude and longitude, and for another projection, such as Robinson or Equal Earth, dotted-map has a `projection` setting.
+
+```js
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+const map = new DottedMap({ height: 60, region: { lat: { min: 34, max: 71 }, lng: { min: -25, max: 45 } } });
+const svg = map.getSVG({ title: 'Map of Europe' });
+```
+
+### How is it different from dotted-map?
+
+It started as a fork of dotted-map and keeps its calls, with the projection built in instead of proj4, an SVG that page CSS and screen readers can work with, a type argument for pin `data` and a smaller precomputed map; dotted-map has more projections and a smaller gzipped SVG.
+
+```js
+// was: import DottedMap from 'dotted-map';
+import { DottedMap } from '@setkernel/dotted-map-next';
+
+// dotted-map's defaults: the vertical grid, and dots that touch
+const svg = new DottedMap({ height: 60, grid: 'vertical' }).getSVG({ radius: 0.5 });
+```
+
+The defaults differ: [Migrating from `dotted-map`](https://github.com/setkernel/dotted-map-next/blob/main/docs/migrating-from-dotted-map.md) says what looks different, what throws now and what to type, and the [comparison](#comparison) has the numbers.
+
+## API
+
+| Call | Returns | What it does |
+| --- | --- | --- |
+| `new DottedMap({ height, width, countries, region, grid, avoidOuterPins })` | a map | Builds the grid of dots, or reads it from the cache. Give `height` or `width`. |
+| `map.addPin({ lat, lng, data, svgOptions })` | the pin's point, or `undefined` | Puts a pin on the grid cell nearest to `lat` and `lng`. |
+| `map.getPin({ lat, lng })` | a point, or `undefined` | The point a pin there would take, without adding it. |
+| `map.getPoints()` | `(GridDot \| Point)[]` | Every dot of the grid, and every pin. |
+| `map.getSVG({ shape, radius, color, backgroundColor, countryColors, className, title, description })` | a string | The map as SVG. Every option can be left out. |
+| `getMapJSON(settings)` | a string | A precomputed map, for `new DottedMap({ map })` from the `without-countries` entry. |
+| `clearCache()` | nothing | Empties the cache of computed grids. |
+
+Types ship with the package: `import type { Pin, Point, SvgSettings } from '@setkernel/dotted-map-next'`. Every option, its default and its errors are in the [API reference](https://github.com/setkernel/dotted-map-next/blob/main/docs/api.md). Coming from 1.x, read [Migrating from 1.x to 2.0](https://github.com/setkernel/dotted-map-next/blob/main/docs/api.md#migrating-from-1x-to-20).
+
+## Credits and licence
+
+Started as a fork of [dotted-map](https://github.com/NTag/dotted-map) by Basile Bruneau; country outlines from [world.geo.json](https://github.com/johan/world.geo.json); MIT licence ([LICENSE](https://github.com/setkernel/dotted-map-next/blob/main/LICENSE)).

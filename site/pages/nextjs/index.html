@@ -1,0 +1,31 @@
+<!--
+question: How do I add a dotted world map to a Next.js app?
+name: Next.js
+description: Add a dotted SVG world map to a Next.js app: draw it in an App Router server component, or in a client component with a map precomputed at build time.
+answer: Draw the map in a server component, any component of the App Router without `'use client'`, with `@setkernel/dotted-map-next`, and render its SVG string with `dangerouslySetInnerHTML`: the browser gets the SVG and none of the library. In a client component, draw a map precomputed by `getMapJSON()` with the small `without-countries` entry instead.
+related: react, server-and-edge, highlight-countries
+playground: height=40&pins=37.77%2C+-122.42%2C+San+Francisco
+-->
+<p class="install"><code>npm install @setkernel/dotted-map-next</code></p>
+
+<h2 id="server">A server component</h2>
+<p>
+  A page of the App Router is a server component. This one has no dynamic
+  data, so <code>next build</code> renders it to static HTML, map included.
+</p>
+<!--example:app/page.jsx-->
+
+<h2 id="client">A client component</h2>
+<p>
+  A client component runs in the browser too. Compute the map once with
+  <code>getMapJSON()</code> and draw it with the
+  <code>without-countries</code> entry, which holds no country data: with its
+  dependencies and the world at <code>height: 60</code> it is 7,549 bytes
+  gzipped, against 43,525 bytes for the main entry. This one names the country
+  under the pointer, which needs the browser.
+</p>
+<!--example:make-map.mjs app/WorldMap.jsx-->
+<p>
+  Run <code>node make-map.mjs</code> again when you change the map's settings,
+  and render <code>&lt;WorldMap /&gt;</code> from any page.
+</p>
