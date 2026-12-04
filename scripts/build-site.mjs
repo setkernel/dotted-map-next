@@ -481,7 +481,7 @@ writeFileSync(
 - [Quick start](${ORIGIN}/#quick-start): install, draw a map with pins and get it back as an SVG string
 - [Options](${ORIGIN}/#playground): every option of the map, getSVG() and addPin(), drawn live, with the code that draws it
 - [Full documentation](${ORIGIN}/llms-full.txt): the quick start, every option and the framework recipes as one Markdown file
-- [Framework recipes](${REPO}#framework-integration): a React component; other frameworks render the SVG string the same way
+- [Recipes](${REPO}#recipes): plain HTML, React, Vue, Svelte, Astro, Next.js, Node.js, an edge function, precomputed maps, pins, one country, highlighted countries and dark mode
 - [Questions](${ORIGIN}/#questions): what it is, frameworks, servers and edge functions, pins, licence
 
 ## Guides
@@ -498,38 +498,43 @@ ${FAQ.map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n')}
 `,
 );
 
-// llms-full.txt: the README's sections on using the library, as one Markdown
-// file, so the text has one source. A `## ` line in a code block is not a
-// heading.
-const README_SECTIONS = [
-  'Installation',
-  'Quick Start',
-  'Performance',
-  'Framework Integration',
-  'Bundle Size Optimization',
-  'API Reference',
-  'Security Features',
+// llms-full.txt: the README's quick start and recipes, then the reference in
+// docs/api.md, as one Markdown file, so the text has one source. A `## ` line
+// in a code block is not a heading.
+const SECTIONS = [
+  ['README.md', ['Quick start', 'Recipes']],
+  [
+    'docs/api.md',
+    [
+      'API Reference',
+      'Security Features',
+      'Bundle Size Optimization',
+      'Performance',
+    ],
+  ],
 ];
-const readme = new Map();
-{
+const sections = [];
+for (const [file, names] of SECTIONS) {
+  const found = new Map();
   let heading;
   let fenced = false;
   const lines = readFileSync(
-    new URL('../README.md', import.meta.url),
+    new URL(`../${file}`, import.meta.url),
     'utf8',
   ).split('\n');
   for (const line of lines) {
     if (line.startsWith('```')) fenced = !fenced;
     if (!fenced && line.startsWith('## ')) {
       heading = line.slice(3).trim();
-      readme.set(heading, []);
+      found.set(heading, []);
     }
-    if (heading) readme.get(heading).push(line);
+    if (heading) found.get(heading).push(line);
   }
-}
-const missing = README_SECTIONS.filter((name) => !readme.has(name));
-if (missing.length) {
-  throw new Error(`README.md has no section ## ${missing.join(', ## ')}`);
+  const missing = names.filter((name) => !found.has(name));
+  if (missing.length) {
+    throw new Error(`${file} has no section ## ${missing.join(', ## ')}`);
+  }
+  for (const name of names) sections.push(found.get(name).join('\n').trim());
 }
 writeFileSync(
   new URL('llms-full.txt', OUT),
@@ -539,7 +544,7 @@ writeFileSync(
 
 Website: ${ORIGIN}/. Source: ${REPO}. Version ${pkg.version}.
 
-${README_SECTIONS.map((name) => readme.get(name).join('\n').trim()).join('\n\n')}
+${sections.join('\n\n')}
 `,
 );
 
