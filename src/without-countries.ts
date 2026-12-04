@@ -12,7 +12,10 @@ export type Shape = 'circle' | 'hexagon';
 
 export interface SvgOptions {
   color?: string;
-  /** This pin's size: it means what the `radius` of `getSVG` means. */
+  /**
+   * This pin's size, in grid units: it means what the `radius` of `getSVG`
+   * means.
+   */
   radius?: number;
 }
 
@@ -29,10 +32,12 @@ export interface SvgSettings {
   color?: string;
   backgroundColor?: string;
   /**
-   * The size of every dot, in grid units. For a circle it is the radius. For
-   * a hexagon it is the distance from the centre to the middle of a side, so
-   * a hexagon wraps the circle of the same radius (1.x: the corners were
-   * 2 × radius from the centre).
+   * The size of every dot, in grid units: one unit is the distance between
+   * two neighbouring dots in a row, so a dot of radius 0.5 touches the next
+   * one. For a circle it is the radius. For a hexagon it is the distance from
+   * the centre to the middle of a side, so a hexagon wraps the circle of the
+   * same radius (1.x: the corners were 2 × radius from the centre).
+   * Default: 0.3 (1.x: 0.5).
    */
   radius?: number;
   /**
@@ -132,7 +137,7 @@ export interface DottedMapInstance<TData = unknown> {
   getPoints(): Point<TData>[];
   /**
    * Writes the map as an SVG string. With no argument, every setting has its
-   * default: circles of radius 0.5 in `currentColor`. Throws a `TypeError` or
+   * default: circles of radius 0.3 in `currentColor`. Throws a `TypeError` or
    * a `RangeError` that names the option when a `shape`, `color`,
    * `backgroundColor` or `radius`, or a point's `svgOptions`, cannot be drawn,
    * and a `TypeError` when a `title` or a `description` is not a string.
@@ -514,7 +519,7 @@ function createDottedMapWithoutCountries<TData>({
       shape = 'circle',
       color = 'currentColor',
       backgroundColor = 'transparent',
-      radius = 0.5,
+      radius = 0.3,
       title,
       description,
     } = {}) {

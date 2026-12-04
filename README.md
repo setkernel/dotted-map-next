@@ -84,7 +84,7 @@ map.addPin({
 });
 
 const svgMap = map.getSVG({
-  radius: 0.22,
+  radius: 0.22, // In grid units: at 0.5 a dot touches the next one (default: 0.3)
   color: '#423B38',
   shape: 'circle',
   backgroundColor: '#020300',
@@ -225,7 +225,7 @@ const MyComponent = () => {
   });
 
   const svgMap = map.getSVG({
-    radius: 0.22,
+    radius: 0.22, // In grid units: at 0.5 a dot touches the next one
     color: '#423B38',
     shape: 'circle',
     backgroundColor: '#020300',
@@ -281,7 +281,7 @@ const pin = map.addPin({
   lng: -73.9851,        // Longitude
   svgOptions: {         // Visual options
     color: '#ff0000',   // Pin color
-    radius: 0.4         // Pin size: see `radius` under map.getSVG(options)
+    radius: 0.4         // Pin size in grid units: see `radius` under map.getSVG(options)
   },
   data: { name: 'NYC' } // Custom data
 });
@@ -304,20 +304,20 @@ const points = map.getPoints();
 ```
 
 #### `map.getSVG(options)`
-Generate SVG string. Every option can be left out, and so can the argument: `map.getSVG()` draws circles of radius 0.5 in `currentColor`. An SVG that is inline in a page then takes the page's text colour; in a file or an `<img>` it is black.
+Generate SVG string. Every option can be left out, and so can the argument: `map.getSVG()` draws circles of radius 0.3 in `currentColor`. An SVG that is inline in a page then takes the page's text colour; in a file or an `<img>` it is black.
 
 ```js
 const svg = map.getSVG({
   shape: 'circle',          // 'circle' | 'hexagon' (default: 'circle')
   backgroundColor: '#f0f0f0', // Background color (default: 'transparent')
   color: '#333333',         // Point color (default: 'currentColor')
-  radius: 0.5,              // Point size in grid units, a finite number of 0 or more (default: 0.5); see below
+  radius: 0.3,              // Point size in grid units, a finite number of 0 or more (default: 0.3); see below
   title: 'Offices',         // The map's name for screen readers (default: none)
   description: 'Our 4 offices' // What the map shows, for screen readers; needs a title (default: none)
 });
 ```
 
-`radius` is in grid units: one unit is the distance between two neighbouring dots in a row. It means the same size for both shapes:
+`radius` is in grid units: one unit is the distance between two neighbouring dots in a row, so at `0.5` a dot touches the neighbouring dot. The default is `0.3` for both shapes, which leaves a gap of 0.4 between two dots. It means the same size for both shapes:
 
 | `shape` | `radius` is | A dot is | At `radius: 0.5` |
 | --- | --- | --- | --- |
@@ -326,7 +326,7 @@ const svg = map.getSVG({
 
 A hexagon has a corner straight up, a corner straight down, and a flat side on the left and on the right. Its corners are at `(x, y ± 2r/√3)` and `(x ± r, y ± r/√3)`, so it wraps exactly around the circle of the same `radius`. A pin's `svgOptions.radius` means the same.
 
-Upgrading from 1.x: a hexagon is drawn smaller for the same `radius`. 1.x put its corners 2 × `radius` from the centre, which is √3 times (about 1.73) the size above. Multiply a hexagon's `radius`, and a pin's `svgOptions.radius` on a hexagon map, by 1.732 to keep the same picture: `0.22` becomes `0.38`. Circles are drawn as before.
+Upgrading from 1.x: `radius` defaults to `0.3` (1.x: `0.5`), so pass `radius: 0.5` to keep dots that touch. A hexagon is drawn smaller for the same `radius`. 1.x put its corners 2 × `radius` from the centre, which is √3 times (about 1.73) the size above. Multiply a hexagon's `radius`, and a pin's `svgOptions.radius` on a hexagon map, by 1.732 to keep the same picture: `0.22` becomes `0.38`. A circle of a given `radius` is drawn as before.
 
 `title` and `description` say what a screen reader gets:
 

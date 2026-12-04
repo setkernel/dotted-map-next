@@ -51,7 +51,7 @@ describe.each(['vertical', 'diagonal'] as const)(
       expect(dotsAt(map, PARIS)).toEqual([pin]);
       const drawn = map.getSVG({}).split(`cx="${pin.x}" cy="${pin.y}"`);
       expect(drawn).toHaveLength(2);
-      expect(drawn[1]).toMatch(new RegExp(`^ r="0.5" fill="${PIN_COLOR}"`));
+      expect(drawn[1]).toMatch(new RegExp(`^ r="0.3" fill="${PIN_COLOR}"`));
 
       const second = map.addPin({ ...PARIS, data: 'second' });
       expect(map.getPoints()).toHaveLength(count);
