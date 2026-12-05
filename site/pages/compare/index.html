@@ -12,13 +12,15 @@ related: server-and-edge, hexagon-map, react
   <li>
     <strong>dotted-world-map</strong> returns an SVG string of dots or
     hexagons: the world, a box of latitude and longitude, or any countries,
-    with pins. Each country's dots are in a group of their own for CSS, the
-    types ship with it, and a light entry draws precomputed maps. It runs in
-    Node.js, edge functions and browsers.
+    with pins, in Web Mercator or any of dotted-map's ten projections. Each
+    country's dots are in a group of their own for CSS, the types ship with
+    it, and a light entry draws precomputed maps. It runs in Node.js, edge
+    functions and browsers.
   </li>
   <li>
-    <strong>dotted-map</strong> draws the same kinds of SVG maps, with more
-    projections, and has a light entry for precomputed maps too.
+    <strong>dotted-map</strong> draws the same kinds of SVG maps, in the same
+    ten projections, with proj4, and has a light entry for precomputed maps
+    too.
   </li>
   <li>
     <strong>svg-dotted-map</strong> returns an array of points and leaves

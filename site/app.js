@@ -129,13 +129,16 @@ const literal = (value, indent = '') => {
 };
 
 // The fields that differ from their defaults, as URL parameters: the hash of
-// a link that draws the same map.
+// a link that draws the same map. A <select> has no defaultValue: its
+// default is its first option, whose value is ''.
 const state = () => {
   const params = new URLSearchParams();
   for (const el of form.querySelectorAll('[name]')) {
     if (el.type === 'radio' || el.type === 'checkbox') {
       if (el.checked && !el.defaultChecked) params.set(el.name, el.value);
-    } else if (el.value !== el.defaultValue) params.set(el.name, el.value);
+    } else if (el.value !== (el.defaultValue ?? '')) {
+      params.set(el.name, el.value);
+    }
   }
   return params;
 };

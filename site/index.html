@@ -145,6 +145,24 @@ const svg = map.getSVG({ shape: 'circle', radius: 0.3, color: '#1f2328' });</cod
                 <label><input type="radio" name="grid" value="diagonal" checked />diagonal</label>
                 <label><input type="radio" name="grid" value="vertical" />vertical</label>
               </fieldset>
+              <label><code>projection.name</code><select name="projection.name">
+                <option value="">none: Web Mercator</option>
+                <option>mercator</option>
+                <option>equirectangular</option>
+                <option>robinson</option>
+                <option>equalEarth</option>
+                <option>mollweide</option>
+                <option>miller</option>
+                <option>sinusoidal</option>
+                <option>orthographic</option>
+                <option>gallPeters</option>
+                <option>vanDerGrinten</option>
+              </select></label>
+              <fieldset class="pair">
+                <legend><code>projection.center</code>, in degrees</legend>
+                <label><code>lat</code><input name="projection.center.lat" type="number" step="any" min="-90" max="90" placeholder="0" /></label>
+                <label><code>lng</code><input name="projection.center.lng" type="number" step="any" min="-180" max="180" placeholder="0" /></label>
+              </fieldset>
               <label class="check"><input type="checkbox" name="avoidOuterPins" /><code>avoidOuterPins</code></label>
             </fieldset>
             <fieldset data-call="svg">

@@ -2,7 +2,7 @@
 
 This page is for code that uses [`dotted-map`](https://www.npmjs.com/package/dotted-map) 3.x and moves to `dotted-world-map` 2.0. Coming from `@setkernel/dotted-map-next` 1.x, this package's earlier name, instead? See [Migrating from 1.x to 2.0](api.md#migrating-from-1x-to-20) in the API reference.
 
-> **No `projection` option.** `dotted-map` 3.x has a `projection` option with ten projections (`mercator`, `equirectangular`, `robinson`, `equalEarth`, `mollweide`, `miller`, `sinusoidal`, `orthographic`, `gallPeters`, `vanDerGrinten`) and a `center`. This library draws Web Mercator only. 2.0 ignores a `projection` it is given and draws Mercator, with no error at run time (TypeScript reports the unknown option). **If your map uses a projection other than `mercator`, stay on `dotted-map`.**
+> **`projection` comes after 2.0.1.** `dotted-map` 3.x has a `projection` option with ten projections (`mercator`, `equirectangular`, `robinson`, `equalEarth`, `mollweide`, `miller`, `sinusoidal`, `orthographic`, `gallPeters`, `vanDerGrinten`) and a `center`. The release after 2.0.1 takes the same option, with the same names and `center`, and puts a city in the same cell of the grid as `dotted-map` 3.1.0; [Projections](api.md#projections) in the API reference says what differs. 2.0.0 and 2.0.1 ignore a `projection` they are given and draw Web Mercator, with no error at run time (TypeScript reports the unknown option): **on them, if your map uses a projection other than `mercator`, stay on `dotted-map`.**
 
 Most code runs on 2.0 with only the import changed, but the map looks different: 2.0 changes defaults, and it throws on values that `dotted-map` writes into the SVG unchecked. The sections below say what changes and what to type.
 
@@ -90,9 +90,9 @@ The defaults and the renders that chose them are in [`docs/design/options-2.0.md
 
 ## What we do not have
 
-- **`projection`**, and its `center`. 2.0 draws Web Mercator only, and ignores the option: `new DottedMap({ height: 60, projection: { name: 'robinson' } })` draws the same map as `new DottedMap({ height: 60 })`. If you use a projection other than `mercator`, stay on `dotted-map`.
+- **`projection`**, and its `center`, in 2.0.0 and 2.0.1. They draw Web Mercator only, and ignore the option: `new DottedMap({ height: 60, projection: { name: 'robinson' } })` draws the same map as `new DottedMap({ height: 60 })`. The release after 2.0.1 has it.
 - **`DottedMapWithoutCountries` as a named export of the main entry.** Import the default export of `dotted-world-map/without-countries`.
-- **The TypeScript names `DottedMapSettings`, `Projection` and `ProjectionName`.** `DottedMapSettings` is `Settings` in 2.0. `MapSettings`, `Point` and `Region` keep their names; a `Point` is a pin, and a dot of the grid is a `GridDot`.
+- **The TypeScript name `DottedMapSettings`.** It is `Settings` in 2.0. `MapSettings`, `Point` and `Region` keep their names; a `Point` is a pin, and a dot of the grid is a `GridDot`. `Projection` and `ProjectionName` keep theirs from the release after 2.0.1.
 
 ## What you gain
 
