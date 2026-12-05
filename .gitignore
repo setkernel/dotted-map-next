@@ -12,5 +12,13 @@ node_modules/
 /interactive.mjs
 /interactive.d.ts
 /interactive.d.mts
+/svg-dotted-map.js
+/svg-dotted-map.mjs
+/svg-dotted-map.d.ts
+/svg-dotted-map.d.mts
+/svg-dotted-map-countries.js
+/svg-dotted-map-countries.mjs
+/svg-dotted-map-countries.d.ts
+/svg-dotted-map-countries.d.mts
 TASKS.md
 /_site/

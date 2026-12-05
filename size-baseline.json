@@ -7,6 +7,10 @@
     "without-countries.js": 3819,
     "without-countries.mjs": 3522,
     "interactive.js": 754,
-    "interactive.mjs": 529
+    "interactive.mjs": 529,
+    "svg-dotted-map.js": 5457,
+    "svg-dotted-map.mjs": 5195,
+    "svg-dotted-map-countries.js": 38426,
+    "svg-dotted-map-countries.mjs": 38072
   }
 }

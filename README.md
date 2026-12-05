@@ -5,7 +5,7 @@ A small JavaScript library that draws the world, a region or any country as an S
 [![npm version](https://img.shields.io/npm/v/dotted-world-map)](https://www.npmjs.com/package/dotted-world-map)
 [![CI](https://github.com/setkernel/dotted-world-map/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/setkernel/dotted-world-map/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/npm/l/dotted-world-map)](https://github.com/setkernel/dotted-world-map/blob/main/LICENSE)
-[![Bundle size: 43,699 B gzipped](https://img.shields.io/badge/bundle%2C%20gzipped-43%2C699%20B-blue)](https://github.com/setkernel/dotted-world-map/blob/main/docs/numbers.md)
+[![Bundle size: 43,708 B gzipped](https://img.shields.io/badge/bundle%2C%20gzipped-43%2C708%20B-blue)](https://github.com/setkernel/dotted-world-map/blob/main/docs/numbers.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/world-pins-circle-dark.svg" />
@@ -276,7 +276,7 @@ import world from './world.json' with { type: 'json' };
 const svg = new DottedMap({ map: world }).getSVG({ title: 'World map' });
 ```
 
-Bundled with its dependencies and this map, it is 7,680 bytes gzipped, against 43,699 bytes for the main entry. The map's settings are fixed when it is computed; pins and every `getSVG()` option still work. If the map uses `avoidOuterPins: true`, pass it to `getMapJSON` too.
+Bundled with its dependencies and this map, it is 7,678 bytes gzipped, against 43,708 bytes for the main entry. The map's settings are fixed when it is computed; pins and every `getSVG()` option still work. If the map uses `avoidOuterPins: true`, pass it to `getMapJSON` too.
 
 ### An `<img>` or a CSS background
 
@@ -371,8 +371,8 @@ Measured on 2026-12-04 by `node scripts/measure.mjs`, which writes [`docs/number
 | --- | --- | --- | --- | --- | --- |
 | Version compared | `main`, unreleased 2.0 (`package.json`: 1.1.2) | 3.1.0 | 2.1.0 | 2.1.0 | `docs/numbers.md`, "Measured" |
 | Runtime dependencies (installed with them) | 1 (7) | 2 (10) | 0 | 0 | `docs/numbers.md`: "runtime dependencies in package.json", "packages installed with it" |
-| Bundle size, main entry | 43,699 B | 154,820 B | 14,075 B | 6,640 B | `docs/numbers.md`: "main entry bundled with its dependencies, minified: gzip bytes" |
-| Bundle size, light entry with a precomputed world map | 7,680 B | 61,881 B | no such entry | no such entry | `docs/numbers.md`: "light entry with a precomputed world map at height 60, bundled: gzip bytes" |
+| Bundle size, main entry | 43,708 B | 154,820 B | 14,075 B | 6,640 B | `docs/numbers.md`: "main entry bundled with its dependencies, minified: gzip bytes" |
+| Bundle size, light entry with a precomputed world map | 7,678 B | 61,881 B | no such entry | no such entry | `docs/numbers.md`: "light entry with a precomputed world map at height 60, bundled: gzip bytes" |
 | SVG of the world at `height: 60`, each at its defaults, gzipped | 10,350 B, 3,085 dots | 6,603 B, 2,659 dots | makes no SVG | makes no SVG | `docs/numbers.md`: "SVG, world, height 60, circles" rows |
 | Output | SVG string; points with `getPoints()` | SVG string; points with `getPoints()` | an array of points that you draw | a WebGL globe on a `<canvas>` | ours: `index.d.ts`; dotted-map: `dist/without-countries.d.mts`; svg-dotted-map: `createMap` in `dist/index.d.mts`; cobe: `createGlobe` in `dist/index.d.ts` |
 | Works without client JavaScript | yes | yes | yes, if you draw the points into SVG on the server | no: it draws in the browser | the same files |
@@ -385,6 +385,8 @@ Measured on 2026-12-04 by `node scripts/measure.mjs`, which writes [`docs/number
 | Licence | MIT | MIT | MIT in `LICENSE`, not set in `package.json` | MIT | `docs/numbers.md`: "licence field"; svg-dotted-map's `LICENSE` |
 
 Pick dotted-map for a projection other than Mercator or a smaller gzipped SVG, svg-dotted-map to draw the points yourself with no dependencies, cobe for a spinning globe in the browser, and this package for an SVG of dots or hexagons that page CSS and screen readers can work with. The [comparison page](https://dotted-world-map.com/compare/) has every measured row.
+
+Coming from svg-dotted-map, or Magic UI's Dotted Map? `import { createMap } from 'dotted-world-map/svg-dotted-map'` has the same `createMap`, so only the import changes: [Migrating from `svg-dotted-map`](https://github.com/setkernel/dotted-world-map/blob/main/docs/migrating-from-svg-dotted-map.md) says what differs.
 
 ## FAQ
 
@@ -478,7 +480,7 @@ writeFileSync('index.html', `<!doctype html><title>World map</title>${svg}`);
 
 ### How big is it?
 
-The main entry with its dependencies is 43,699 bytes gzipped in a browser bundle, and the `without-countries` entry with a precomputed world map is 7,680 bytes.
+The main entry with its dependencies is 43,708 bytes gzipped in a browser bundle, and the `without-countries` entry with a precomputed world map is 7,678 bytes.
 
 The SVG of the world at `height: 60` is 120,218 bytes, or 10,350 gzipped. Every size comes from [`docs/numbers.md`](https://github.com/setkernel/dotted-world-map/blob/main/docs/numbers.md), which this command writes in a clone of the repository:
 

@@ -35,6 +35,26 @@
         "types": "./interactive.d.ts",
         "default": "./interactive.js"
       }
+    },
+    "./svg-dotted-map": {
+      "import": {
+        "types": "./svg-dotted-map.d.mts",
+        "default": "./svg-dotted-map.mjs"
+      },
+      "require": {
+        "types": "./svg-dotted-map.d.ts",
+        "default": "./svg-dotted-map.js"
+      }
+    },
+    "./svg-dotted-map/countries": {
+      "import": {
+        "types": "./svg-dotted-map-countries.d.mts",
+        "default": "./svg-dotted-map-countries.mjs"
+      },
+      "require": {
+        "types": "./svg-dotted-map-countries.d.ts",
+        "default": "./svg-dotted-map-countries.js"
+      }
     }
   },
   "scripts": {
@@ -47,7 +67,7 @@
     "test:vitest": "vitest run",
     "test:vitest:coverage": "vitest run --coverage",
     "dev": "node --watch-path=src node_modules/tsup/dist/cli-default.js",
-    "clean": "node -e \"const fs = require('fs'); ['index', 'without-countries', 'interactive'].flatMap(n => ['.js', '.mjs', '.d.ts', '.d.mts'].map(e => n + e)).forEach(f => fs.rmSync(f, { force: true }));\"",
+    "clean": "node -e \"const fs = require('fs'); ['index', 'without-countries', 'interactive', 'svg-dotted-map', 'svg-dotted-map-countries'].flatMap(n => ['.js', '.mjs', '.d.ts', '.d.mts'].map(e => n + e)).forEach(f => fs.rmSync(f, { force: true }));\"",
     "prepack": "npm run clean && npm run build",
     "format": "prettier --write \"src/**/*.ts\" \"*.{ts,mts}\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"*.{ts,mts}\"",
@@ -105,6 +125,14 @@
     "interactive.mjs",
     "interactive.d.ts",
     "interactive.d.mts",
+    "svg-dotted-map.js",
+    "svg-dotted-map.mjs",
+    "svg-dotted-map.d.ts",
+    "svg-dotted-map.d.mts",
+    "svg-dotted-map-countries.js",
+    "svg-dotted-map-countries.mjs",
+    "svg-dotted-map-countries.d.ts",
+    "svg-dotted-map-countries.d.mts",
     "README.md",
     "LICENSE"
   ],

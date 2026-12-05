@@ -9,6 +9,8 @@ export default defineConfig(
       'index.*',
       'without-countries.*',
       'interactive.*',
+      'svg-dotted-map.*',
+      'svg-dotted-map-countries.*',
       '_site/',
       'coverage/',
     ],

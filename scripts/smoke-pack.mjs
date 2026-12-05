@@ -1,6 +1,7 @@
 // Packs the library, installs the tarball in a temporary project and checks
-// that `import` and `require` work for both entry points, that each gives its
-// `DottedMap` class by name and by default, that the `interactive` entry gives
+// that `import` and `require` work for every entry point, that the two
+// DottedMap entries give the class by name and by default, that the two
+// svg-dotted-map entries give `createMap`, that the `interactive` entry gives
 // its function, and that the published types resolve for ESM, CJS and bundler
 // consumers. Any failure exits non-zero.
 // Usage: npm run smoke (builds, then packs)
@@ -61,6 +62,12 @@ if (!(map instanceof Named) || !(light instanceof NamedWithoutCountries)) throw 
 const { default: interactive, interactive: namedInteractive } = await import('dotted-world-map/interactive');
 if (typeof interactive !== 'function' || namedInteractive !== interactive) throw new Error('ESM: the interactive entry has no function');
 console.log('ESM ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWithoutCountries, map.getPoints().length, 'points');
+const { createMap } = await import('dotted-world-map/svg-dotted-map');
+const { createMap: createMapWithCountries } = await import('dotted-world-map/svg-dotted-map/countries');
+const created = createMap({ width: 150, height: 75 });
+const france = createMapWithCountries({ width: 100, height: 60, countries: ['FRA'] });
+if (!created.points.length || !france.points.length || created.addMarkers([{ lat: 0, lng: 0, size: 2 }])[0].size !== 2) throw new Error('ESM: createMap output mismatch');
+console.log('ESM svg-dotted-map ok:', created.points.length, 'points,', france.points.length, 'in France');
 `,
   );
   writeFileSync(
@@ -76,6 +83,12 @@ if (!(map instanceof DottedMap) || !(light instanceof DottedMapWithoutCountries)
 const interactive = require('dotted-world-map/interactive');
 if (typeof interactive.interactive !== 'function' || interactive.default !== interactive.interactive) throw new Error('CJS: the interactive entry has no function');
 console.log('CJS ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWithoutCountries, map.getPoints().length, 'points');
+const { createMap } = require('dotted-world-map/svg-dotted-map');
+const { createMap: createMapWithCountries } = require('dotted-world-map/svg-dotted-map/countries');
+const created = createMap({ width: 150, height: 75 });
+const france = createMapWithCountries({ width: 100, height: 60, countries: ['FRA'] });
+if (!created.points.length || !france.points.length || created.addMarkers([{ lat: 0, lng: 0, size: 2 }])[0].size !== 2) throw new Error('CJS: createMap output mismatch');
+console.log('CJS svg-dotted-map ok:', created.points.length, 'points,', france.points.length, 'in France');
 `,
   );
   run([process.execPath, 'esm.mjs'], dir);
@@ -88,6 +101,8 @@ console.log('CJS ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWith
 import type { Pin, Point, Region, SvgSettings } from 'dotted-world-map';
 import DottedMapWithoutCountries, { type DottedMapWithoutCountriesLib } from 'dotted-world-map/without-countries';
 import { interactive, type MapTarget } from 'dotted-world-map/interactive';
+import { createMap, type CreateMapOptions, type Point as MapPoint } from 'dotted-world-map/svg-dotted-map';
+import { createMap as createMapWithCountries } from 'dotted-world-map/svg-dotted-map/countries';
 const map: DottedMap = new DottedMap({ height: 10, grid: 'diagonal' });
 const point: DottedMapLib.Point | undefined = map.addPin({ lat: 0, lng: 0 });
 const data: DottedMapWithoutCountriesLib.Map = JSON.parse(getMapJSON({ height: 10 }));
@@ -107,7 +122,10 @@ const detach: () => void = interactive<{ name: string }>(root, {
     if (target.type === 'pin') console.log(target.index, target.data?.name);
   },
 });
-export { detach, name, point, svg };
+const options: CreateMapOptions = { width: 150, height: 75, mapSamples: 5000 };
+const dots: MapPoint[] = createMap(options).points;
+const label: string = createMapWithCountries({ ...options, countries: ['FRA'] }).addMarkers([{ lat: 48.86, lng: 2.35, label: 'Paris' }])[0].label;
+export { detach, dots, label, name, point, svg };
 `;
   writeFileSync(join(dir, 'types-esm.mts'), types);
   writeFileSync(join(dir, 'types-cjs.cts'), types);
