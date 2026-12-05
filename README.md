@@ -386,6 +386,8 @@ Measured on 2026-12-04 by `node scripts/measure.mjs`, which writes [`docs/number
 
 Pick dotted-map for a projection other than Mercator or a smaller gzipped SVG, svg-dotted-map to draw the points yourself with no dependencies, cobe for a spinning globe in the browser, and this package for an SVG of dots or hexagons that page CSS and screen readers can work with. The [comparison page](https://dotted-world-map.com/compare/) has every measured row.
 
+Coming from svg-dotted-map, or Magic UI's Dotted Map? `import { createMap } from 'dotted-world-map/svg-dotted-map'` has the same `createMap`, so only the import changes: [Migrating from `svg-dotted-map`](https://github.com/setkernel/dotted-world-map/blob/main/docs/migrating-from-svg-dotted-map.md) says what differs.
+
 ## FAQ
 
 ### How do I make a dotted world map in React?

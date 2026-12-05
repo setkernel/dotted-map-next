@@ -5,6 +5,10 @@
     "index.js": 41347,
     "index.mjs": 40930,
     "without-countries.js": 3496,
-    "without-countries.mjs": 3183
+    "without-countries.mjs": 3183,
+    "svg-dotted-map.js": 5457,
+    "svg-dotted-map.mjs": 5195,
+    "svg-dotted-map-countries.js": 38426,
+    "svg-dotted-map-countries.mjs": 38072
   }
 }

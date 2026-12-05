@@ -1,5 +1,6 @@
 import { defineConfig } from 'tsup';
 import compactCountries from './src/countries';
+import compactLand from './src/land';
 
 // Output goes to the package root, so `main` and the release workflow's paths
 // keep working: index.js and without-countries.js (CommonJS) keep their 1.x
@@ -13,10 +14,14 @@ import compactCountries from './src/countries';
 // src/countries.ts encodes the GeoJSON when it is imported: the import above
 // did that. The plugin puts the encoded value in the module's place, so the
 // bundle holds the compact outlines and neither the GeoJSON nor the encoder.
+// src/land.ts, the land mask of the svg-dotted-map entry, is put in place the
+// same way.
 export default defineConfig({
   entry: {
     index: 'src/with-countries.ts',
     'without-countries': 'src/without-countries.ts',
+    'svg-dotted-map': 'src/svg-dotted-map.ts',
+    'svg-dotted-map-countries': 'src/svg-dotted-map-countries.ts',
   },
   outDir: '.',
   format: ['esm', 'cjs'],
@@ -33,6 +38,9 @@ export default defineConfig({
       setup(build) {
         build.onLoad({ filter: /[\\/]src[\\/]countries\.ts$/ }, () => ({
           contents: `export default ${JSON.stringify(compactCountries)}`,
+        }));
+        build.onLoad({ filter: /[\\/]src[\\/]land\.ts$/ }, () => ({
+          contents: `export default ${JSON.stringify(compactLand)}`,
         }));
       },
     },
