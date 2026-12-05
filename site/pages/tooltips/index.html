@@ -1,0 +1,52 @@
+<!--
+question: How do I show a tooltip on the pins of a dotted world map?
+title: How do I show a tooltip on a dotted world map?
+name: Tooltips
+description: Show a tooltip on the pins and countries of a dotted SVG world map: a label on each pin, and a hover and click listener with no dependency. Code and live map.
+answer: Give each pin a `label`: it is the pin's `<title>`, the browser's own tooltip. For a tooltip of your own, call `interactive()` from `dotted-world-map/interactive` on the map in the page: it calls `onHover` with the pin or country under the pointer or the keyboard focus, and with `null` when it leaves, and `onClick` on a click or Enter.
+related: pins, highlight-countries, server-and-edge
+playground: height=40&pins=40.71%2C+-74.01%2C+New+York%0A51.51%2C+-0.13%2C+London%0A6.52%2C+3.38%2C+Lagos%0A1.35%2C+103.82%2C+Singapore&svgOptions.color=%23e8590c&interactive=on
+-->
+<p class="install"><code>npm install dotted-world-map</code></p>
+
+<h2 id="label">A label on each pin</h2>
+<p>
+  <code>label</code> is written into the SVG twice: as the pin's
+  <code>data-label</code>, for your scripts, and as a
+  <code>&lt;title&gt;</code> inside it, which the browser shows as a tooltip
+  and a screen reader reads as the pin's name. That tooltip needs no script, so
+  it works in an SVG file too. Each pin also has a <code>data-index</code>: the
+  order in which it was added.
+</p>
+<!--example:offices.mjs-->
+<p id="picked" role="status">Hover a pin or a country, or press Tab and Enter.</p>
+
+<h2 id="tooltip">A tooltip of your own</h2>
+<p>
+  The map above runs these two files. <code>interactive(element, options)</code>
+  adds one listener to the map and calls <code>onHover</code> with what the
+  pointer or the focus is on: <code>{ type, index, country, label, data,
+  element }</code>, or <code>null</code> when it leaves.
+  <code>data</code> is <code>pins[index]</code>: your own list, in the order
+  the pins were added, so the SVG never holds it.
+</p>
+<!--script:tooltip.js tooltip.css-->
+
+<h2 id="keyboard">Click and keyboard</h2>
+<p>
+  <code>onClick</code> is called on a click, and on Enter or Space on a pin.
+  With <code>interactive: true</code>, <code>getSVG()</code> gives each pin
+  <code>tabindex="0"</code> and <code>role="button"</code>, so the Tab key
+  reaches it, and the map is a group that a screen reader enters, where it is
+  otherwise one image.
+</p>
+
+<h2 id="server">A map drawn on a server</h2>
+<p>
+  The map on this page was drawn when the page was built: the browser gets the
+  SVG and the small <code>dotted-world-map/interactive</code> entry, and none of
+  the library. The entry imports nothing and reads only the SVG's
+  <code>data-index</code>, <code>data-label</code> and
+  <code>data-country</code>, so it works the same on a map from Next.js, Astro,
+  an edge function or a static file you inline.
+</p>

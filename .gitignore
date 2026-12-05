@@ -8,6 +8,10 @@ node_modules/
 /index.d.mts
 /without-countries.d.ts
 /without-countries.d.mts
+/interactive.js
+/interactive.mjs
+/interactive.d.ts
+/interactive.d.mts
 /svg-dotted-map.js
 /svg-dotted-map.mjs
 /svg-dotted-map.d.ts

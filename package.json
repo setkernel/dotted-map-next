@@ -26,6 +26,16 @@
         "default": "./without-countries.js"
       }
     },
+    "./interactive": {
+      "import": {
+        "types": "./interactive.d.mts",
+        "default": "./interactive.mjs"
+      },
+      "require": {
+        "types": "./interactive.d.ts",
+        "default": "./interactive.js"
+      }
+    },
     "./svg-dotted-map": {
       "import": {
         "types": "./svg-dotted-map.d.mts",
@@ -57,7 +67,7 @@
     "test:vitest": "vitest run",
     "test:vitest:coverage": "vitest run --coverage",
     "dev": "node --watch-path=src node_modules/tsup/dist/cli-default.js",
-    "clean": "node -e \"const fs = require('fs'); ['index', 'without-countries', 'svg-dotted-map', 'svg-dotted-map-countries'].flatMap(n => ['.js', '.mjs', '.d.ts', '.d.mts'].map(e => n + e)).forEach(f => fs.rmSync(f, { force: true }));\"",
+    "clean": "node -e \"const fs = require('fs'); ['index', 'without-countries', 'interactive', 'svg-dotted-map', 'svg-dotted-map-countries'].flatMap(n => ['.js', '.mjs', '.d.ts', '.d.mts'].map(e => n + e)).forEach(f => fs.rmSync(f, { force: true }));\"",
     "prepack": "npm run clean && npm run build",
     "format": "prettier --write \"src/**/*.ts\" \"*.{ts,mts}\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"*.{ts,mts}\"",
@@ -111,6 +121,10 @@
     "without-countries.mjs",
     "without-countries.d.ts",
     "without-countries.d.mts",
+    "interactive.js",
+    "interactive.mjs",
+    "interactive.d.ts",
+    "interactive.d.mts",
     "svg-dotted-map.js",
     "svg-dotted-map.mjs",
     "svg-dotted-map.d.ts",

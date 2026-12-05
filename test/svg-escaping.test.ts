@@ -136,10 +136,11 @@ const markupOf = (svg: string): string[] => {
 };
 
 // The markup must be that of the same map drawn from ordinary values: no
-// element and no attribute more, and none less.
-const expectNoNewMarkup = (svg: string, shape: Shape) => {
+// element and no attribute more, and none less. A pin has a `data-index`,
+// which no dot has, so the map is drawn with a pin only when `pinned`.
+const expectNoNewMarkup = (svg: string, shape: Shape, pinned = true) => {
   const ordinary = build();
-  ordinary.addPin(PARIS);
+  if (pinned) ordinary.addPin(PARIS);
   expect(markupOf(svg)).toEqual(markupOf(ordinary.getSVG({ shape })));
 };
 
@@ -245,7 +246,7 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
         map.addPin({ ...PARIS, svgOptions: { [option]: payload } } as Pin),
       ).toThrow(new RegExp(`^svgOptions\\.${option} must be `));
       for (const shape of SHAPES) {
-        expectNoNewMarkup(map.getSVG({ shape }), shape);
+        expectNoNewMarkup(map.getSVG({ shape }), shape, false);
       }
     },
   );
@@ -269,7 +270,7 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
         map.addPin({ ...PARIS, [option]: payload } as unknown as Pin),
       ).toThrow();
       for (const shape of SHAPES) {
-        expectNoNewMarkup(map.getSVG({ shape }), shape);
+        expectNoNewMarkup(map.getSVG({ shape }), shape, false);
       }
     },
   );
@@ -363,8 +364,9 @@ describe.each(PAYLOADS)('The value %j', (payload) => {
         // Some of these fields stop getPin; the map is then drawn without
         // the pin.
       }
+      const pinned = map.getPoints().some(({ lat }) => lat !== undefined);
       for (const shape of SHAPES) {
-        expectNoNewMarkup(map.getSVG({ shape }), shape);
+        expectNoNewMarkup(map.getSVG({ shape }), shape, pinned);
       }
     },
   );
@@ -422,6 +424,6 @@ describe('Numbers written into the SVG', () => {
     // The middle of the Atlantic.
     new DottedMap(settings).addPin({ lat: 0, lng: -30 });
 
-    expectNoNewMarkup(new DottedMap(settings).getSVG({}), 'circle');
+    expectNoNewMarkup(new DottedMap(settings).getSVG({}), 'circle', false);
   });
 });
