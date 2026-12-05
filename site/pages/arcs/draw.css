@@ -1,0 +1,30 @@
+/* Each arc is drawn from its start, held, then rubbed out from its start,
+   one after the other, again and again. With less motion asked for, the
+   arcs are drawn whole. */
+@media (prefers-reduced-motion: no-preference) {
+  .routes [data-arc] path {
+    stroke-dasharray: 1 2;
+    animation: draw-arc 4s ease-in-out infinite backwards;
+  }
+
+  .routes [data-arc] path:nth-child(2) {
+    animation-delay: 0.6s;
+  }
+
+  .routes [data-arc] path:nth-child(3) {
+    animation-delay: 1.2s;
+  }
+}
+
+@keyframes draw-arc {
+  from {
+    stroke-dashoffset: 1;
+  }
+  40%,
+  60% {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}

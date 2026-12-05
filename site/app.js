@@ -70,6 +70,14 @@ const PARSE = {
       if (name.length) pin.data = { name: name.join(',').trim() };
       return pin;
     }),
+  arcs: (text) =>
+    text.split(/\s*\n\s*/).map((line) => {
+      const [fromLat, fromLng, toLat, toLng] = line.split(',').map(parseFloat);
+      return {
+        from: { lat: fromLat, lng: fromLng },
+        to: { lat: toLat, lng: toLng },
+      };
+    }),
 };
 
 // A control's value, or undefined while it holds the library's default: each
@@ -96,7 +104,7 @@ const set = (target, path, value) => {
 // The options of each call. A region needs all four bounds: a bound left
 // empty is the one of the map drawn before, which its placeholder shows.
 const read = () => {
-  const calls = { map: {}, svg: {}, pin: {} };
+  const calls = { map: {}, svg: {}, pin: {}, arc: {} };
   for (const el of form.querySelectorAll('[name]:not([name^="region."])')) {
     const value = valueOf(el);
     const call = el.closest('[data-call]').dataset.call;
@@ -109,7 +117,9 @@ const read = () => {
   }
   const { pins = [], svgOptions } = calls.pin;
   if (svgOptions) for (const pin of pins) pin.svgOptions = svgOptions;
-  return { map: calls.map, svg: calls.svg, pins };
+  const { arcs = [], arcOptions } = calls.arc;
+  if (arcOptions) for (const arc of arcs) arc.svgOptions = arcOptions;
+  return { map: calls.map, svg: calls.svg, pins, arcs };
 };
 
 // The options as JavaScript: an object stays on one line while it is short.
@@ -179,6 +189,7 @@ const draw = () => {
     "import { DottedMap } from 'dotted-world-map';\n",
     `const map = new DottedMap(${literal(options.map)});`,
     ...options.pins.map((pin) => `map.addPin(${literal(pin)});`),
+    ...options.arcs.map((arc) => `map.addArc(${literal(arc)});`),
     `const svg = map.getSVG(${literal(options.svg)});`,
   ].join('\n');
   copied.textContent = '';
@@ -187,6 +198,7 @@ const draw = () => {
   try {
     const map = new DottedMap(options.map);
     for (const pin of options.pins) map.addPin(pin);
+    for (const arc of options.arcs) map.addArc(arc);
     markup = map.getSVG(options.svg);
     preview.innerHTML = markup;
     status.textContent = `${map.getPoints().length.toLocaleString('en')} points, ${Math.round(markup.length / 1000)} kB, drawn in ${Math.round(performance.now() - start)} ms`;
