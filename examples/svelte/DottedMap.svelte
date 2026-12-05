@@ -5,7 +5,7 @@
 
   Copy this file into your project, for one as src/lib/DottedMap.svelte, and
   run `npm install dotted-world-map@^2`. Usage and options:
-  https://github.com/setkernel/dotted-map-next/tree/main/examples/svelte
+  https://github.com/setkernel/dotted-world-map/tree/main/examples/svelte
 
   It has no onMount and no `window`, so SvelteKit draws the map on the server,
   or at build time in a prerendered page, and the HTML holds the whole <svg>.

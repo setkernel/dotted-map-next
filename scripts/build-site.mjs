@@ -159,7 +159,7 @@ const JSON_LD = [
     description:
       'A JavaScript library that draws the world, a region or any country as an SVG of dots or hexagons, with pins.',
     url: `${ORIGIN}/`,
-    codeRepository: 'https://github.com/setkernel/dotted-map-next',
+    codeRepository: 'https://github.com/setkernel/dotted-world-map',
     programmingLanguage: ['TypeScript', 'JavaScript'],
     runtimePlatform: 'Node.js, web browsers',
     license: 'https://opensource.org/licenses/MIT',
@@ -507,7 +507,7 @@ const FILES = [
   ['hexagon', 'light', '#1b1a17', 'Hexagons, for a light background'],
   ['hexagon', 'dark', '#e9e6df', 'Hexagons, for a dark background'],
 ];
-// The licence of the files (decision D7 on setkernel/dotted-map-next#86).
+// The licence of the files (decision D7 on setkernel/dotted-world-map#86).
 const LICENCE =
   '<p class="licence">Free to use for any purpose: the country outlines come from <a href="https://github.com/johan/world.geo.json">world.geo.json</a>, which is in the public domain under its Unlicense.</p>';
 const features = JSON.parse(
@@ -785,7 +785,7 @@ console.log(
 // llms.txt (llmstxt.org): what a language model reads to answer questions
 // about the library. Every link goes to a built page or to the repository:
 // the build checks it below.
-const REPO = 'https://github.com/setkernel/dotted-map-next';
+const REPO = 'https://github.com/setkernel/dotted-world-map';
 const SUMMARY = `A free, open-source JavaScript library that draws the world, a region or any country as an SVG of dots or hexagons, with pins. Install: npm install ${pkg.name}`;
 writeFileSync(
   new URL('llms.txt', OUT),
