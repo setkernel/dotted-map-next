@@ -154,14 +154,24 @@ const bundle = async (entry, work) => {
   return sizes(readFileSync(join(outDir, file)));
 };
 // What a consumer of the light entry ships: it, its dependencies and a
-// precomputed world map, drawn at the default options.
-const lightBundle = async (lightEntry, mapJSON, work) => {
+// precomputed world map, drawn at the default options. With `projection`,
+// the map is drawn in it, and the app imports its maths to place a pin.
+const lightBundle = async (lightEntry, mapJSON, work, projection) => {
   const dir = join(work, `light-${(bundles += 1)}`);
   mkdirSync(dir);
   writeFileSync(join(dir, 'map.json'), mapJSON);
   writeFileSync(
     join(dir, 'app.mjs'),
-    `import DottedMap from ${JSON.stringify(lightEntry)};
+    projection
+      ? `import DottedMap, { ${projection} } from ${JSON.stringify(lightEntry)};
+import map from './map.json';
+export default () => {
+  const dottedMap = new DottedMap({ map, projection: ${projection} });
+  dottedMap.addPin({ lat: 48.8566, lng: 2.3522 });
+  return dottedMap.getSVG();
+};
+`
+      : `import DottedMap from ${JSON.stringify(lightEntry)};
 import map from './map.json';
 export default () => new DottedMap({ map }).getSVG();
 `,
@@ -227,6 +237,12 @@ const measureOurs = async (work) => {
     })),
     bundle: await bundle(entry, work),
     light: await lightBundle(lightEntry, mapJSON, work),
+    lightRobinson: await lightBundle(
+      lightEntry,
+      lib.getMapJSON({ ...PRECOMPUTED, projection: { name: 'robinson' } }),
+      work,
+      'robinson',
+    ),
     createMap: await bundle(
       join(root, esmEntry({ exports: pkg.exports['./svg-dotted-map'] })),
       work,
@@ -466,6 +482,12 @@ ${table(
       ours.light.bytes,
       ours.light.gzip,
       ours.light.brotli,
+    ],
+    [
+      '`without-countries` with `robinson` imported, to place a pin, its dependencies and a precomputed Robinson world map at height 60',
+      ours.lightRobinson.bytes,
+      ours.lightRobinson.gzip,
+      ours.lightRobinson.brotli,
     ],
     [
       '`svg-dotted-map` (`createMap`, the API of svg-dotted-map) and its dependencies',
