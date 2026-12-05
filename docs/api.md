@@ -35,9 +35,12 @@ const pin = map.addPin({
     color: '#ff0000',   // Pin color
     radius: 0.4         // Pin size in grid units: see `radius` under map.getSVG(options)
   },
-  data: { name: 'NYC' } // Custom data
+  data: { name: 'NYC' }, // Custom data
+  label: 'New York'     // The pin's name: a tooltip, and its name for a screen reader
 });
 ```
+
+`label` is written as the pin's `data-label` and as a `<title>` inside it, which the browser shows as a tooltip on hover and a screen reader reads as the pin's name. It is trimmed and XML-escaped like a `title`, and one that is empty or only white space writes nothing. A `label` that is not a string throws a `TypeError`. `data` is never written into the SVG.
 
 Every `svgOptions` can be left out. A pin with no `svgOptions.radius` is drawn at twice the map's `radius`, so `map.addPin({ lat, lng })` is a dot of 0.6 on dots of 0.3, and with `getSVG({ radius: 0.22 })` it is 0.44. A pin with no `svgOptions.color` is drawn in the map's `color`. A pin's own `svgOptions.radius` is drawn as given, `0` too.
 
@@ -73,7 +76,8 @@ const svg = map.getSVG({
   title: 'Offices',         // The map's name for screen readers (default: none)
   description: 'Our 4 offices', // What the map shows, for screen readers; needs a title (default: none)
   className: 'w-full text-slate-400', // The class of the root <svg> (default: none)
-  countryColors: { FRA: '#e11d48' } // A colour for the dots of each country listed (default: none); see below
+  countryColors: { FRA: '#e11d48' }, // A colour for the dots of each country listed (default: none); see below
+  interactive: false        // Pins the keyboard reaches, for dotted-world-map/interactive (default: false); see below
 });
 ```
 
@@ -106,6 +110,16 @@ The dots of each country are in a group of their own, and every pin is in one gr
 
 `data-country` is the country's code, as in `countries` (`FRA`). The groups come in the order of each country's first drawn dot, from the top, and a country with no dot on the map has no group. A pin replaces the dot under it. `<g data-pin="">` is written on a map with no pin too.
 
+Each pin has a `data-index`, and a `data-label` and a `<title>` when it has a `label`:
+
+```svg
+<g data-pin=""><circle cx="17" cy="4.33" r="0.6" data-index="0" data-label="Paris"><title>Paris</title></circle>…</g>
+```
+
+`data-index` is the number of `addPin()` calls on the map before the one that added the pin, counting those that stored nothing (a pin `avoidOuterPins` rejected) and those whose pin a later one replaced. So for pins added in a loop, `data-index` is the pin's index in the list, and a script finds its data with `pins[index]`.
+
+With `interactive: true`, each pin also has `tabindex="0"` and `role="button"`, so the Tab key reaches it (in the order of the SVG, which is the order of `getPoints()`, not of `addPin()`), and [`dotted-world-map/interactive`](#dotted-world-mapinteractive) calls `onClick` on Enter. The root then has `role="group"` (with the `title` as its `aria-label`) in place of `role="img"` or `aria-hidden="true"`: a screen reader reads nothing inside an image or a hidden element, and it would skip the buttons. It still skips the dots, which have no name. Give each pin a `label`: it is the button's name. An `interactive` that is not a boolean throws a `TypeError`.
+
 With the default `color`, each dot takes the colour of its group, so three lines of CSS highlight countries on a map inside `.map`:
 
 ```css
@@ -114,7 +128,7 @@ With the default `color`, each dot takes the colour of its group, so three lines
 .map [data-country='DEU'] { color: #0969da; }
 ```
 
-A `color` passed to `getSVG()` is the dots' `fill`: set `fill` in place of `color` in these rules to override it. One listener on `.map` handles hover and click for every country: `event.target.closest('[data-country]')?.dataset.country`.
+A `color` passed to `getSVG()` is the dots' `fill`: set `fill` in place of `color` in these rules to override it. One listener on `.map` handles hover and click for every country: `event.target.closest('[data-country]')?.dataset.country`. [`dotted-world-map/interactive`](#dotted-world-mapinteractive) is that listener, for pins too.
 
 Page CSS cannot reach an SVG used as a file, an `<img>` or a CSS background: a social image, an export, an email. There, `countryColors` writes the colours into the SVG. It maps a country's code to a CSS colour, so it covers both a highlight and a simple choropleth:
 
@@ -156,6 +170,49 @@ import { clearCache } from 'dotted-world-map';
 
 clearCache();
 ```
+
+### `dotted-world-map/interactive`
+
+An optional entry for hover, focus, click and Enter on the pins, arcs and countries of a map that is already in the page, drawn in the browser or sent as HTML from a server. It reads only the SVG's hooks (`data-index`, `data-label`, `data-country`) and imports nothing, so a page that draws the map on the server ships this entry and not the library.
+
+```js
+import { interactive } from 'dotted-world-map/interactive';
+
+const offices = [{ name: 'London', staff: 40 }, { name: 'Tokyo', staff: 12 }];
+// The SVG was drawn with: for (const o of offices) map.addPin({ ...o, label: o.name })
+const detach = interactive(document.querySelector('#map'), {
+  pins: offices,                  // `data` of a pin is pins[data-index]
+  countries: { GBR: 'Head office' }, // `data` of a country is countries[code]
+  onHover(target, event) {
+    // target is null when the pointer or the focus leaves a pin or a country.
+  },
+  onClick(target, event) {
+    if (target.type === 'pin') console.log(target.data?.staff);
+  },
+});
+// detach() removes the listener.
+```
+
+`interactive(element, options)` adds one listener function to `element`, the `<svg>` or any element around it, for `pointerover`, `pointerout`, `focusin`, `focusout`, `click` and `keydown`. Every pin and country shares it, so an SVG that is drawn again inside `element` needs no new call. It returns a function that removes the listener.
+
+Each callback gets a target and the DOM event:
+
+| Field | Pin | Arc | Country |
+| --- | --- | --- | --- |
+| `type` | `'pin'` | `'arc'` | `'country'` |
+| `index` | its `data-index` | its `data-index` | `undefined` |
+| `country` | `undefined` | `undefined` | its `data-country`, such as `'FRA'` |
+| `label` | its `data-label`, if any | its `data-label`, if any | `undefined` |
+| `data` | `pins[index]` | `arcs[index]` | `countries[country]` |
+| `element` | the pin's `<circle>` or `<polygon>` | the arc's element | the country's `<g>` |
+
+- `onHover(target, event)` is called when the pointer or the keyboard focus moves onto a pin, an arc or a country, and with `null` when it moves off to anything else. Moving between two dots of the same country does not call it, but the gap between two dots is not the country: a tooltip on a country hides and shows again as the pointer crosses the gaps.
+- `onClick(target, event)` is called on a click, and on Enter or Space on a focused pin (with `interactive: true` in `getSVG()`). Space has its default, scrolling the page, prevented.
+- An arc is an element with a `data-index` inside a `<g data-arc="">`. `getSVG()` draws no arcs yet; the entry reads them once it does.
+
+A tooltip is an element of the page that `onHover` fills and places: see the [tooltip guide](https://dotted-world-map.com/tooltips/). Each pin's `<title>` is also the browser's own tooltip, with no script.
+
+In TypeScript, `interactive<TPin, TArc, TCountry>` types the `data` of each kind, and `target.type === 'pin'` narrows a `MapTarget` to a pin. The types use the DOM's `Element` and `Event`, so the project's `lib` needs `"dom"`.
 
 ### TypeScript
 

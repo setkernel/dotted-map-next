@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `dotted-world-map/interactive`, an optional entry with no dependency: `interactive(element, { pins, arcs, countries, onHover, onClick })` adds one delegated listener to a map already in the page, drawn there or sent from a server, and calls `onHover` and `onClick` with `{ type: 'pin' | 'arc' | 'country', index, country, label, data, element }`. `onHover` gets `null` when the pointer or the focus leaves; Enter and Space on a focused pin call `onClick` (#176).
+- `addPin({ label })`: a pin's name, written as its `data-label` and as a `<title>` inside it, the browser's tooltip and the name a screen reader reads (#176).
+- `getSVG({ interactive: true })` gives each pin `tabindex="0"` and `role="button"`, and the root `role="group"` in place of `role="img"` or `aria-hidden="true"` (#176).
+- A guide page, [How do I show a tooltip on a dotted map?](https://dotted-world-map.com/tooltips/), and a tooltip on the playground's pins and countries (#176).
+
+### Changed
+- Each pin in `<g data-pin="">` has a `data-index`: the number of `addPin()` calls on the map before the one that added it. Snapshot tests of maps with pins change by this attribute (#176).
+
 ## [2.0.1] - 2026-12-05
 
 No change to the library's code.
