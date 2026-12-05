@@ -29,15 +29,23 @@ const spanish = (dots: string[]) =>
 const pinGroup = (pins: string[]) => `<g data-pin="">${pins.join('')}</g>`;
 
 // `fill` is a pin's own colour. A dot has none, and neither has a pin that
-// sets no colour.
-type Draw = (x: number, y: number, r: number, fill?: string) => string;
+// sets no colour. `index` is a pin's `data-index`: a dot has none.
+type Draw = (
+  x: number,
+  y: number,
+  r: number,
+  fill?: string,
+  index?: number,
+) => string;
 
-const own = (fill?: string) => (fill === undefined ? '' : ` fill="${fill}"`);
+const own = (fill?: string, index?: number) =>
+  (fill === undefined ? '' : ` fill="${fill}"`) +
+  (index === undefined ? '' : ` data-index="${index}"`);
 
-const circle: Draw = (x, y, r, fill) =>
-  `<circle cx="${short(x)}" cy="${short(y)}" r="${short(r)}"${own(fill)}/>`;
+const circle: Draw = (x, y, r, fill, index) =>
+  `<circle cx="${short(x)}" cy="${short(y)}" r="${short(r)}"${own(fill, index)}/>`;
 
-const hexagon: Draw = (x, y, r, fill) => {
+const hexagon: Draw = (x, y, r, fill, index) => {
   const h = r / Math.sqrt(3);
   const corners = [
     [x + r, y - h],
@@ -49,7 +57,7 @@ const hexagon: Draw = (x, y, r, fill) => {
   ];
   return `<polygon points="${corners
     .map((corner) => corner.map(short))
-    .join(' ')}"${own(fill)}/>`;
+    .join(' ')}"${own(fill, index)}/>`;
 };
 
 const elements = (svg: string) =>
@@ -237,7 +245,7 @@ describe('getSVG', () => {
 
       const pin = map.addPin({ ...madrid, svgOptions: { color } })!;
       expect(map.getSVG({ color: '#000' })).toContain(
-        circle(pin.x, pin.y, 0.6, color),
+        circle(pin.x, pin.y, 0.6, color, 0),
       );
     },
   );
@@ -260,7 +268,7 @@ describe('getSVG', () => {
       );
       const pin = map.addPin({ ...madrid, svgOptions: { radius } })!;
       expect(map.getSVG({ color: '#000' })).toContain(
-        circle(pin.x, pin.y, radius),
+        circle(pin.x, pin.y, radius, undefined, 0),
       );
     },
   );
@@ -391,9 +399,9 @@ describe('getSVG', () => {
             .getPoints()
             .filter(({ x, y }) => x !== pin.x || y !== pin.y)
             .map(({ x, y }) => draw(x, y, 0.2)),
-          draw(pin.x, pin.y, r, fill),
+          draw(pin.x, pin.y, r, fill, 0),
         ]);
-        expect(elements(svg)).toContain(draw(4, 4, r, fill));
+        expect(elements(svg)).toContain(draw(4, 4, r, fill, 0));
       },
     );
   });
@@ -447,9 +455,12 @@ describe('the groups of the countries and of the pins', () => {
       /^<svg [^>]*><g fill="currentColor">(<g data-country="[A-Z]{3}">(<circle [^>]*\/>)+<\/g>){2}<g data-pin="">/,
     );
     // In the order of getPoints(): Berlin's row is above the row of Paris.
-    expect(svg).toContain(
-      `${pinGroup([inBerlin, inParis].map(({ x, y }) => circle(x, y, 0.6)))}</g></svg>`,
-    );
+    // Each has the index of its addPin() call.
+    const drawn = [
+      circle(inBerlin.x, inBerlin.y, 0.6, undefined, 1),
+      circle(inParis.x, inParis.y, 0.6, undefined, 0),
+    ];
+    expect(svg).toContain(`${pinGroup(drawn)}</g></svg>`);
     expect(elements(svg)).toHaveLength(dots);
   });
 });
@@ -753,7 +764,7 @@ describe('known bugs', () => {
     const map = new DottedMap({ height: 9, width: 9, countries: ['ESP'] });
     const pin = map.addPin({ ...madrid, svgOptions: { radius: 0 } })!;
     expect(map.getSVG({ color: '#000', radius: 0.2 })).toContain(
-      circle(pin.x, pin.y, 0),
+      circle(pin.x, pin.y, 0, undefined, 0),
     );
   });
 
@@ -917,7 +928,7 @@ describe('an option that cannot be drawn', () => {
     expect(() => map.getSVG()).toThrow(/^svgOptions\.radius must be /);
 
     pin.svgOptions = { color: 'red', radius: 0 };
-    expect(map.getSVG()).toContain(circle(pin.x, pin.y, 0, 'red'));
+    expect(map.getSVG()).toContain(circle(pin.x, pin.y, 0, 'red', 0));
   });
 });
 
@@ -1038,7 +1049,7 @@ describe.each([
     expect(points.filter((point) => point.svgOptions)).toHaveLength(2);
     const filled = elements(svg).filter((el) => el.includes('fill='));
     expect(filled).toHaveLength(1);
-    expect(filled[0]).toMatch(/ fill="#d6ff79"\/>$/);
+    expect(filled[0]).toMatch(/ fill="#d6ff79" data-index="0"\/>$/);
   });
 
   it('has no number with more than 3 decimals, where getPoints() keeps them all', () => {
@@ -1048,7 +1059,8 @@ describe.each([
     // Each number is the nearest thousandth of the point's. Only the two
     // pins have `svgOptions`; a pin with no radius of its own is drawn at
     // twice the map's (setkernel/dotted-map-next#82). The pins are drawn
-    // after the dots (setkernel/dotted-map-next#73).
+    // after the dots (setkernel/dotted-map-next#73). Madrid, the pin with a
+    // colour, was added first.
     const pins = points.filter((point) => point.svgOptions);
     expect(elements(svg)).toEqual(
       [...points.filter((point) => !point.svgOptions), ...pins].map(
@@ -1058,6 +1070,7 @@ describe.each([
             y,
             svgOptions?.radius ?? (svgOptions ? 2 : 1) * 0.22,
             svgOptions?.color,
+            svgOptions && (svgOptions.color ? 0 : 1),
           ),
       ),
     );

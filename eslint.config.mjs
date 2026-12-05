@@ -5,7 +5,13 @@ import tseslint from 'typescript-eslint';
 export default defineConfig(
   {
     // The build output at the package root, and the coverage report.
-    ignores: ['index.*', 'without-countries.*', '_site/', 'coverage/'],
+    ignores: [
+      'index.*',
+      'without-countries.*',
+      'interactive.*',
+      '_site/',
+      'coverage/',
+    ],
   },
   js.configs.recommended,
   tseslint.configs.recommended,
@@ -45,5 +51,11 @@ export default defineConfig(
         { varsIgnorePattern: '^svg$' },
       ],
     },
+  },
+  {
+    // The scripts of the guide pages: scripts/build-site.mjs runs them in
+    // the page.
+    files: ['site/pages/**/*.js'],
+    languageOptions: { globals: { document: 'readonly' } },
   },
 );

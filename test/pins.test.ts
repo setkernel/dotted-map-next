@@ -114,14 +114,18 @@ describe.each([
   // The element drawn for a point of radius `r`, as getSVG writes it: each
   // number with at most 3 decimals, and a `fill` only for a pin's own colour,
   // since the map's colour is on the group (setkernel/dotted-map-next#51).
+  // `index` is a pin's `data-index`: a dot has none.
   const short = (value: number) => Number(value.toFixed(3));
   const drawn = (
     shape: 'circle' | 'hexagon',
     { x, y }: { x: number; y: number },
     r: number,
     fill?: string,
+    index?: number,
   ) => {
-    const attribute = fill === undefined ? '' : ` fill="${fill}"`;
+    const attribute =
+      (fill === undefined ? '' : ` fill="${fill}"`) +
+      (index === undefined ? '' : ` data-index="${index}"`);
     if (shape === 'circle') {
       return `<circle cx="${short(x)}" cy="${short(y)}" r="${short(r)}"${attribute}/>`;
     }
@@ -164,19 +168,19 @@ describe.each([
       const svg = map.getSVG({ shape });
       expect(svg).toContain('<g fill="currentColor">');
       expect(svg).toContain(drawn(shape, dot, 0.3));
-      expect(svg).toContain(drawn(shape, plain, 0.6));
-      expect(svg).toContain(drawn(shape, coloured, 0.6, PIN_COLOR));
-      expect(svg).toContain(drawn(shape, own, 0.1));
-      expect(svg).toContain(drawn(shape, zero, 0));
+      expect(svg).toContain(drawn(shape, plain, 0.6, undefined, 0));
+      expect(svg).toContain(drawn(shape, coloured, 0.6, PIN_COLOR, 1));
+      expect(svg).toContain(drawn(shape, own, 0.1, undefined, 2));
+      expect(svg).toContain(drawn(shape, zero, 0, undefined, 3));
 
       // The default follows the map's radius, and the pin takes its colour.
       const small = map.getSVG({ shape, radius: 0.22, color: '#123' });
       expect(small).toContain('<g fill="#123">');
       expect(small).toContain(drawn(shape, dot, 0.22));
-      expect(small).toContain(drawn(shape, plain, 0.44));
-      expect(small).toContain(drawn(shape, coloured, 0.44, PIN_COLOR));
-      expect(small).toContain(drawn(shape, own, 0.1));
-      expect(small).toContain(drawn(shape, zero, 0));
+      expect(small).toContain(drawn(shape, plain, 0.44, undefined, 0));
+      expect(small).toContain(drawn(shape, coloured, 0.44, PIN_COLOR, 1));
+      expect(small).toContain(drawn(shape, own, 0.1, undefined, 2));
+      expect(small).toContain(drawn(shape, zero, 0, undefined, 3));
     },
   );
 });
@@ -486,5 +490,97 @@ describe.each([
       });
     }
     expect(plain.getPoints()).toHaveLength(before + SEA.length);
+  });
+});
+
+// The hooks of a pin for the page's scripts, the `dotted-world-map/interactive`
+// entry among them (setkernel/dotted-world-map#176).
+describe('The hooks of a pin', () => {
+  // The pins' own elements, in the order they are drawn.
+  const pinsOf = (svg: string) =>
+    svg
+      .slice(svg.indexOf('<g data-pin="">'))
+      .match(/<(circle|polygon) [^>]*?(\/>|>.*?<\/\1>)/g) ?? [];
+
+  it('data-index is the number of addPin() calls before the pin, a rejected or a replaced pin included', () => {
+    const map = new DottedMap({ height: 24, avoidOuterPins: true });
+    expect(map.addPin(ATLANTIC)).toBeUndefined(); // 0: at sea, not stored
+    map.addPin({ lat: 35.68, lng: 139.69 }); // 1: Tokyo
+    map.addPin(PARIS); // 2: replaced by 3
+    map.addPin({ ...PARIS, label: 'Paris' }); // 3
+    expect(pinsOf(map.getSVG())).toEqual([
+      expect.stringMatching(/ data-index="3" data-label="Paris">/),
+      expect.stringMatching(/ data-index="1"\/>$/),
+    ]);
+  });
+
+  it.each([
+    ['circle', 'circle'],
+    ['hexagon', 'polygon'],
+  ] as const)(
+    'a label is the data-label and the <title> of a %s, escaped, and is kept on the point',
+    (shape, tag) => {
+      const map = new DottedMap({ height: 24 });
+      const label = ' Paris & <Île> "1" \0';
+      expect(map.addPin({ ...PARIS, label })!.label).toBe(label);
+      const name = 'Paris &amp; &lt;Île&gt; &quot;1&quot;';
+      expect(pinsOf(map.getSVG({ shape }))).toEqual([
+        expect.stringMatching(
+          new RegExp(
+            `^<${tag} [^>]* data-index="0" data-label="${name}"><title>${name}</title></${tag}>$`,
+          ),
+        ),
+      ]);
+    },
+  );
+
+  it('an empty label, or one of white space, writes no data-label and no <title>', () => {
+    const map = new DottedMap({ height: 24 });
+    map.addPin({ ...PARIS, label: ' \n' });
+    expect(pinsOf(map.getSVG())).toEqual([
+      expect.stringMatching(/ data-index="0"\/>$/),
+    ]);
+  });
+
+  it('a label that is not a string throws a TypeError from addPin, and from getSVG when it changed after', () => {
+    const map = new DottedMap({ height: 24 });
+    const add = () => map.addPin({ ...PARIS, label: 5 as unknown as string });
+    expect(add).toThrow(TypeError);
+    expect(add).toThrow('label must be a string, got 5');
+    expect(map.getPoints().some(({ lat }) => lat !== undefined)).toBe(false);
+
+    const point = map.addPin(PARIS)!;
+    point.label = {} as string;
+    expect(() => map.getSVG()).toThrow('label must be a string, got object');
+  });
+
+  it('interactive: true makes each pin a button the keyboard reaches, and the root a group', () => {
+    const map = new DottedMap({ height: 24 });
+    map.addPin({ ...PARIS, label: 'Paris' });
+    const svg = map.getSVG({ interactive: true, title: 'Offices' });
+    expect(pinsOf(svg)).toEqual([
+      expect.stringMatching(
+        / data-index="0" data-label="Paris" tabindex="0" role="button"><title>Paris<\/title><\/circle>$/,
+      ),
+    ]);
+    expect(svg).toMatch(
+      /^<svg [^>]* role="group" aria-label="Offices"><title>/,
+    );
+    expect(map.getSVG({ interactive: true })).toMatch(
+      /^<svg [^>]*xmlns="[^"]*" role="group">/,
+    );
+    // Without it, as before: no tabindex, and an image or a hidden root.
+    expect(map.getSVG({ title: 'Offices' })).not.toContain('tabindex');
+    expect(map.getSVG({ title: 'Offices' })).toContain('role="img"');
+    expect(map.getSVG({ interactive: false })).toContain('aria-hidden="true"');
+  });
+
+  it('interactive that is not a boolean throws a TypeError that names it', () => {
+    const draw = () =>
+      new DottedMap({ height: 24 }).getSVG({
+        interactive: 'yes' as unknown as boolean,
+      });
+    expect(draw).toThrow(TypeError);
+    expect(draw).toThrow('interactive must be a boolean, got "yes"');
   });
 });

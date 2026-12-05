@@ -44,7 +44,7 @@ const assertClean = (svg: string) => {
   expect(svg).not.toMatch(/script|alert|onload|javascript|url\(|expression/i);
   for (const tag of svg.match(/<[^<>]*>/g) ?? []) {
     expect(tag).toMatch(
-      /^<(\/svg|svg( (viewBox|xmlns|aria-hidden)="[^"]*"){3}|\/g|g (fill|data-country|data-pin)="[^"]*"|rect( (width|height|fill)="[^"]*"){3}\/|(circle|polygon)( (cx|cy|r|points|fill)="[^"]*")+\/)>$/,
+      /^<(\/svg|svg( (viewBox|xmlns|aria-hidden)="[^"]*"){3}|\/g|g (fill|data-country|data-pin)="[^"]*"|rect( (width|height|fill)="[^"]*"){3}\/|(circle|polygon)( (cx|cy|r|points|fill|data-index)="[^"]*")+\/)>$/,
     );
   }
   expect(svg.replace(/<[^<>]*>/g, '').trim()).toBe('');
@@ -169,7 +169,7 @@ describe('radius', () => {
     const withPin = pinned();
     const pin = withPin.addPin({ ...berlin, svgOptions: { radius: 1001 } })!;
     expect(withPin.getSVG({ color: '#000', radius: 0.2 })).toContain(
-      `<circle cx="${short(pin.x)}" cy="${short(pin.y)}" r="1001"/>`,
+      `<circle cx="${short(pin.x)}" cy="${short(pin.y)}" r="1001" data-index="0"/>`,
     );
   });
 });
@@ -195,7 +195,7 @@ describe('strings that are not written', () => {
     const svg = map.getSVG({ color: '#000' });
     assertClean(svg);
     expect(svg).toContain(
-      `<circle cx="${short(pin.x)}" cy="${short(pin.y)}" r="0.6"/>`,
+      `<circle cx="${short(pin.x)}" cy="${short(pin.y)}" r="0.6" data-index="0"/>`,
     );
   });
 });
@@ -283,9 +283,9 @@ describe('coordinates of a precomputed map', () => {
     const svg = changed().getSVG({ color: '#000' });
     assertClean(svg);
     expect(elements(svg)).toEqual([
-      '<circle cx="0" cy="2" r="0.6"/>',
-      '<circle cx="3" cy="0" r="0.6"/>',
-      '<circle cx="0" cy="0" r="0.6"/>',
+      '<circle cx="0" cy="2" r="0.6" data-index="0"/>',
+      '<circle cx="3" cy="0" r="0.6" data-index="1"/>',
+      '<circle cx="0" cy="0" r="0.6" data-index="2"/>',
     ]);
   });
 

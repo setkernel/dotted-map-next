@@ -1,7 +1,8 @@
 // Packs the library, installs the tarball in a temporary project and checks
 // that `import` and `require` work for both entry points, that each gives its
-// `DottedMap` class by name and by default, and that the published types
-// resolve for ESM, CJS and bundler consumers. Any failure exits non-zero.
+// `DottedMap` class by name and by default, that the `interactive` entry gives
+// its function, and that the published types resolve for ESM, CJS and bundler
+// consumers. Any failure exits non-zero.
 // Usage: npm run smoke (builds, then packs)
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -57,6 +58,8 @@ const light = new DottedMapWithoutCountries({ map: JSON.parse(getMapJSON({ heigh
 if (!svg.startsWith('<svg') || light.getSVG({ shape: 'hexagon' }) !== svg) throw new Error('ESM output mismatch');
 if (Named !== DottedMap || NamedWithoutCountries !== DottedMapWithoutCountries) throw new Error('ESM: a named DottedMap is not the default export');
 if (!(map instanceof Named) || !(light instanceof NamedWithoutCountries)) throw new Error('ESM: a map is not an instance of its class');
+const { default: interactive, interactive: namedInteractive } = await import('dotted-world-map/interactive');
+if (typeof interactive !== 'function' || namedInteractive !== interactive) throw new Error('ESM: the interactive entry has no function');
 console.log('ESM ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWithoutCountries, map.getPoints().length, 'points');
 `,
   );
@@ -70,6 +73,8 @@ const light = new DottedMapWithoutCountries({ map: JSON.parse(getMapJSON({ heigh
 if (!svg.startsWith('<svg') || light.getSVG({ shape: 'hexagon' }) !== svg) throw new Error('CJS output mismatch');
 if (require('dotted-world-map').default !== DottedMap || require('dotted-world-map/without-countries').default !== DottedMapWithoutCountries) throw new Error('CJS: a named DottedMap is not the default export');
 if (!(map instanceof DottedMap) || !(light instanceof DottedMapWithoutCountries)) throw new Error('CJS: a map is not an instance of its class');
+const interactive = require('dotted-world-map/interactive');
+if (typeof interactive.interactive !== 'function' || interactive.default !== interactive.interactive) throw new Error('CJS: the interactive entry has no function');
 console.log('CJS ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWithoutCountries, map.getPoints().length, 'points');
 `,
   );
@@ -82,19 +87,27 @@ console.log('CJS ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWith
   const types = `import DottedMap, { DottedMap as Named, getMapJSON, type DottedMapLib } from 'dotted-world-map';
 import type { Pin, Point, Region, SvgSettings } from 'dotted-world-map';
 import DottedMapWithoutCountries, { type DottedMapWithoutCountriesLib } from 'dotted-world-map/without-countries';
+import { interactive, type MapTarget } from 'dotted-world-map/interactive';
 const map: DottedMap = new DottedMap({ height: 10, grid: 'diagonal' });
 const point: DottedMapLib.Point | undefined = map.addPin({ lat: 0, lng: 0 });
 const data: DottedMapWithoutCountriesLib.Map = JSON.parse(getMapJSON({ height: 10 }));
 const settings: SvgSettings = { shape: 'circle' };
 const svg: string = new DottedMapWithoutCountries({ map: data }).getSVG(settings);
 const region: Region = { lat: { min: 36, max: 60 }, lng: { min: -10, max: 20 } };
-const paris: Pin<{ name: string }> = { lat: 48.8566, lng: 2.3522, data: { name: 'Paris' } };
+const paris: Pin<{ name: string }> = { lat: 48.8566, lng: 2.3522, data: { name: 'Paris' }, label: 'Paris' };
 const offices: DottedMap<{ name: string }> = new Named<{ name: string }>({ height: 10, region });
 const office: Point<{ name: string }> | undefined = offices.addPin(paris);
 const name: string | undefined = office?.data?.name;
 // @ts-expect-error -- a misspelt field of the map's data must not compile
 offices.addPin({ lat: 0, lng: 0, data: { nmae: 'x' } });
-export { name, point, svg };
+declare const root: Element;
+const detach: () => void = interactive<{ name: string }>(root, {
+  pins: [{ name: 'Paris' }],
+  onClick: (target: MapTarget<{ name: string }>) => {
+    if (target.type === 'pin') console.log(target.index, target.data?.name);
+  },
+});
+export { detach, name, point, svg };
 `;
   writeFileSync(join(dir, 'types-esm.mts'), types);
   writeFileSync(join(dir, 'types-cjs.cts'), types);

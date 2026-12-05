@@ -8,5 +8,9 @@ node_modules/
 /index.d.mts
 /without-countries.d.ts
 /without-countries.d.mts
+/interactive.js
+/interactive.mjs
+/interactive.d.ts
+/interactive.d.mts
 TASKS.md
 /_site/
