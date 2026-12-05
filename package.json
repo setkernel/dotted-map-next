@@ -67,10 +67,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/setkernel/dotted-map-next.git"
+    "url": "git+https://github.com/setkernel/dotted-world-map.git"
   },
   "bugs": {
-    "url": "https://github.com/setkernel/dotted-map-next/issues"
+    "url": "https://github.com/setkernel/dotted-world-map/issues"
   },
   "homepage": "https://dotted-world-map.com",
   "engines": {

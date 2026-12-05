@@ -164,7 +164,7 @@ jobs:
           const map = new DottedMap({ height: 60, grid: 'diagonal' });
           \`\`\`
           
-          **Full Changelog**: https://github.com/setkernel/dotted-map-next/compare/$LAST_TAG...${{ steps.version.outputs.new_version }}
+          **Full Changelog**: https://github.com/setkernel/dotted-world-map/compare/$LAST_TAG...${{ steps.version.outputs.new_version }}
           EOF
 
       - name: 🔨 Build production package for release
@@ -299,8 +299,8 @@ jobs:
           echo "- **Package**: dotted-world-map" >> $GITHUB_STEP_SUMMARY
           echo "- **Version**: ${{ needs.create-github-release.outputs.new_version }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Previous Version**: ${{ needs.run-pre-release-validation.outputs.current_version || 'unknown' }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Repository**: https://github.com/setkernel/dotted-map-next" >> $GITHUB_STEP_SUMMARY
-          echo "- **Release**: https://github.com/setkernel/dotted-map-next/releases/tag/${{ needs.create-github-release.outputs.new_version }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Repository**: https://github.com/setkernel/dotted-world-map" >> $GITHUB_STEP_SUMMARY
+          echo "- **Release**: https://github.com/setkernel/dotted-world-map/releases/tag/${{ needs.create-github-release.outputs.new_version }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           
           # NPM Publishing Status

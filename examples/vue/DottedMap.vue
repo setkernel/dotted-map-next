@@ -4,7 +4,7 @@
 // that needs dotted-world-map 2.x and nothing else: copy this file
 // into your project and run `npm install dotted-world-map@^2`.
 // Usage and options:
-// https://github.com/setkernel/dotted-map-next/tree/main/examples/vue
+// https://github.com/setkernel/dotted-world-map/tree/main/examples/vue
 //
 // It has no onMounted and no window, so Nuxt and Vite SSR draw the map on the
 // server, and the page's HTML holds the whole <svg>. The SVG is inline, so CSS
