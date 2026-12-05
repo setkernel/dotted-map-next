@@ -1,6 +1,6 @@
 {
   "name": "dotted-world-map",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Dotted world map as SVG: dots or hexagons, the world or any country, with pins. Typed, works in any framework, on the server and at the edge.",
   "main": "./index.js",
   "module": "./index.mjs",
