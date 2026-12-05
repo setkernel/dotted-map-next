@@ -46,8 +46,9 @@ export interface ArcSvgOptions {
 
 /**
  * The argument of `addArc()`. `from` and `to` are places in degrees, as a
- * pin's `lat` and `lng` are: the point `addPin()` returns is one. `TData`
- * is the type of the arc's `data`: the type argument of its map.
+ * pin's `lat` and `lng` are, or points that the map's `addPin()` returned:
+ * the arc then ends on that pin. `TData` is the type of the arc's `data`:
+ * the type argument of its map.
  */
 export interface Arc<TData = unknown> {
   from: { lat: number; lng: number };
@@ -226,7 +227,9 @@ export interface DottedMapInstance<TData = unknown> {
   /**
    * Stores an arc from `from` to `to` and returns it. `getSVG` draws it as a
    * curve that starts and ends exactly where the two places fall on the map,
-   * not on the grid cell a pin there snaps to. `avoidOuterPins` does not
+   * not on the grid cell a pin there snaps to. An end that is a point this
+   * map's `addPin` returned is on that pin's cell, where `getSVG` draws the
+   * pin, at the edge of the map too. `avoidOuterPins` does not
    * apply to it, and an end outside the map's region is outside the viewBox.
    * Throws as `getPin` does for each `lat` and `lng` (named `from.lat` …
    * `to.lng`), and as `getSVG` does for an `svgOptions` that cannot be drawn.
@@ -612,6 +615,11 @@ function createDottedMapWithoutCountries<TData>({
   // added.
   const pins = new Map<string, Point<TData>>();
   const arcs: PlacedArc<TData>[] = [];
+  // Every point this map's `addPin` returned. An arc that ends on one ends on
+  // its pin's cell: on an edge cell past 180° of longitude or past the
+  // latitude limit, the cell's `lat` and `lng` are a place on the far side of
+  // the map, or just out of range.
+  const addedPoints = new WeakSet<object>();
 
   // Where `lng` and `lat` fall on this map, in grid units: a pin snaps from
   // there to the nearest cell, and an arc ends there.
@@ -625,8 +633,12 @@ function createDottedMapWithoutCountries<TData>({
 
   // An end of an arc: its place, checked as a pin's is, and its position.
   // A map whose region has no width or no height gives it none, as it gives
-  // a pin none.
+  // a pin none. The point of a pin of this map gives its cell.
   const arcEnd = (end: 'from' | 'to', place?: { lat: number; lng: number }) => {
+    if (place && addedPoints.has(place)) {
+      const { x, y, lat, lng } = place as Point<TData>;
+      return { x, y, lat, lng };
+    }
     const lat = checkCoordinate(`${end}.lat`, place?.lat, MAX_LATITUDE);
     const lng = checkCoordinate(`${end}.lng`, place?.lng, MAX_LONGITUDE);
     const [x, y] = project(lng, lat);
@@ -689,6 +701,7 @@ function createDottedMapWithoutCountries<TData>({
       const point = { ...placed, data: pin.data, svgOptions: pin.svgOptions };
 
       pins.set(cellKey(point), point);
+      addedPoints.add(point);
 
       return point;
     },

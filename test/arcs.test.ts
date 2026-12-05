@@ -195,6 +195,64 @@ describe.each(GRIDS)('Arcs across the antimeridian, %s grid', (grid) => {
   });
 });
 
+describe('Arcs from the point of a pin on the edge of the map', () => {
+  // Each pin snaps to a cell past the edge of the world. The `lat` and `lng`
+  // of its point, turned back from that cell, are a place on the far side of
+  // the map, or just outside the range a place is checked against.
+  const EDGES: [string, Settings, Place, Place, (pin: Point) => boolean][] = [
+    [
+      'past 180°, whose lng is on the far side of the map',
+      { height: 60 },
+      { lat: -16.4167, lng: 179.3833 }, // Labasa, Fiji
+      { lat: 51.5072, lng: -0.1276 }, // London
+      (pin) => pin.lng < -179,
+    ],
+    [
+      'past 180°, whose lng is over 180',
+      {
+        height: 12,
+        grid: 'vertical',
+        region: { lat: { min: -50, max: -30 }, lng: { min: 165, max: 180 } },
+      },
+      { lat: -40, lng: 179.5 },
+      { lat: -36.8485, lng: 174.7633 }, // Auckland
+      (pin) => pin.lng > 180,
+    ],
+    [
+      'past the latitude limit, whose lat is under it',
+      {
+        height: 12,
+        region: {
+          lat: { min: -85.0511287798066, max: -60 },
+          lng: { min: 0, max: 40 },
+        },
+      },
+      { lat: -85.0511287798066, lng: 20 },
+      { lat: -70, lng: 10 },
+      (pin) => pin.lat < -85.0511287798066,
+    ],
+  ];
+
+  it.each(EDGES)('end on a pin %s', (_name, settings, place, other, isEdge) => {
+    for (const map of [new DottedMap(settings), precomputed(settings)]) {
+      const pin = map.addPin(place)!;
+      expect(isEdge(pin)).toBe(true);
+      const [away, back] = [
+        map.addArc({ from: pin, to: other }),
+        map.addArc({ from: other, to: pin }),
+      ];
+      const { x, y, lat, lng } = pin;
+      expect(away.from).toEqual({ x, y, lat, lng });
+      expect(back.to).toEqual({ x, y, lat, lng });
+      const svg = map.getSVG();
+      expect(svg).toContain(`<circle cx="${short(x)}" cy="${short(y)}" r="0.6"/>`);
+      const [first, second] = paths(svg);
+      expect(first.numbers.slice(0, 2)).toEqual([short(x), short(y)]);
+      expect(second.numbers.slice(4)).toEqual([short(x), short(y)]);
+    }
+  });
+});
+
 describe('Arc markup', () => {
   const LONDON = { lat: 51.5072, lng: -0.1276 };
   const NEW_YORK = { lat: 40.7128, lng: -74.006 };

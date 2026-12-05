@@ -70,7 +70,7 @@ const arc = map.addArc({
 // Returns: { from: { x, y, lat, lng }, to: { x, y, lat, lng }, data, svgOptions }
 ```
 
-An arc ends exactly where `from` and `to` fall on the map, in its projection, Web Mercator: what `addArc()` returns has each `x` and `y` in full, and the SVG with 3 decimals. A pin snaps to the nearest cell of the grid, so a pin and an arc end on the same `lat` and `lng` can be up to about 0.7 grid units apart. To end an arc on a pin, pass the point that `addPin()` returns as `from` or `to`, as above: its `lat` and `lng` are those of the cell it snapped to.
+An arc ends exactly where `from` and `to` fall on the map, in its projection, Web Mercator: what `addArc()` returns has each `x` and `y` in full, and the SVG with 3 decimals. A pin snaps to the nearest cell of the grid, so a pin and an arc end on the same `lat` and `lng` can be up to about 0.7 grid units apart. To end an arc on a pin, pass the point that `addPin()` returns as `from` or `to`, as above: the arc then ends on the pin's cell, where `getSVG()` draws the pin. That holds on the edge of the map too, where a pin's cell can be past 180° of longitude and its `lat` and `lng` a place on the other side of the map. It is the point that this map's `addPin()` returned that does it: a copy of its `lat` and `lng` is a place like any other.
 
 The map is flat and does not wrap: an arc from Tokyo to San Francisco crosses the world map from right to left, and does not leave it at 180° of longitude. An end outside the map's region is outside the viewBox, as a pin there is. `avoidOuterPins` is for pins only: an arc may start or end at sea.
 
@@ -102,7 +102,7 @@ Each path has `pathLength="1"`: to CSS the arc is 1 long, whatever its size, so 
 
 At an offset of 1 the arc is in the gap and nothing shows; at 0 the dash covers it. An `<img>` cannot see the page's CSS, so it draws the arcs whole. The [arcs guide](https://dotted-world-map.com/arcs/) has the animation running.
 
-The `lat` and `lng` of `from` and `to` are checked as a pin's are, and the error names the end: `from.lat must be a finite number, got undefined`, `to.lng must be between -180 and 180, got 181`.
+The `lat` and `lng` of `from` and `to` are checked as a pin's are (the point of a pin was checked by `addPin()`), and the error names the end: `from.lat must be a finite number, got undefined`, `to.lng must be between -180 and 180, got 181`.
 
 #### `map.getPoints()`
 Get all points on the map.
