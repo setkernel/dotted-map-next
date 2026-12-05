@@ -7,7 +7,7 @@ import type {
   MultiPolygon,
 } from './outlines';
 import { fromMercator, toMercator } from './projection';
-import { bounds, planar, PROJECTIONS } from './projections';
+import { PROJECTIONS } from './projections';
 import type { Projection } from './projections';
 import { DottedMap as DottedMapWithoutCountries } from './without-countries';
 import type {
@@ -355,11 +355,11 @@ const getMap = (settings: MapSettings): MapData & { land: BoxedPolygon[] } => {
   // The box of the region on the plane: in Web Mercator, the one of its
   // corners; in another projection, dotted-map 3.1.0's box of the points
   // along its sides and its diagonal that the projection draws.
-  const plane = projection && planar(mathsOf(projection), projection.center);
+  const plane = projection && mathsOf(projection).setup(projection.center);
   let [X_MIN, Y_MIN] = toMercator(region.lng.min, region.lat.min);
   let [X_MAX, Y_MAX] = toMercator(region.lng.max, region.lat.max);
   if (plane) {
-    [X_MIN, Y_MIN, X_MAX, Y_MAX] = bounds(plane.forward, region);
+    [X_MIN, Y_MIN, X_MAX, Y_MAX] = plane.box(region);
     // Written so that the infinite box of no point fails too.
     if (!(X_MAX - X_MIN > 0 && Y_MAX - Y_MIN > 0)) {
       throw new RangeError(

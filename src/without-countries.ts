@@ -1,6 +1,5 @@
 import inside from '@turf/boolean-point-in-polygon';
 import { fromMercator, toMercator } from './projection';
-import { bounds, planar } from './projections';
 import type { Projection, ProjectionMaths } from './projections';
 
 export {
@@ -564,7 +563,7 @@ function createDottedMapWithoutCountries<TData>({
       Error,
     );
   }
-  const plane = projection && planar(projection, { lat: lat0, lng: lng0 });
+  const plane = projection?.setup({ lat: lat0, lng: lng0 });
 
   // What follows from the fields is rebuilt as the main entry computed it:
   // the row height, the box of the region on the projection's plane, and the
@@ -580,7 +579,7 @@ function createDottedMapWithoutCountries<TData>({
   };
   let [X_MIN, Y_MIN] = corner('min');
   let [X_MAX, Y_MAX] = corner('max');
-  if (plane) [X_MIN, Y_MIN, X_MAX, Y_MAX] = bounds(plane.forward, region);
+  if (plane) [X_MIN, Y_MIN, X_MAX, Y_MAX] = plane.box(region);
   const X_RANGE = X_MAX - X_MIN;
   const Y_RANGE = Y_MAX - Y_MIN;
   // Never written to: every map built from this `map` shares the dots.

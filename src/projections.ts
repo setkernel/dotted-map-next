@@ -48,6 +48,21 @@ type Maths = readonly [
   inverse: (x: number, y: number) => Plane | undefined,
 ];
 
+/** A projection's maths for one centre, in degrees, as the grid uses them. */
+export interface Planar {
+  /** `[x, y]` of a `lng` and `lat`, or `undefined` where nothing is drawn. */
+  forward: (lng: number, lat: number) => Plane | undefined;
+  /** `[lng, lat]` of an `x` and `y`, or `undefined` off the outline. */
+  inverse: (x: number, y: number) => Plane | undefined;
+  /**
+   * The box of the region on the plane, by dotted-map 3.1.0's method: 101
+   * points along each side of the region and along its diagonal, the ones
+   * the projection draws. `[xMin, yMin, xMax, yMax]`, infinite when it draws
+   * none.
+   */
+  box: (region: Region) => [number, number, number, number];
+}
+
 /**
  * The maths of one projection: pass it as `projection` to the
  * `without-countries` entry to place pins on a map drawn in it.
@@ -55,10 +70,10 @@ type Maths = readonly [
 export interface ProjectionMaths {
   readonly name: ProjectionName;
   /**
-   * The forward and the inverse maths, for a centre at this latitude, in
-   * radians. The library calls it; nothing else needs to.
+   * The maths for a centre, in degrees: a `lat` or `lng` left out is 0. The
+   * library calls it; nothing else needs to.
    */
-  readonly setup: (lat0: number) => Maths;
+  readonly setup: (center?: { lat?: number; lng?: number }) => Planar;
 }
 
 const PI = Math.PI;
@@ -133,16 +148,18 @@ const cylindrical = (
 
 export const mercator: ProjectionMaths = {
   name: 'mercator',
-  setup: () =>
-    cylindrical(
-      () => 1,
-      (phi) => Math.atanh(Math.sin(phi)) - E * Math.atanh(E * Math.sin(phi)),
+  setup: (center) =>
+    planar(center, () =>
+      cylindrical(
+        () => 1,
+        (phi) => Math.atanh(Math.sin(phi)) - E * Math.atanh(E * Math.sin(phi)),
+      ),
     ),
 };
 
 export const equirectangular: ProjectionMaths = {
   name: 'equirectangular',
-  setup: () => cylindrical(() => 1, meridian),
+  setup: (center) => planar(center, () => cylindrical(() => 1, meridian)),
 };
 
 // Robinson's table: the length of the parallel and its distance from the
@@ -194,48 +211,50 @@ const robinsonColumn = (column: 0 | 1, scale: number) => (phi: number) => {
 
 export const robinson: ProjectionMaths = {
   name: 'robinson',
-  setup: () => {
-    const Y = robinsonColumn(1, 1.3523);
-    return cylindrical(robinsonColumn(0, 0.8487), (phi) =>
-      phi < 0 ? -Y(phi) : Y(phi),
-    );
-  },
+  setup: (center) =>
+    planar(center, () => {
+      const Y = robinsonColumn(1, 1.3523);
+      return cylindrical(robinsonColumn(0, 0.8487), (phi) =>
+        phi < 0 ? -Y(phi) : Y(phi),
+      );
+    }),
 };
 
 // Equal Earth on the ellipsoid, from the parametric latitude of the authalic
 // one, with the published coefficients.
 export const equalEarth: ProjectionMaths = {
   name: 'equalEarth',
-  setup: () => {
-    const qp = q(1);
-    const r = Math.sqrt(qp / 2);
-    const m = Math.sqrt(3) / 2;
-    const theta = (phi: number) => Math.asin((m * q(Math.sin(phi))) / qp);
-    return cylindrical(
-      (phi) => {
-        const t = theta(phi);
-        const t2 = t * t;
-        return (
-          (r * Math.cos(t)) /
-          (m *
+  setup: (center) =>
+    planar(center, () => {
+      const qp = q(1);
+      const r = Math.sqrt(qp / 2);
+      const m = Math.sqrt(3) / 2;
+      const theta = (phi: number) => Math.asin((m * q(Math.sin(phi))) / qp);
+      return cylindrical(
+        (phi) => {
+          const t = theta(phi);
+          const t2 = t * t;
+          return (
+            (r * Math.cos(t)) /
+            (m *
+              (1.340264 +
+                3 * -0.081106 * t2 +
+                t2 * t2 * t2 * (7 * 0.000893 + 9 * 0.003796 * t2)))
+          );
+        },
+        (phi) => {
+          const t = theta(phi);
+          const t2 = t * t;
+          return (
+            r *
+            t *
             (1.340264 +
-              3 * -0.081106 * t2 +
-              t2 * t2 * t2 * (7 * 0.000893 + 9 * 0.003796 * t2)))
-        );
-      },
-      (phi) => {
-        const t = theta(phi);
-        const t2 = t * t;
-        return (
-          r *
-          t *
-          (1.340264 +
-            -0.081106 * t2 +
-            t2 * t2 * t2 * (0.000893 + 0.003796 * t2))
-        );
-      },
-    );
-  },
+              -0.081106 * t2 +
+              t2 * t2 * t2 * (0.000893 + 0.003796 * t2))
+          );
+        },
+      );
+    }),
 };
 
 // Mollweide's auxiliary angle, by proj4's Newton iteration. At a pole it
@@ -253,41 +272,48 @@ const mollweideTheta = (phi: number) => {
 
 export const mollweide: ProjectionMaths = {
   name: 'mollweide',
-  setup: () =>
-    cylindrical(
-      (phi) => 0.900316316158 * Math.cos(mollweideTheta(phi)),
-      (phi) => 1.4142135623731 * Math.sin(mollweideTheta(phi)),
+  setup: (center) =>
+    planar(center, () =>
+      cylindrical(
+        (phi) => 0.900316316158 * Math.cos(mollweideTheta(phi)),
+        (phi) => 1.4142135623731 * Math.sin(mollweideTheta(phi)),
+      ),
     ),
 };
 
 export const miller: ProjectionMaths = {
   name: 'miller',
-  setup: () =>
-    cylindrical(
-      () => 1,
-      (phi) => 1.25 * Math.log(Math.tan(PI / 4 + phi / 2.5)),
+  setup: (center) =>
+    planar(center, () =>
+      cylindrical(
+        () => 1,
+        (phi) => 1.25 * Math.log(Math.tan(PI / 4 + phi / 2.5)),
+      ),
     ),
 };
 
 export const sinusoidal: ProjectionMaths = {
   name: 'sinusoidal',
-  setup: () =>
-    cylindrical(
-      (phi) => Math.cos(phi) / Math.sqrt(1 - ES * Math.sin(phi) ** 2),
-      meridian,
+  setup: (center) =>
+    planar(center, () =>
+      cylindrical(
+        (phi) => Math.cos(phi) / Math.sqrt(1 - ES * Math.sin(phi) ** 2),
+        meridian,
+      ),
     ),
 };
 
 // The cylindrical equal-area projection true at 45°.
 export const gallPeters: ProjectionMaths = {
   name: 'gallPeters',
-  setup: () => {
-    const k = Math.SQRT1_2 / Math.sqrt(1 - ES / 2);
-    return cylindrical(
-      () => k,
-      (phi) => q(Math.sin(phi)) / 2 / k,
-    );
-  },
+  setup: (center) =>
+    planar(center, () => {
+      const k = Math.SQRT1_2 / Math.sqrt(1 - ES / 2);
+      return cylindrical(
+        () => k,
+        (phi) => q(Math.sin(phi)) / 2 / k,
+      );
+    }),
 };
 
 // The ellipsoid seen from far above the centre, along its normal there. The
@@ -295,103 +321,108 @@ export const gallPeters: ProjectionMaths = {
 // the viewer: proj4 finds the same point by Newton's method.
 export const orthographic: ProjectionMaths = {
   name: 'orthographic',
-  setup: (lat0) => {
-    const s0 = Math.sin(lat0);
-    const c0 = Math.cos(lat0);
-    const shift = (ES * s0 * c0) / Math.sqrt(1 - ES * s0 * s0);
-    const b2 = 1 - ES;
-    return [
-      (lambda, phi) => {
-        const s = Math.sin(phi);
-        const c = Math.cos(phi);
-        // Behind the horizon.
-        if (s0 * s + c0 * c * Math.cos(lambda) < -EPSLN) return undefined;
-        const nu = 1 / Math.sqrt(1 - ES * s * s);
-        return [
-          nu * c * Math.sin(lambda),
-          nu * (s * c0 - c * s0 * Math.cos(lambda)) + shift - ES * nu * s * c0,
-        ];
-      },
-      (x, y) => {
-        // The point is `x` east, `n` north and `t` towards the viewer from
-        // the centre of the ellipsoid, whose polar semi-axis is √b2.
-        const n = y - shift;
-        const a = c0 * c0 + (s0 * s0) / b2;
-        const b = n * c0 * s0 * (1 / b2 - 1);
-        const d = b * b - a * (n * n * (s0 * s0 + (c0 * c0) / b2) + x * x - 1);
-        if (d < 0) return undefined;
-        const t = (Math.sqrt(d) - b) / a;
-        const p = t * c0 - n * s0;
-        return [
-          Math.atan2(x, p),
-          Math.atan2(n * c0 + t * s0, b2 * Math.hypot(p, x)),
-        ];
-      },
-    ];
-  },
+  setup: (center) =>
+    planar(center, (lat0) => {
+      const s0 = Math.sin(lat0);
+      const c0 = Math.cos(lat0);
+      const shift = (ES * s0 * c0) / Math.sqrt(1 - ES * s0 * s0);
+      const b2 = 1 - ES;
+      return [
+        (lambda, phi) => {
+          const s = Math.sin(phi);
+          const c = Math.cos(phi);
+          // Behind the horizon.
+          if (s0 * s + c0 * c * Math.cos(lambda) < -EPSLN) return undefined;
+          const nu = 1 / Math.sqrt(1 - ES * s * s);
+          return [
+            nu * c * Math.sin(lambda),
+            nu * (s * c0 - c * s0 * Math.cos(lambda)) +
+              shift -
+              ES * nu * s * c0,
+          ];
+        },
+        (x, y) => {
+          // The point is `x` east, `n` north and `t` towards the viewer from
+          // the centre of the ellipsoid, whose polar semi-axis is √b2.
+          const n = y - shift;
+          const a = c0 * c0 + (s0 * s0) / b2;
+          const b = n * c0 * s0 * (1 / b2 - 1);
+          const d =
+            b * b - a * (n * n * (s0 * s0 + (c0 * c0) / b2) + x * x - 1);
+          if (d < 0) return undefined;
+          const t = (Math.sqrt(d) - b) / a;
+          const p = t * c0 - n * s0;
+          return [
+            Math.atan2(x, p),
+            Math.atan2(n * c0 + t * s0, b2 * Math.hypot(p, x)),
+          ];
+        },
+      ];
+    }),
 };
 
 // Van der Grinten I, as proj4 writes Snyder's equations, in a circle of
 // radius π.
 export const vanDerGrinten: ProjectionMaths = {
   name: 'vanDerGrinten',
-  setup: () => [
-    (lambda, phi) => {
-      if (Math.abs(phi) <= EPSLN) return [lambda, 0];
-      const theta = Math.asin(Math.min(Math.abs(phi / HALF_PI), 1));
-      if (
-        Math.abs(lambda) <= EPSLN ||
-        Math.abs(Math.abs(phi) - HALF_PI) <= EPSLN
-      ) {
-        return [0, Math.sign(phi) * PI * Math.tan(theta / 2)];
-      }
-      const a = Math.abs(PI / lambda - lambda / PI) / 2;
-      const a2 = a * a;
-      const sin = Math.sin(theta);
-      const g = Math.cos(theta) / (sin + Math.cos(theta) - 1);
-      const p = g * (2 / sin - 1);
-      const p2 = p * p;
-      const q = a2 + g;
-      return [
-        (Math.sign(lambda) *
-          PI *
-          (a * (g - p2) +
-            Math.sqrt(a2 * (g - p2) ** 2 - (p2 + a2) * (g * g - p2)))) /
-          (p2 + a2),
-        (Math.sign(phi) *
-          PI *
-          (p * q - a * Math.sqrt((p2 + a2) * (a2 + 1) - q * q))) /
-          (p2 + a2),
-      ];
-    },
-    (x, y) => {
-      const xx = x / PI;
-      const yy = y / PI;
-      const r = xx * xx + yy * yy;
-      if (r > 1) return undefined;
-      const c1 = -Math.abs(yy) * (1 + r);
-      const c2 = c1 - 2 * yy * yy + xx * xx;
-      const c3 = -2 * c1 + 1 + 2 * yy * yy + r * r;
-      const d =
-        (yy * yy) / c3 +
-        ((2 * c2 ** 3) / c3 ** 3 - (9 * c1 * c2) / c3 ** 2) / 27;
-      const a1 = (c1 - (c2 * c2) / 3 / c3) / c3;
-      const m1 = 2 * Math.sqrt(-a1 / 3);
-      const t1 = Math.acos(Math.max(-1, Math.min(1, (3 * d) / a1 / m1))) / 3;
-      return [
-        Math.abs(xx) < EPSLN
-          ? 0
-          : (PI * (r - 1 + Math.sqrt(1 + 2 * (xx * xx - yy * yy) + r * r))) /
-            2 /
-            xx,
-        // On the equator the cubic has no root to find: proj4 gives NaN at
-        // the centre.
-        Math.abs(yy) < EPSLN
-          ? 0
-          : Math.sign(yy) * PI * (-m1 * Math.cos(t1 + PI / 3) - c2 / 3 / c3),
-      ];
-    },
-  ],
+  setup: (center) =>
+    planar(center, () => [
+      (lambda, phi) => {
+        if (Math.abs(phi) <= EPSLN) return [lambda, 0];
+        const theta = Math.asin(Math.min(Math.abs(phi / HALF_PI), 1));
+        if (
+          Math.abs(lambda) <= EPSLN ||
+          Math.abs(Math.abs(phi) - HALF_PI) <= EPSLN
+        ) {
+          return [0, Math.sign(phi) * PI * Math.tan(theta / 2)];
+        }
+        const a = Math.abs(PI / lambda - lambda / PI) / 2;
+        const a2 = a * a;
+        const sin = Math.sin(theta);
+        const g = Math.cos(theta) / (sin + Math.cos(theta) - 1);
+        const p = g * (2 / sin - 1);
+        const p2 = p * p;
+        const q = a2 + g;
+        return [
+          (Math.sign(lambda) *
+            PI *
+            (a * (g - p2) +
+              Math.sqrt(a2 * (g - p2) ** 2 - (p2 + a2) * (g * g - p2)))) /
+            (p2 + a2),
+          (Math.sign(phi) *
+            PI *
+            (p * q - a * Math.sqrt((p2 + a2) * (a2 + 1) - q * q))) /
+            (p2 + a2),
+        ];
+      },
+      (x, y) => {
+        const xx = x / PI;
+        const yy = y / PI;
+        const r = xx * xx + yy * yy;
+        if (r > 1) return undefined;
+        const c1 = -Math.abs(yy) * (1 + r);
+        const c2 = c1 - 2 * yy * yy + xx * xx;
+        const c3 = -2 * c1 + 1 + 2 * yy * yy + r * r;
+        const d =
+          (yy * yy) / c3 +
+          ((2 * c2 ** 3) / c3 ** 3 - (9 * c1 * c2) / c3 ** 2) / 27;
+        const a1 = (c1 - (c2 * c2) / 3 / c3) / c3;
+        const m1 = 2 * Math.sqrt(-a1 / 3);
+        const t1 = Math.acos(Math.max(-1, Math.min(1, (3 * d) / a1 / m1))) / 3;
+        return [
+          Math.abs(xx) < EPSLN
+            ? 0
+            : (PI * (r - 1 + Math.sqrt(1 + 2 * (xx * xx - yy * yy) + r * r))) /
+              2 /
+              xx,
+          // On the equator the cubic has no root to find: proj4 gives NaN at
+          // the centre.
+          Math.abs(yy) < EPSLN
+            ? 0
+            : Math.sign(yy) * PI * (-m1 * Math.cos(t1 + PI / 3) - c2 / 3 / c3),
+        ];
+      },
+    ]),
 };
 
 /** The ten projections, for the main entry to find one by its name. */
@@ -408,62 +439,52 @@ export const PROJECTIONS = [
   vanDerGrinten,
 ];
 
-/** A projection's maths for a centre, in degrees, as the grid uses them. */
-export interface Planar {
-  forward: (lng: number, lat: number) => Plane | undefined;
-  inverse: (x: number, y: number) => Plane | undefined;
-}
-
 const finite = (point: Plane | undefined) =>
   point && Number.isFinite(point[0] + point[1]) ? point : undefined;
 
-export const planar = (
-  maths: ProjectionMaths,
-  { lat = 0, lng = 0 }: Partial<NonNullable<Projection['center']>> = {},
+// A projection's maths for a centre, in degrees, from its maths in radians
+// around the central meridian. Only `setup` calls it, so a program that
+// imports no projection has none of this.
+const planar = (
+  { lat = 0, lng = 0 }: { lat?: number; lng?: number } = {},
+  maths: (lat0: number) => Maths,
 ): Planar => {
-  const [forward, inverse] = maths.setup(lat * D2R);
+  const [forward, inverse] = maths(lat * D2R);
   const lng0 = lng * D2R;
+  const project: Planar['forward'] = (lng, lat) =>
+    finite(forward(wrap(lng * D2R - lng0), lat * D2R));
   return {
-    forward: (lng, lat) => finite(forward(wrap(lng * D2R - lng0), lat * D2R)),
+    forward: project,
     inverse: (x, y) => {
       const point = finite(inverse(x, y));
       return point && [wrap(lng0 + point[0]) * R2D, point[1] * R2D];
     },
-  };
-};
-
-/**
- * The box of the region on the plane, by dotted-map 3.1.0's method: 101
- * points along each side of the region and along its diagonal, the ones the
- * projection draws. `[xMin, yMin, xMax, yMax]`, infinite when it draws none.
- */
-export const bounds = (
-  forward: Planar['forward'],
-  { lat, lng }: Region,
-): [number, number, number, number] => {
-  const box: [number, number, number, number] = [
-    Infinity,
-    Infinity,
-    -Infinity,
-    -Infinity,
-  ];
-  for (let i = 0; i <= 100; i += 1) {
-    const sampleLat = lat.min + (i / 100) * (lat.max - lat.min);
-    const sampleLng = lng.min + (i / 100) * (lng.max - lng.min);
-    for (const point of [
-      forward(sampleLng, lat.min),
-      forward(sampleLng, lat.max),
-      forward(lng.min, sampleLat),
-      forward(lng.max, sampleLat),
-      forward(sampleLng, sampleLat),
-    ]) {
-      if (point) {
-        box[0] = Math.min(box[0], point[0]);
-        box[1] = Math.min(box[1], point[1]);
-        box[2] = Math.max(box[2], point[0]);
-        box[3] = Math.max(box[3], point[1]);
+    box: ({ lat, lng }) => {
+      const box: [number, number, number, number] = [
+        Infinity,
+        Infinity,
+        -Infinity,
+        -Infinity,
+      ];
+      for (let i = 0; i <= 100; i += 1) {
+        const sampleLat = lat.min + (i / 100) * (lat.max - lat.min);
+        const sampleLng = lng.min + (i / 100) * (lng.max - lng.min);
+        for (const point of [
+          project(sampleLng, lat.min),
+          project(sampleLng, lat.max),
+          project(lng.min, sampleLat),
+          project(lng.max, sampleLat),
+          project(sampleLng, sampleLat),
+        ]) {
+          if (point) {
+            box[0] = Math.min(box[0], point[0]);
+            box[1] = Math.min(box[1], point[1]);
+            box[2] = Math.max(box[2], point[0]);
+            box[3] = Math.max(box[3], point[1]);
+          }
+        }
       }
-    }
-  }
-  return box;
+      return box;
+    },
+  };
 };
