@@ -14,7 +14,7 @@ import type {
 //
 // Or copy this file into your project and run
 // `npm install dotted-world-map@^2`. Usage and options:
-// https://github.com/setkernel/dotted-map-next/tree/main/examples/react
+// https://github.com/setkernel/dotted-world-map/tree/main/examples/react
 //
 // It has no hooks and no "use client". In a React Server Component (the
 // Next.js App Router, for one) the map is drawn on the server or at build

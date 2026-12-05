@@ -102,7 +102,7 @@ attaches a provenance attestation (`--provenance`) linking each version to the w
 ### Workflow requirements
 - `permissions: id-token: write` on the publishing job
 - Node 22.14+ and npm 11.5.1+ (publishing jobs use Node 24; a step upgrades npm if needed)
-- `repository.url` in `package.json` must match `https://github.com/setkernel/dotted-map-next`
+- `repository.url` in `package.json` must match `https://github.com/setkernel/dotted-world-map`
 
 ### npm-side setting (package owner, once)
 On npmjs.com, open **dotted-world-map → Settings → Trusted Publisher**, choose
@@ -111,7 +111,7 @@ On npmjs.com, open **dotted-world-map → Settings → Trusted Publisher**, choo
 | Field | Value |
 | --- | --- |
 | Organization or user | `setkernel` |
-| Repository | `dotted-map-next` |
+| Repository | `dotted-world-map` |
 | Workflow filename | `release-and-publish.yml` |
 | Environment | `npm` |
 

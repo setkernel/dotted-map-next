@@ -3,13 +3,13 @@
 A small JavaScript library that draws the world, a region or any country as an SVG of dots or hexagons, with pins.
 
 [![npm version](https://img.shields.io/npm/v/dotted-world-map)](https://www.npmjs.com/package/dotted-world-map)
-[![CI](https://github.com/setkernel/dotted-map-next/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/setkernel/dotted-map-next/actions/workflows/ci.yml)
-[![Licence: MIT](https://img.shields.io/npm/l/dotted-world-map)](https://github.com/setkernel/dotted-map-next/blob/main/LICENSE)
-[![Bundle size: 43,699 B gzipped](https://img.shields.io/badge/bundle%2C%20gzipped-43%2C699%20B-blue)](https://github.com/setkernel/dotted-map-next/blob/main/docs/numbers.md)
+[![CI](https://github.com/setkernel/dotted-world-map/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/setkernel/dotted-world-map/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/npm/l/dotted-world-map)](https://github.com/setkernel/dotted-world-map/blob/main/LICENSE)
+[![Bundle size: 43,699 B gzipped](https://img.shields.io/badge/bundle%2C%20gzipped-43%2C699%20B-blue)](https://github.com/setkernel/dotted-world-map/blob/main/docs/numbers.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/world-pins-circle-dark.svg" />
-  <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/world-pins-circle-light.svg" width="840" alt="The world in dots, with pins on New York, Paris and Tokyo" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/world-pins-circle-dark.svg" />
+  <img src="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/world-pins-circle-light.svg" width="840" alt="The world in dots, with pins on New York, Paris and Tokyo" />
 </picture>
 
 ## Quick start
@@ -36,15 +36,15 @@ Try every option, start from a preset and copy the code in the [playground](http
   <tr>
     <td colspan="2" align="center">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/world-hexagon-dark.svg" />
-        <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/world-hexagon-light.svg" width="380" alt="The world in hexagons" />
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/world-hexagon-dark.svg" />
+        <img src="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/world-hexagon-light.svg" width="380" alt="The world in hexagons" />
       </picture>
       <br /><code>shape: 'hexagon'</code>
     </td>
     <td colspan="2" align="center">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/world-highlight-circle-dark.svg" />
-        <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/world-highlight-circle-light.svg" width="380" alt="The world in dots, with the United States, Brazil, France, India, Japan and Australia in blue" />
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/world-highlight-circle-dark.svg" />
+        <img src="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/world-highlight-circle-light.svg" width="380" alt="The world in dots, with the United States, Brazil, France, India, Japan and Australia in blue" />
       </picture>
       <br /><code>countryColors</code>
     </td>
@@ -52,36 +52,36 @@ Try every option, start from a preset and copy the code in the [playground](http
   <tr>
     <td align="center">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/europe-circle-dark.svg" />
-        <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/europe-circle-light.svg" height="170" alt="Europe in dots" />
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/europe-circle-dark.svg" />
+        <img src="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/europe-circle-light.svg" height="170" alt="Europe in dots" />
       </picture>
       <br /><code>region</code>
     </td>
     <td align="center">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/jpn-hexagon-dark.svg" />
-        <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/jpn-hexagon-light.svg" height="170" alt="Japan in hexagons" />
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/jpn-hexagon-dark.svg" />
+        <img src="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/jpn-hexagon-light.svg" height="170" alt="Japan in hexagons" />
       </picture>
       <br /><code>countries: ['JPN']</code>
     </td>
     <td align="center">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/bra-circle-dark.svg" />
-        <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/bra-circle-light.svg" height="170" alt="Brazil in dots" />
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/bra-circle-dark.svg" />
+        <img src="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/bra-circle-light.svg" height="170" alt="Brazil in dots" />
       </picture>
       <br /><code>countries: ['BRA']</code>
     </td>
     <td align="center">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/ind-hexagon-dark.svg" />
-        <img src="https://raw.githubusercontent.com/setkernel/dotted-map-next/main/images/ind-hexagon-light.svg" height="170" alt="India in hexagons" />
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/ind-hexagon-dark.svg" />
+        <img src="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/ind-hexagon-light.svg" height="170" alt="India in hexagons" />
       </picture>
       <br /><code>countries: ['IND']</code>
     </td>
   </tr>
 </table>
 
-The library drew every map on this page: `scripts/render-gallery.mjs` writes them into [`images/`](https://github.com/setkernel/dotted-map-next/tree/main/images), in light and dark.
+The library drew every map on this page: `scripts/render-gallery.mjs` writes them into [`images/`](https://github.com/setkernel/dotted-world-map/tree/main/images), in light and dark.
 
 ## Recipes
 
@@ -103,7 +103,7 @@ With a build step, such as Vite, esbuild or webpack, install the package and imp
 
 ### React
 
-[`examples/react/dotted-map.tsx`](https://github.com/setkernel/dotted-map-next/blob/main/examples/react/dotted-map.tsx) is a React component in the shadcn format: one file, with this package as its one dependency. One command adds it to your project as `components/ui/dotted-map.tsx`:
+[`examples/react/dotted-map.tsx`](https://github.com/setkernel/dotted-world-map/blob/main/examples/react/dotted-map.tsx) is a React component in the shadcn format: one file, with this package as its one dependency. One command adds it to your project as `components/ui/dotted-map.tsx`:
 
 ```bash
 npx shadcn@latest add https://dotted-world-map.com/r/dotted-map.json
@@ -119,7 +119,7 @@ import { DottedMap } from '@/components/ui/dotted-map';
 />;
 ```
 
-It has no hooks and no `"use client"`, so in a React Server Component the browser gets the SVG and none of the library. [`examples/react`](https://github.com/setkernel/dotted-map-next/tree/main/examples/react) has its props, an "our offices" section and a variant for client components.
+It has no hooks and no `"use client"`, so in a React Server Component the browser gets the SVG and none of the library. [`examples/react`](https://github.com/setkernel/dotted-world-map/tree/main/examples/react) has its props, an "our offices" section and a variant for client components.
 
 Or render the SVG string yourself in a server component, the default in the Next.js App Router. The map is drawn on the server, and the library is not sent to the browser:
 
@@ -166,11 +166,11 @@ const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
 </template>
 ```
 
-For pins, a country list and themes, copy [`examples/vue/DottedMap.vue`](https://github.com/setkernel/dotted-map-next/blob/main/examples/vue/DottedMap.vue): one single-file component with the React component's props, drawn on the server in Nuxt and Vite SSR. [`examples/vue`](https://github.com/setkernel/dotted-map-next/tree/main/examples/vue) has its usage and a variant for client-only apps. Guide: [Vue and Nuxt](https://dotted-world-map.com/vue/).
+For pins, a country list and themes, copy [`examples/vue/DottedMap.vue`](https://github.com/setkernel/dotted-world-map/blob/main/examples/vue/DottedMap.vue): one single-file component with the React component's props, drawn on the server in Nuxt and Vite SSR. [`examples/vue`](https://github.com/setkernel/dotted-world-map/tree/main/examples/vue) has its usage and a variant for client-only apps. Guide: [Vue and Nuxt](https://dotted-world-map.com/vue/).
 
 ### Svelte
 
-[`examples/svelte/DottedMap.svelte`](https://github.com/setkernel/dotted-map-next/blob/main/examples/svelte/DottedMap.svelte) is a Svelte 5 component with the same props as the [React component](#react): one file to copy into `src/lib/`, with this package as its one dependency. It has no `onMount`, so SvelteKit draws the map on the server or in a prerendered page, and a class on it themes the dots:
+[`examples/svelte/DottedMap.svelte`](https://github.com/setkernel/dotted-world-map/blob/main/examples/svelte/DottedMap.svelte) is a Svelte 5 component with the same props as the [React component](#react): one file to copy into `src/lib/`, with this package as its one dependency. It has no `onMount`, so SvelteKit draws the map on the server or in a prerendered page, and a class on it themes the dots:
 
 ```svelte
 <DottedMap
@@ -180,7 +180,7 @@ For pins, a country list and themes, copy [`examples/vue/DottedMap.vue`](https:/
 />
 ```
 
-[`examples/svelte`](https://github.com/setkernel/dotted-map-next/tree/main/examples/svelte) has its props and a variant for client-only apps. Or render the SVG string yourself:
+[`examples/svelte`](https://github.com/setkernel/dotted-world-map/tree/main/examples/svelte) has its props and a variant for client-only apps. Or render the SVG string yourself:
 
 ```svelte
 <script>
@@ -206,7 +206,7 @@ const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map' });
 <Fragment set:html={svg} />
 ```
 
-Astro draws the map when it builds or renders the page, and the page ships no script for it. [`examples/astro/DottedMap.astro`](https://github.com/setkernel/dotted-map-next/blob/main/examples/astro/DottedMap.astro) is a component to copy, with the same props as the [React one](#react); [`examples/astro`](https://github.com/setkernel/dotted-map-next/tree/main/examples/astro) has its usage and an endpoint that serves the map as an image. Guide: [Astro](https://dotted-world-map.com/astro/).
+Astro draws the map when it builds or renders the page, and the page ships no script for it. [`examples/astro/DottedMap.astro`](https://github.com/setkernel/dotted-world-map/blob/main/examples/astro/DottedMap.astro) is a component to copy, with the same props as the [React one](#react); [`examples/astro`](https://github.com/setkernel/dotted-world-map/tree/main/examples/astro) has its usage and an endpoint that serves the map as an image. Guide: [Astro](https://dotted-world-map.com/astro/).
 
 ### Next.js
 
@@ -365,7 +365,7 @@ The dots are `currentColor`, so the media query recolours them: one SVG, no scri
 
 ## Comparison
 
-Measured on 2026-12-04 by `node scripts/measure.mjs`, which writes [`docs/numbers.md`](https://github.com/setkernel/dotted-map-next/blob/main/docs/numbers.md). The other rows are read from each package's published files at the version compared. A size is a minified browser bundle with every dependency inside, gzipped.
+Measured on 2026-12-04 by `node scripts/measure.mjs`, which writes [`docs/numbers.md`](https://github.com/setkernel/dotted-world-map/blob/main/docs/numbers.md). The other rows are read from each package's published files at the version compared. A size is a minified browser bundle with every dependency inside, gzipped.
 
 | | `dotted-world-map` | `dotted-map` | `svg-dotted-map` | `cobe` | Source |
 | --- | --- | --- | --- | --- | --- |
@@ -480,7 +480,7 @@ writeFileSync('index.html', `<!doctype html><title>World map</title>${svg}`);
 
 The main entry with its dependencies is 43,699 bytes gzipped in a browser bundle, and the `without-countries` entry with a precomputed world map is 7,680 bytes.
 
-The SVG of the world at `height: 60` is 120,218 bytes, or 10,350 gzipped. Every size comes from [`docs/numbers.md`](https://github.com/setkernel/dotted-map-next/blob/main/docs/numbers.md), which this command writes in a clone of the repository:
+The SVG of the world at `height: 60` is 120,218 bytes, or 10,350 gzipped. Every size comes from [`docs/numbers.md`](https://github.com/setkernel/dotted-world-map/blob/main/docs/numbers.md), which this command writes in a clone of the repository:
 
 ```sh
 npm run build && node scripts/measure.mjs
@@ -532,7 +532,7 @@ import { DottedMap } from 'dotted-world-map';
 const svg = new DottedMap({ height: 60, grid: 'vertical' }).getSVG({ radius: 0.5 });
 ```
 
-The defaults differ: [Migrating from `dotted-map`](https://github.com/setkernel/dotted-map-next/blob/main/docs/migrating-from-dotted-map.md) says what looks different, what throws now and what to type, and the [comparison](#comparison) has the numbers.
+The defaults differ: [Migrating from `dotted-map`](https://github.com/setkernel/dotted-world-map/blob/main/docs/migrating-from-dotted-map.md) says what looks different, what throws now and what to type, and the [comparison](#comparison) has the numbers.
 
 ## API
 
@@ -546,8 +546,8 @@ The defaults differ: [Migrating from `dotted-map`](https://github.com/setkernel/
 | `getMapJSON(settings)` | a string | A precomputed map, for `new DottedMap({ map })` from the `without-countries` entry. |
 | `clearCache()` | nothing | Empties the cache of computed grids. |
 
-Types ship with the package: `import type { Pin, Point, SvgSettings } from 'dotted-world-map'`. Every option, its default and its errors are in the [API reference](https://github.com/setkernel/dotted-map-next/blob/main/docs/api.md). Coming from 1.x, read [Migrating from 1.x to 2.0](https://github.com/setkernel/dotted-map-next/blob/main/docs/api.md#migrating-from-1x-to-20).
+Types ship with the package: `import type { Pin, Point, SvgSettings } from 'dotted-world-map'`. Every option, its default and its errors are in the [API reference](https://github.com/setkernel/dotted-world-map/blob/main/docs/api.md). Coming from 1.x, read [Migrating from 1.x to 2.0](https://github.com/setkernel/dotted-world-map/blob/main/docs/api.md#migrating-from-1x-to-20).
 
 ## Credits and licence
 
-Started as a fork of [dotted-map](https://github.com/NTag/dotted-map) by Basile Bruneau; country outlines from [world.geo.json](https://github.com/johan/world.geo.json); MIT licence ([LICENSE](https://github.com/setkernel/dotted-map-next/blob/main/LICENSE)).
+Started as a fork of [dotted-map](https://github.com/NTag/dotted-map) by Basile Bruneau; country outlines from [world.geo.json](https://github.com/johan/world.geo.json); MIT licence ([LICENSE](https://github.com/setkernel/dotted-world-map/blob/main/LICENSE)).
