@@ -7,6 +7,8 @@ import type {
   MultiPolygon,
 } from './outlines';
 import { fromMercator, toMercator } from './projection';
+import { bounds, planar, PROJECTIONS } from './projections';
+import type { Projection } from './projections';
 import { DottedMap as DottedMapWithoutCountries } from './without-countries';
 import type {
   Grid,
@@ -19,6 +21,18 @@ import type {
   SvgSettings,
 } from './without-countries';
 
+export {
+  equalEarth,
+  equirectangular,
+  gallPeters,
+  mercator,
+  miller,
+  mollweide,
+  orthographic,
+  robinson,
+  sinusoidal,
+  vanDerGrinten,
+} from './without-countries';
 export type {
   DottedMapInstance,
   Grid,
@@ -28,6 +42,9 @@ export type {
   MultiPolygonFeature,
   Pin,
   Point,
+  Projection,
+  ProjectionMaths,
+  ProjectionName,
   Region,
   Shape,
   SvgOptions,
@@ -41,6 +58,13 @@ export interface MapSettings {
   region?: Region;
   /** The dot layout. Default: `'diagonal'` (1.x: `'vertical'`). */
   grid?: Grid;
+  /**
+   * One of dotted-map 3.x's ten projections, by name, and its centre:
+   * `{ name: 'robinson', center: { lat: 0, lng: 10 } }`. `mercator` is
+   * Mercator on the WGS84 ellipsoid, as in dotted-map. Default: none, which
+   * is spherical Web Mercator (EPSG:3857), the projection of 1.x.
+   */
+  projection?: Projection;
 }
 
 export interface Settings extends MapSettings {
@@ -150,6 +174,55 @@ const MAX_LATITUDE = 85.0511287798066;
 const MAX_LONGITUDE = 180;
 const MAX_CELLS = 1_000_000;
 
+// The projection of the settings with its centre in full, as the map stores
+// it and the cache keys it: a `center`, `lat` or `lng` left out is 0, as in
+// dotted-map 3.x. `undefined` for spherical Web Mercator.
+const projectionOf = ({ projection }: MapSettings) =>
+  projection && {
+    name: projection.name,
+    center: {
+      lat: projection.center?.lat ?? 0,
+      lng: projection.center?.lng ?? 0,
+    },
+  };
+
+// The maths of a projection named in the settings, which are checked.
+const mathsOf = (projection: Projection) =>
+  PROJECTIONS.find(({ name }) => name === projection.name)!;
+
+// A projection is one of the ten names, and a centre on the globe.
+const checkProjection = (projection: unknown) => {
+  if (typeof projection !== 'object' || projection === null) {
+    throw new TypeError(
+      `projection must be an object, got ${projection === null ? 'null' : typeof projection}`,
+    );
+  }
+  const { name, center } = projection as Projection;
+  if (!PROJECTIONS.some((maths) => maths.name === name)) {
+    throw new RangeError(
+      `projection.name must be one of ${PROJECTIONS.map((maths) => `'${maths.name}'`).join(', ')}, got ${typeof name === 'string' ? JSON.stringify(name) : typeof name}`,
+    );
+  }
+  if (center === undefined) return;
+  if (typeof center !== 'object' || center === null) {
+    throw new TypeError('projection.center must be an object');
+  }
+  for (const [axis, limit] of [
+    ['lat', 90],
+    ['lng', MAX_LONGITUDE],
+  ] as const) {
+    const value: unknown = center[axis];
+    if (
+      value !== undefined &&
+      !(typeof value === 'number' && value >= -limit && value <= limit)
+    ) {
+      throw new RangeError(
+        `projection.center.${axis} must be between ${-limit} and ${limit}, got ${typeof value === 'number' ? value : typeof value}`,
+      );
+    }
+  }
+};
+
 const validateSize = (name: 'height' | 'width', value: unknown) => {
   if (
     value !== undefined &&
@@ -183,6 +256,7 @@ const validateMapSettings = ({
   countries,
   region,
   grid,
+  projection,
 }: MapSettings = {}) => {
   validateSize('height', height);
   validateSize('width', width);
@@ -200,6 +274,8 @@ const validateMapSettings = ({
     throw new Error('Grid must be "vertical" or "diagonal"');
   }
 
+  if (projection !== undefined) checkProjection(projection);
+
   if (region) {
     if (typeof region !== 'object' || !region.lat || !region.lng) {
       throw new Error('Region must have lat and lng properties');
@@ -214,8 +290,9 @@ const validateMapSettings = ({
       throw new Error('Region coordinates must be numbers');
     }
 
+    // Only Mercator has no value at the poles.
     for (const [axis, limit] of [
-      ['lat', MAX_LATITUDE],
+      ['lat', projection && projection.name !== 'mercator' ? 90 : MAX_LATITUDE],
       ['lng', MAX_LONGITUDE],
     ] as const) {
       for (const bound of ['min', 'max'] as const) {
@@ -235,13 +312,10 @@ const validateMapSettings = ({
   }
 };
 
-const getMap = ({
-  height,
-  width,
-  countries = [],
-  region,
-  grid = DEFAULT_GRID,
-}: MapSettings): MapData & { land: BoxedPolygon[] } => {
+const getMap = (settings: MapSettings): MapData & { land: BoxedPolygon[] } => {
+  const { countries = [], grid = DEFAULT_GRID } = settings;
+  let { height, width, region } = settings;
+  const projection = projectionOf(settings);
   const world = getWorld();
   let geojson = world;
   if (countries.length > 0) {
@@ -278,8 +352,21 @@ const getMap = ({
     }),
   );
 
-  const [X_MIN, Y_MIN] = toMercator(region.lng.min, region.lat.min);
-  const [X_MAX, Y_MAX] = toMercator(region.lng.max, region.lat.max);
+  // The box of the region on the plane: in Web Mercator, the one of its
+  // corners; in another projection, dotted-map 3.1.0's box of the points
+  // along its sides and its diagonal that the projection draws.
+  const plane = projection && planar(mathsOf(projection), projection.center);
+  let [X_MIN, Y_MIN] = toMercator(region.lng.min, region.lat.min);
+  let [X_MAX, Y_MAX] = toMercator(region.lng.max, region.lat.max);
+  if (plane) {
+    [X_MIN, Y_MIN, X_MAX, Y_MAX] = bounds(plane.forward, region);
+    // Written so that the infinite box of no point fails too.
+    if (!(X_MAX - X_MIN > 0 && Y_MAX - Y_MIN > 0)) {
+      throw new RangeError(
+        `The ${projection.name} projection draws too little of the region to make a map: move the region or projection.center`,
+      );
+    }
+  }
   const X_RANGE = X_MAX - X_MIN;
   const Y_RANGE = Y_MAX - Y_MIN;
 
@@ -313,10 +400,11 @@ const getMap = ({
       const localx = y % 2 === 0 && grid === 'diagonal' ? x + 0.5 : x;
       const localy = y * ystep;
 
-      const wgs84Point = fromMercator(
-        (localx / width) * X_RANGE + X_MIN,
-        Y_MAX - (localy / height) * Y_RANGE,
-      );
+      const x0 = (localx / width) * X_RANGE + X_MIN;
+      const y0 = Y_MAX - (localy / height) * Y_RANGE;
+      const wgs84Point = plane ? plane.inverse(x0, y0) : fromMercator(x0, y0);
+      // A cell off the projection's outline has no dot.
+      if (!wgs84Point) continue;
       const [lng, lat] = wgs84Point;
 
       // A point on a border is in the first of its countries.
@@ -358,6 +446,7 @@ const getMap = ({
     width,
     height,
     region,
+    projection,
     rows: runsByRow,
     countries: [...countryIndex.keys()],
     countryRuns,
@@ -368,19 +457,21 @@ const getMap = ({
 
 type ComputedMap = ReturnType<typeof getMap>;
 
-const getCacheKey = ({
-  height = 0,
-  width = 0,
-  countries = [],
-  region,
-  grid = DEFAULT_GRID,
-}: MapSettings) => {
+const getCacheKey = (settings: MapSettings) => {
+  const {
+    height = 0,
+    width = 0,
+    countries = [],
+    region,
+    grid = DEFAULT_GRID,
+  } = settings;
   return [
     JSON.stringify(region),
     grid,
     height,
     width,
     JSON.stringify(countries),
+    JSON.stringify(projectionOf(settings)),
   ].join(' ');
 };
 
@@ -437,6 +528,7 @@ export class DottedMap<
       // The cached grid is shared by every map with these settings, and a map
       // only reads it.
       map: getCachedMap(args),
+      projection: args.projection && mathsOf(args.projection),
     });
   }
 

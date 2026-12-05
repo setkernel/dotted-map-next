@@ -1,5 +1,25 @@
 import inside from '@turf/boolean-point-in-polygon';
 import { fromMercator, toMercator } from './projection';
+import { bounds, planar } from './projections';
+import type { Projection, ProjectionMaths } from './projections';
+
+export {
+  equalEarth,
+  equirectangular,
+  gallPeters,
+  mercator,
+  miller,
+  mollweide,
+  orthographic,
+  robinson,
+  sinusoidal,
+  vanDerGrinten,
+} from './projections';
+export type {
+  Projection,
+  ProjectionMaths,
+  ProjectionName,
+} from './projections';
 
 export interface Region {
   lat: { min: number; max: number };
@@ -117,6 +137,11 @@ export interface MapData {
   height: number;
   region: Region;
   /**
+   * The projection the map is drawn in, with its centre, as `getMapJSON` was
+   * given it. Without it, the map is in spherical Web Mercator.
+   */
+  projection?: Projection;
+  /**
    * The dots: one array for each row of the grid, from the top. A row holds
    * its runs of dots from the left, two numbers for each run: the column of
    * its first dot, then the number of dots in it.
@@ -151,6 +176,14 @@ export interface WithoutCountriesSettings {
   map: MapData;
   /** Needs `map.poly`: the constructor throws when the map has none. */
   avoidOuterPins?: boolean;
+  /**
+   * The maths of `map.projection`, to place pins on a map drawn in it:
+   * `import DottedMap, { robinson } from 'dotted-world-map/without-countries'`
+   * and `new DottedMap({ map, projection: robinson })`. The map is drawn
+   * without it, and `addPin` and `getPin` throw. The constructor throws when
+   * its name is not the one of `map.projection`.
+   */
+  projection?: ProjectionMaths;
 }
 
 export interface Image {
@@ -179,9 +212,13 @@ export interface DottedMapInstance<TData = unknown> {
   addPin(pin: Pin<TData>): Point<TData> | undefined;
   /**
    * Returns the point of the grid cell nearest to the pin, and `undefined`
-   * for a pin that `avoidOuterPins` rejects. Throws a `TypeError` when `lat`
-   * or `lng` is not a finite number, and a `RangeError` when `lat` is outside
-   * the Web Mercator range (±85.0511287798066) or `lng` outside ±180.
+   * for a pin that `avoidOuterPins` rejects or that is on the far side of an
+   * orthographic globe. The point's `lat` and `lng` are those of the cell's
+   * centre, or the pin's own when the centre is off the projection's outline.
+   * Throws a `TypeError` when `lat` or `lng` is not a finite number, and a
+   * `RangeError` when `lng` is outside ±180 or `lat` outside ±90, or outside
+   * the Web Mercator range (±85.0511287798066) on a map with no projection or
+   * in `mercator`.
    */
   getPin(pin: Pin<TData>): Point<TData> | undefined;
   /**
@@ -481,6 +518,7 @@ const readCountries = ({ countries, countryRuns }: MapData, dots: Dot[]) => {
 function createDottedMapWithoutCountries<TData>({
   map,
   avoidOuterPins = false,
+  projection,
 }: WithoutCountriesSettings): DottedMapInstance<TData> {
   const {
     version,
@@ -488,6 +526,7 @@ function createDottedMapWithoutCountries<TData>({
     width,
     height,
     region,
+    projection: drawnIn,
     poly, // polygon data for avoidOuterPins feature
   } = map;
   // Every field comes from the caller's JSON in the precomputed entry, so each
@@ -504,9 +543,32 @@ function createDottedMapWithoutCountries<TData>({
   if (grid !== 'vertical' && grid !== 'diagonal') {
     throw refused('map.grid', "'vertical' or 'diagonal'", grid);
   }
+  // The projection's name and centre, read as dotted-map 3.x reads them: a
+  // `center`, `lat` or `lng` left out is 0. This entry has no list of the
+  // names: the maths passed for it must have its name.
+  const { lat: lat0 = 0, lng: lng0 = 0 }: Partial<Projection['center']> =
+    drawnIn?.center ?? {};
+  if (
+    drawnIn !== undefined &&
+    (typeof drawnIn?.name !== 'string' || ![lat0, lng0].every(Number.isFinite))
+  ) {
+    throw new TypeError(
+      'map.projection must be a name and a center of finite numbers',
+    );
+  }
+  if (projection !== undefined && projection?.name !== drawnIn?.name) {
+    throw refused(
+      'projection',
+      `the maths of map.projection (${drawnIn ? JSON.stringify(drawnIn.name) : 'none: the map is in Web Mercator'})`,
+      projection?.name,
+      Error,
+    );
+  }
+  const plane = projection && planar(projection, { lat: lat0, lng: lng0 });
 
   // What follows from the fields is rebuilt as the main entry computed it:
-  // the row height, the corners of the region in Web Mercator, and the dots.
+  // the row height, the box of the region on the projection's plane, and the
+  // dots. In Web Mercator the box is the one of the region's corners.
   const ystep = grid === 'diagonal' ? Math.sqrt(3) / 2 : 1;
   const corner = (bound: 'min' | 'max') => {
     for (const axis of ['lng', 'lat'] as const) {
@@ -516,8 +578,9 @@ function createDottedMapWithoutCountries<TData>({
     }
     return toMercator(region.lng[bound], region.lat[bound]);
   };
-  const [X_MIN, Y_MIN] = corner('min');
-  const [X_MAX, Y_MAX] = corner('max');
+  let [X_MIN, Y_MIN] = corner('min');
+  let [X_MAX, Y_MAX] = corner('max');
+  if (plane) [X_MIN, Y_MIN, X_MAX, Y_MAX] = bounds(plane.forward, region);
   const X_RANGE = X_MAX - X_MIN;
   const Y_RANGE = Y_MAX - Y_MIN;
   // Never written to: every map built from this `map` shares the dots.
@@ -598,10 +661,23 @@ function createDottedMapWithoutCountries<TData>({
       return point;
     },
     getPin(pin) {
-      // `pin?.`: a call with no argument names `lat` too.
-      const lat = checkCoordinate('lat', pin?.lat, MAX_LATITUDE);
+      // `pin?.`: a call with no argument names `lat` too. Only Mercator has
+      // no value at the poles.
+      const lat = checkCoordinate(
+        'lat',
+        pin?.lat,
+        drawnIn && drawnIn.name !== 'mercator' ? 90 : MAX_LATITUDE,
+      );
       const lng = checkCoordinate('lng', pin?.lng, MAX_LONGITUDE);
-      const [googleX, googleY] = toMercator(lng, lat);
+      if (drawnIn && !plane) {
+        throw new Error(
+          `A pin needs the maths of map.projection: pass projection: ${drawnIn.name}, from dotted-world-map/without-countries`,
+        );
+      }
+      const projected = plane ? plane.forward(lng, lat) : toMercator(lng, lat);
+      // A place the projection does not draw: the far side of the globe.
+      if (!projected) return undefined;
+      const [googleX, googleY] = projected;
       if (avoidOuterPins) {
         if (!land.some((polygon) => inside([lng, lat], polygon))) {
           return undefined;
@@ -630,7 +706,9 @@ function createDottedMapWithoutCountries<TData>({
       if (!Number.isFinite(cellX + cellY)) {
         throw notFinite("the pin's position on this map");
       }
-      const [localLng, localLat] = fromMercator(cellX, cellY);
+      const [localLng, localLat] = plane
+        ? (plane.inverse(cellX, cellY) ?? [lng, lat])
+        : fromMercator(cellX, cellY);
 
       return { x: localx, y: localy, lat: localLat, lng: localLng };
     },
