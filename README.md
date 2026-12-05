@@ -522,7 +522,7 @@ const svg = map.getSVG({ title: 'Map of Europe' });
 
 ### How is it different from dotted-map?
 
-It started as a fork of dotted-map and keeps its calls, with the projection built in instead of proj4, an SVG that page CSS and screen readers can work with, a type argument for pin `data` and a smaller precomputed map; dotted-map has more projections and a smaller gzipped SVG.
+This one has the projection built in instead of proj4, an SVG that page CSS and screen readers can work with, a type argument for pin `data` and a smaller precomputed map; dotted-map has more projections and a smaller gzipped SVG.
 
 ```js
 // was: import DottedMap from 'dotted-map';
@@ -550,4 +550,4 @@ Types ship with the package: `import type { Pin, Point, SvgSettings } from 'dott
 
 ## Credits and licence
 
-Started as a fork of [dotted-map](https://github.com/NTag/dotted-map) by Basile Bruneau; country outlines from [world.geo.json](https://github.com/johan/world.geo.json); MIT licence ([LICENSE](https://github.com/setkernel/dotted-world-map/blob/main/LICENSE)).
+Country outlines from [world.geo.json](https://github.com/johan/world.geo.json); MIT licence ([LICENSE](https://github.com/setkernel/dotted-world-map/blob/main/LICENSE)).

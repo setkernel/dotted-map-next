@@ -96,11 +96,9 @@
           string: write it to a file, send it from a server, or put it straight
           into your page.
         </p>
-        <pre><code>import dottedMap from 'dotted-world-map';
+        <pre><code>import { DottedMap } from 'dotted-world-map';
 
-const DottedMap = dottedMap.default; // 2.0 exports { DottedMap } by name
-
-const map = new DottedMap({ height: 60, grid: 'diagonal' });
+const map = new DottedMap({ height: 60 });
 
 map.addPin({
   lat: 48.8534,
@@ -114,8 +112,8 @@ const svg = map.getSVG({ shape: 'circle', radius: 0.3, color: '#1f2328' });</cod
       <section class="play" aria-labelledby="playground">
         <h2 id="playground">Playground</h2>
         <p>
-          Every 2.0 option, drawn live in your browser by the library from main,
-          before 2.0 is on npm. The code under the map draws what you see, with
+          Every option, drawn live in your browser by the library itself. The
+          code under the map draws what you see, with
           only the options you changed: the empty fields show the defaults.
           The address bar keeps your settings, so its link draws the same map.
         </p>
@@ -266,13 +264,20 @@ const svg = map.getSVG({ shape: 'circle', radius: 0.3, color: '#1f2328' });</cod
         <!--faq-->
       </section>
 
-      <section class="next" aria-labelledby="coming">
-        <h2 id="coming">2.0 is on its way</h2>
+      <section class="next" aria-labelledby="new">
+        <h2 id="new">New in 2.0</h2>
         <p>
-          Smaller SVG output, typed pin data, maps a screen reader can name, and
-          the playground above, where you can tune every option and copy the
-          code. Follow the work on
-          <a href="https://github.com/setkernel/dotted-world-map">GitHub</a>.
+          Smaller SVG output, typed pin data, maps a screen reader can name, the
+          dots of each country in a group of their own for CSS, and the
+          playground above. Upgrading from 1.x? The
+          <a href="https://github.com/setkernel/dotted-world-map/blob/main/CHANGELOG.md"
+            >changelog</a
+          >
+          lists every change, and
+          <a href="https://github.com/setkernel/dotted-world-map/blob/main/docs/api.md#migrating-from-1x-to-20"
+            >the migration table</a
+          >
+          says what to type.
         </p>
       </section>
     </main>

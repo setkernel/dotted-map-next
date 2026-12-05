@@ -5,7 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.0] - Unreleased
+## [2.0.1] - 2026-12-05
+
+No change to the library's code.
+
+### Fixed
+- The site's Quick start imports `{ DottedMap }` by name, and the home page no longer says 2.0 is on its way (#170).
+- The README and the comparison page describe dotted-map as an alternative, not as the library this one comes from (#170).
+
+### Changed
+- Published by the release workflow through an npm trusted publisher, with provenance. 2.0.0 was published by hand (#170).
+
+## [2.0.0] - 2026-12-05
 
 2.0 changes defaults, markup and the precomputed format, and it throws where 1.x drew something wrong without a word. Each breaking change below has a row in [Migrating from 1.x to 2.0](docs/api.md#migrating-from-1x-to-20) in the API reference, with what a 1.x caller does. Numbers in parentheses are the issues.
 
