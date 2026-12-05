@@ -303,6 +303,36 @@ const svg = map.getSVG({ color: '#8c959f', title: 'Our offices' });
 
 A pin takes the grid cell nearest to it. Without `svgOptions` it is drawn larger than a dot, in the map's colour. `getPoints()` gives back each pin with its `data`. With `avoidOuterPins: true` on the map, a pin at sea is not drawn and `addPin` returns `undefined`. Guide: [pins](https://dotted-world-map.com/pins/).
 
+### Arcs between places, drawn by CSS
+
+```js
+import { DottedMap } from 'dotted-world-map';
+
+const map = new DottedMap({ height: 60 });
+const london = map.addPin({ lat: 51.5072, lng: -0.1276 });
+const newYork = map.addPin({ lat: 40.7128, lng: -74.006 });
+const mumbai = map.addPin({ lat: 19.076, lng: 72.8777 });
+map.addArc({ from: london, to: newYork, svgOptions: { color: '#e8590c' } });
+map.addArc({ from: london, to: mumbai, svgOptions: { color: '#e8590c', curvature: 0.3 } });
+const svg = map.getSVG({ color: '#8c959f', className: 'routes', title: 'Flights from London' });
+```
+
+```css
+@media (prefers-reduced-motion: no-preference) {
+  .routes [data-arc] path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1;
+    animation: draw-arc 2s ease-out forwards;
+  }
+}
+
+@keyframes draw-arc {
+  to { stroke-dashoffset: 0; }
+}
+```
+
+`from` and `to` are `{ lat, lng }`, and an arc ends exactly where they fall on the map, in its projection. A pin snaps to its grid cell, so pass the points `addPin` returns to end the arcs on the pins. Each arc is a `<path pathLength="1">` in one `<g data-arc="">` after the pins, so with the SVG inline in the page, the CSS above draws each one with no script. `curvature` (default `0.2`) is how far an arc bows toward the top of the map, as a fraction of its length; `width` is its stroke in grid units. Guide: [arcs](https://dotted-world-map.com/arcs/).
+
 ### One country
 
 ```js
@@ -541,6 +571,7 @@ The defaults differ: [Migrating from `dotted-map`](https://github.com/setkernel/
 | `new DottedMap({ height, width, countries, region, grid, avoidOuterPins })` | a map | Builds the grid of dots, or reads it from the cache. Give `height` or `width`. |
 | `map.addPin({ lat, lng, data, svgOptions })` | the pin's point, or `undefined` | Puts a pin on the grid cell nearest to `lat` and `lng`. |
 | `map.getPin({ lat, lng })` | a point, or `undefined` | The point a pin there would take, without adding it. |
+| `map.addArc({ from, to, data, svgOptions })` | the arc, with the `x` and `y` of each end | Draws a curve from `from` to `to`, each `{ lat, lng }`, ending exactly where they fall on the map. |
 | `map.getPoints()` | `(GridDot \| Point)[]` | Every dot of the grid, and every pin. |
 | `map.getSVG({ shape, radius, color, backgroundColor, countryColors, className, title, description })` | a string | The map as SVG. Every option can be left out. |
 | `getMapJSON(settings)` | a string | A precomputed map, for `new DottedMap({ map })` from the `without-countries` entry. |
