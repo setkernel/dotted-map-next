@@ -1,6 +1,7 @@
 // Packs the library, installs the tarball in a temporary project and checks
-// that `import` and `require` work for both entry points, that each gives its
-// `DottedMap` class by name and by default, and that the published types
+// that `import` and `require` work for every entry point, that the two
+// DottedMap entries give the class by name and by default, that the two
+// svg-dotted-map entries give `createMap`, and that the published types
 // resolve for ESM, CJS and bundler consumers. Any failure exits non-zero.
 // Usage: npm run smoke (builds, then packs)
 import { execFileSync } from 'node:child_process';
@@ -58,6 +59,12 @@ if (!svg.startsWith('<svg') || light.getSVG({ shape: 'hexagon' }) !== svg) throw
 if (Named !== DottedMap || NamedWithoutCountries !== DottedMapWithoutCountries) throw new Error('ESM: a named DottedMap is not the default export');
 if (!(map instanceof Named) || !(light instanceof NamedWithoutCountries)) throw new Error('ESM: a map is not an instance of its class');
 console.log('ESM ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWithoutCountries, map.getPoints().length, 'points');
+const { createMap } = await import('dotted-world-map/svg-dotted-map');
+const { createMap: createMapWithCountries } = await import('dotted-world-map/svg-dotted-map/countries');
+const created = createMap({ width: 150, height: 75 });
+const france = createMapWithCountries({ width: 100, height: 60, countries: ['FRA'] });
+if (!created.points.length || !france.points.length || created.addMarkers([{ lat: 0, lng: 0, size: 2 }])[0].size !== 2) throw new Error('ESM: createMap output mismatch');
+console.log('ESM svg-dotted-map ok:', created.points.length, 'points,', france.points.length, 'in France');
 `,
   );
   writeFileSync(
@@ -71,6 +78,12 @@ if (!svg.startsWith('<svg') || light.getSVG({ shape: 'hexagon' }) !== svg) throw
 if (require('dotted-world-map').default !== DottedMap || require('dotted-world-map/without-countries').default !== DottedMapWithoutCountries) throw new Error('CJS: a named DottedMap is not the default export');
 if (!(map instanceof DottedMap) || !(light instanceof DottedMapWithoutCountries)) throw new Error('CJS: a map is not an instance of its class');
 console.log('CJS ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWithoutCountries, map.getPoints().length, 'points');
+const { createMap } = require('dotted-world-map/svg-dotted-map');
+const { createMap: createMapWithCountries } = require('dotted-world-map/svg-dotted-map/countries');
+const created = createMap({ width: 150, height: 75 });
+const france = createMapWithCountries({ width: 100, height: 60, countries: ['FRA'] });
+if (!created.points.length || !france.points.length || created.addMarkers([{ lat: 0, lng: 0, size: 2 }])[0].size !== 2) throw new Error('CJS: createMap output mismatch');
+console.log('CJS svg-dotted-map ok:', created.points.length, 'points,', france.points.length, 'in France');
 `,
   );
   run([process.execPath, 'esm.mjs'], dir);
@@ -82,6 +95,8 @@ console.log('CJS ok:', typeof DottedMap, typeof getMapJSON, typeof DottedMapWith
   const types = `import DottedMap, { DottedMap as Named, getMapJSON, type DottedMapLib } from 'dotted-world-map';
 import type { Pin, Point, Region, SvgSettings } from 'dotted-world-map';
 import DottedMapWithoutCountries, { type DottedMapWithoutCountriesLib } from 'dotted-world-map/without-countries';
+import { createMap, type CreateMapOptions, type Point as MapPoint } from 'dotted-world-map/svg-dotted-map';
+import { createMap as createMapWithCountries } from 'dotted-world-map/svg-dotted-map/countries';
 const map: DottedMap = new DottedMap({ height: 10, grid: 'diagonal' });
 const point: DottedMapLib.Point | undefined = map.addPin({ lat: 0, lng: 0 });
 const data: DottedMapWithoutCountriesLib.Map = JSON.parse(getMapJSON({ height: 10 }));
@@ -94,7 +109,10 @@ const office: Point<{ name: string }> | undefined = offices.addPin(paris);
 const name: string | undefined = office?.data?.name;
 // @ts-expect-error -- a misspelt field of the map's data must not compile
 offices.addPin({ lat: 0, lng: 0, data: { nmae: 'x' } });
-export { name, point, svg };
+const options: CreateMapOptions = { width: 150, height: 75, mapSamples: 5000 };
+const dots: MapPoint[] = createMap(options).points;
+const label: string = createMapWithCountries({ ...options, countries: ['FRA'] }).addMarkers([{ lat: 48.86, lng: 2.35, label: 'Paris' }])[0].label;
+export { dots, label, name, point, svg };
 `;
   writeFileSync(join(dir, 'types-esm.mts'), types);
   writeFileSync(join(dir, 'types-cjs.cts'), types);

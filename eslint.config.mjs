@@ -5,7 +5,14 @@ import tseslint from 'typescript-eslint';
 export default defineConfig(
   {
     // The build output at the package root, and the coverage report.
-    ignores: ['index.*', 'without-countries.*', '_site/', 'coverage/'],
+    ignores: [
+      'index.*',
+      'without-countries.*',
+      'svg-dotted-map.*',
+      'svg-dotted-map-countries.*',
+      '_site/',
+      'coverage/',
+    ],
   },
   js.configs.recommended,
   tseslint.configs.recommended,
