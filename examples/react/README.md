@@ -60,7 +60,7 @@ The SVG is inline in the page, so CSS reaches every part of it:
 
 `DottedMap` has no hooks and no `"use client"`. In a React Server Component, such as a page of the Next.js App Router, it runs on the server or at build time: the browser gets the SVG and none of the library.
 
-In a client component the library would go to the browser with the map, about 43 KB gzipped with the country outlines. There, use `PrecomputedDottedMap`, the second export of the same file. It draws a grid made at build time with the library's `without-countries` entry: about 7.5 KB gzipped for that entry and the world grid at `height: 60` together. A production build leaves out `DottedMap` and the main entry when nothing imports them.
+In a client component the library would go to the browser with the map, about 46 KB gzipped with the country outlines. There, use `PrecomputedDottedMap`, the second export of the same file. It draws a grid made at build time with the library's `without-countries` entry: about 8 KB gzipped for that entry and the world grid at `height: 60` together. A production build leaves out `DottedMap` and the main entry when nothing imports them.
 
 ```js
 // scripts/world-map.mjs: run once at build time

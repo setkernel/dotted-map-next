@@ -424,11 +424,12 @@ What an app's bundle pays, with every dependency inside: the ES module entry bun
 
 | Bundle | Minified | Gzipped | Use Case |
 |--------|---------:|--------:|----------|
-| `dotted-world-map` and its dependency | 61,954 B | 43,708 B | Full functionality with countries |
-| `dotted-world-map/without-countries`, its dependency and a precomputed world map (`height: 60`) | 17,791 B | 7,678 B | Precomputed maps only |
+| `dotted-world-map` and its dependency | 68,297 B | 46,444 B | Full functionality with countries |
+| `dotted-world-map/without-countries`, its dependency and a precomputed world map (`height: 60`) | 18,567 B | 8,025 B | Precomputed maps only |
+| The same with `robinson` imported to place a pin, and a precomputed Robinson world map (`height: 60`) | 20,795 B | 9,108 B | A precomputed map in a projection, with pins: only the projection imported is bundled |
 | The precomputed world map alone (`getMapJSON({ height: 60 })`: default grid, no polygons) | 6,356 B | 2,430 B | The data the `without-countries` entry reads (1.x format: 124,511 B) |
 
-The published entry files on their own, without the dependency, are 57,377 B (`index.mjs`) and 6,783 B (`without-countries.mjs`) minified. `npm run size`, which CI runs, fails when the gzipped size of a published file grows by more than 10% over `size-baseline.json`.
+The published entry files on their own, without the dependency, are 63,718 B (`index.mjs`) and 11,889 B (`without-countries.mjs`) minified. `npm run size`, which CI runs, fails when the gzipped size of a published file grows by more than 10% over `size-baseline.json`.
 
 ## Performance
 
@@ -438,8 +439,8 @@ Time to build the world map on the default grid, from [`docs/numbers.md`](number
 
 | `height` | dots | first map in a fresh process (median of 5) | second map, from the cache (median of 5) |
 |---|---:|---:|---:|
-| 60 | 3,085 | 39.5 ms | 0.042 ms |
-| 100 | 8,549 | 65.2 ms | 0.047 ms |
+| 60 | 3,085 | 40.6 ms | 0.042 ms |
+| 100 | 8,549 | 74.3 ms | 0.048 ms |
 
 ### Caching
 

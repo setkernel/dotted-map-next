@@ -34,7 +34,7 @@ The component has no `onMount` and does not touch `window`, so SvelteKit draws t
 
 ## In a client-only app: the precomputed `without-countries` entry
 
-In the browser the main entry weighs about 43 KB gzipped with the country outlines. A client-only app, such as Svelte with Vite or a SvelteKit page with `export const ssr = false`, can draw a grid made once at build time instead, with the `without-countries` entry: about 7.5 KB gzipped for that entry and the world grid at `height: 60` together.
+In the browser the main entry weighs about 46 KB gzipped with the country outlines. A client-only app, such as Svelte with Vite or a SvelteKit page with `export const ssr = false`, can draw a grid made once at build time instead, with the `without-countries` entry: about 8 KB gzipped for that entry and the world grid at `height: 60` together.
 
 ```js
 // scripts/world-map.mjs: run once at build time
