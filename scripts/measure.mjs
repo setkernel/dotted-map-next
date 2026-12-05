@@ -40,11 +40,13 @@ const SVG_MAPS = [
 ];
 // `like`: the same API as ours, so its SVG and grid time are measured with the
 // same calls. `na`: why the SVG and grid cells of the others read "n/a".
+// `createMap`: its main entry is the API of our `svg-dotted-map` entry.
 const ALTERNATIVES = [
   { name: 'dotted-map', version: '3.1.0', like: true },
   {
     name: 'svg-dotted-map',
     version: '2.1.0',
+    createMap: true,
     na: 'returns an array of points and leaves drawing them to the caller: it makes no SVG and has no precomputed map',
   },
   {
@@ -225,6 +227,10 @@ const measureOurs = async (work) => {
     })),
     bundle: await bundle(entry, work),
     light: await lightBundle(lightEntry, mapJSON, work),
+    createMap: await bundle(
+      join(root, esmEntry({ exports: pkg.exports['./svg-dotted-map'] })),
+      work,
+    ),
     precomputed: sizes(Buffer.from(mapJSON)),
     directDeps: Object.keys(pkg.dependencies ?? {}),
     installed: Object.entries(lock.packages).filter(
@@ -276,6 +282,7 @@ const measureAlternative = async (alt, work) => {
     types: shipsTypes(pkg, dir),
     license: pkg.license ?? 'not set in package.json',
   };
+  if (alt.createMap) result.createMap = result.bundle;
   if (alt.like) {
     const lib = await import(pathToFileURL(entry).href);
     const light = join(
@@ -350,6 +357,11 @@ const ROWS = [
   [
     'light entry with a precomputed world map at height 60, bundled: gzip bytes',
     (r) => r.light?.gzip,
+    true,
+  ],
+  [
+    'svg-dotted-map `createMap` bundled with its dependencies, minified: gzip bytes',
+    (r) => r.createMap?.gzip,
     true,
   ],
   ['runtime dependencies in package.json', (r) => r.directDeps.length, true],
@@ -454,6 +466,12 @@ ${table(
       ours.light.bytes,
       ours.light.gzip,
       ours.light.brotli,
+    ],
+    [
+      '`svg-dotted-map` (`createMap`, the API of svg-dotted-map) and its dependencies',
+      ours.createMap.bytes,
+      ours.createMap.gzip,
+      ours.createMap.brotli,
     ],
     [
       'the precomputed world map at height 60 alone (`getMapJSON({ height: 60 })`)',

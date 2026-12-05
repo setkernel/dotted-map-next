@@ -1,6 +1,11 @@
 import inside from '@turf/boolean-point-in-polygon';
 import compactCountries from './countries';
-import type { CompactCountries } from './countries';
+import { getWorld } from './outlines';
+import type {
+  CountryFeature,
+  FeatureCollection,
+  MultiPolygon,
+} from './outlines';
 import { fromMercator, toMercator } from './projection';
 import { DottedMap as DottedMapWithoutCountries } from './without-countries';
 import type {
@@ -66,84 +71,12 @@ export declare namespace DottedMapLib {
 }
 
 type Polygon = { type: 'Polygon'; coordinates: number[][][] };
-type MultiPolygon = { type: 'MultiPolygon'; coordinates: number[][][][] };
-type CountryFeature = {
-  type: 'Feature';
-  id: string;
-  geometry: MultiPolygon;
-};
-type FeatureCollection = {
-  type: 'FeatureCollection';
-  features: CountryFeature[];
-};
 // A polygon with its GeoJSON `bbox` (west, south, east, north) and the id of
 // its country.
 type BoxedPolygon = Polygon & {
   bbox: [number, number, number, number];
   country: string;
 };
-
-// The outlines as GeoJSON, one MultiPolygon for each country in the order of
-// `ids`, read from the compact form: `CompactCountries` says how it is written.
-const decodeCountries = ({
-  scale,
-  ids,
-  outlines,
-}: CompactCountries): FeatureCollection => {
-  let at = 0;
-  // The next number: its digits in base 45, the lowest first.
-  const read = (): number => {
-    let value = 0;
-    let place = 1;
-    let digit: number;
-    do {
-      const code = outlines.charCodeAt(at++);
-      digit = code - (code < 92 ? 35 : 36);
-      value += (digit % 45) * place;
-      place *= 45;
-    } while (digit >= 45);
-    return value;
-  };
-  // The next step from one vertex to the next, in units of `1 / scale` degrees.
-  const readStep = (): number => {
-    const value = read();
-    return value % 2 ? -(value + 1) / 2 : value / 2;
-  };
-  // The next list: the number of its items, then each item.
-  const readList = <T>(item: () => T): T[] => {
-    const list: T[] = [];
-    for (let left = read(); left > 0; left -= 1) list.push(item());
-    return list;
-  };
-  const readRing = (): number[][] => {
-    let lng = 0;
-    let lat = 0;
-    const ring = readList(() => [
-      (lng += readStep()) / scale,
-      (lat += readStep()) / scale,
-    ]);
-    // GeoJSON closes a ring: its last vertex is its first again.
-    ring.push([...ring[0]]);
-    return ring;
-  };
-  return {
-    type: 'FeatureCollection',
-    features: ids.map((id) => ({
-      type: 'Feature',
-      id,
-      geometry: {
-        type: 'MultiPolygon',
-        coordinates: readList(() => readList(readRing)),
-      },
-    })),
-  };
-};
-
-// Decoded for the first grid that is built, and not when the module is
-// imported: an import that builds no map costs nothing.
-let geojsonWorld: FeatureCollection | undefined;
-const getWorld = (): FeatureCollection =>
-  (geojsonWorld ??= decodeCountries(compactCountries));
 
 // The id that Northern Cyprus and Somaliland shared in 1.x: `./countries`
 // gives each its own code.
