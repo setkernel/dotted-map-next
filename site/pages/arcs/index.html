@@ -1,0 +1,56 @@
+<!--
+question: How do I draw arcs between two cities on a world map?
+name: Arcs
+description: Draw arcs between two places on a dotted SVG world map with addArc(): each curve ends exactly on its cities, and CSS animates the drawing with no JavaScript.
+answer: Call `map.addArc({ from, to })` before `map.getSVG()`, with `from` and `to` as `{ lat, lng }`: the arc is a curve that starts and ends exactly where the two places fall on the map. Each arc is a `<path pathLength="1">`, so a CSS `stroke-dashoffset` animation draws it with no JavaScript.
+related: pins, highlight-countries, dark-mode
+playground: height=40&color=%238c959f&pins=51.51%2C+-0.13%2C+London%0A40.71%2C+-74.01%2C+New+York&svgOptions.color=%23e8590c&arcs=51.51%2C+-0.13%2C+40.71%2C+-74.01&arcOptions.color=%23e8590c
+-->
+<p class="install"><code>npm install dotted-world-map</code></p>
+
+<h2 id="arc">An arc between two cities</h2>
+<p>
+  <code>from</code> and <code>to</code> are places, each
+  <code>{ lat, lng }</code> in degrees, and an arc ends exactly where they fall
+  on the map, in the map's projection. A pin snaps to the nearest cell of the
+  grid, so to end an arc on its pins, pass the points that
+  <code>addPin()</code> returns, as here. Without <code>svgOptions</code>, an
+  arc is drawn in the map's colour, 0.3 wide.
+</p>
+<!--example:arc.mjs-->
+
+<h2 id="options">Colour, width and curvature</h2>
+<p>
+  <code>svgOptions.color</code> takes any CSS colour, and
+  <code>svgOptions.width</code> is the stroke's width in grid units.
+  <code>svgOptions.curvature</code> is how far the middle of the arc is from
+  the straight line between its ends, as a fraction of that line's length:
+  0.2 by default, toward the top of the map whichever way the arc goes,
+  <code>0</code> for the straight line, and negative to bow it the other way.
+</p>
+<!--example:options.mjs-->
+<p>
+  The map is flat and does not wrap round: the green arc from Tokyo to San
+  Francisco ends on both cities, so it crosses the map from right to left
+  instead of leaving it at 180° of longitude.
+</p>
+
+<h2 id="animate">Animate the drawing with CSS</h2>
+<p>
+  Each arc is a <code>&lt;path&gt;</code> in one
+  <code>&lt;g data-arc=""&gt;</code> after the pins, and its
+  <code>pathLength="1"</code> makes it 1 long to CSS, whatever its size. A
+  dash of 1 and a gap of 2 then cover it, and <code>stroke-dashoffset</code>
+  moves the dash: at 1 the arc is in the gap and nothing shows, at 0 the dash
+  covers it, and at -1 it has passed. The map below loops that, one arc after
+  another, unless your system asks for less motion.
+</p>
+<!--example:routes.mjs draw.css-->
+<p>
+  To draw each arc once and keep it, animate from 1 to 0 and stay there:
+  <code>stroke-dashoffset: 1</code> on the path,
+  <code>animation: draw-arc 2s ease-out forwards</code>, and
+  <code>to { stroke-dashoffset: 0; }</code> as the keyframes. The CSS reaches
+  only an SVG inline in the page: in an <code>&lt;img&gt;</code> the arcs are
+  drawn whole.
+</p>

@@ -51,6 +51,59 @@ const pin = map.getPin({ lat: 40.7589, lng: -73.9851 });
 // Returns: { x, y, lat, lng }
 ```
 
+#### `map.addArc(options)`
+Add an arc: a curve from one place to another.
+
+```js
+const london = map.addPin({ lat: 51.5072, lng: -0.1276 });
+
+const arc = map.addArc({
+  from: london,                       // { lat, lng }: a place, or the point addPin() returned
+  to: { lat: 40.7128, lng: -74.006 }, // { lat, lng }
+  svgOptions: {                       // Visual options
+    color: '#e8590c',                 // Stroke colour (default: the map's color)
+    width: 0.3,                       // Stroke width in grid units, 0 or more (default: 0.3)
+    curvature: 0.2                    // How far it bows, as a fraction of its length (default: 0.2)
+  },
+  data: { route: 'LHR-JFK' }          // Custom data
+});
+// Returns: { from: { x, y, lat, lng }, to: { x, y, lat, lng }, data, svgOptions }
+```
+
+An arc ends exactly where `from` and `to` fall on the map, in its projection, Web Mercator: what `addArc()` returns has each `x` and `y` in full, and the SVG with 3 decimals. A pin snaps to the nearest cell of the grid, so a pin and an arc end on the same `lat` and `lng` can be up to about 0.7 grid units apart. To end an arc on a pin, pass the point that `addPin()` returns as `from` or `to`, as above: the arc then ends on the pin's cell, where `getSVG()` draws the pin. That holds on the edge of the map too, where a pin's cell can be past 180° of longitude and its `lat` and `lng` a place on the other side of the map. It is the point that this map's `addPin()` returned that does it: a copy of its `lat` and `lng` is a place like any other.
+
+The map is flat and does not wrap: an arc from Tokyo to San Francisco crosses the world map from right to left, and does not leave it at 180° of longitude. An end outside the map's region is outside the viewBox, as a pin there is. `avoidOuterPins` is for pins only: an arc may start or end at sea.
+
+The arc is a quadratic curve. `curvature` is how far its middle is from the straight line between its ends, as a fraction of that line's length: `0` draws the straight line, and the default, `0.2`, bows it by a fifth of its length toward the top of the map, whichever way it goes. A negative curvature bows it toward the bottom. An arc straight up or down bows to the right.
+
+`getSVG()` draws every arc in one group after the pins, one `<path>` each, in the order they were added. The arc above, on `new DottedMap({ height: 60 })`:
+
+```svg
+…<g data-pin="">…</g><g data-arc="" fill="none" stroke="currentColor" stroke-width="0.3" stroke-linecap="round"><path d="M63 14.722Q47.724 7.12 36.953 20.354" pathLength="1" stroke="#e8590c" stroke-width="0.3"/></g></g></svg>
+```
+
+The group holds the stroke of each arc that sets none: the map's `color`, 0.3 wide. An arc's own `svgOptions.color` and `svgOptions.width` are its path's `stroke` and `stroke-width`. Page CSS on `[data-arc]` restyles every arc, and a map with no arc has no `<g data-arc="">`. `data` is not drawn.
+
+Each path has `pathLength="1"`: to CSS the arc is 1 long, whatever its size, so a dash of 1 and a gap of 2 cover it, and moving the dash animates its drawing with no script. On a map drawn with `getSVG({ className: 'routes' })` and inline in the page:
+
+```css
+@media (prefers-reduced-motion: no-preference) {
+  .routes [data-arc] path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1;
+    animation: draw-arc 2s ease-out forwards;
+  }
+}
+
+@keyframes draw-arc {
+  to { stroke-dashoffset: 0; }
+}
+```
+
+At an offset of 1 the arc is in the gap and nothing shows; at 0 the dash covers it. An `<img>` cannot see the page's CSS, so it draws the arcs whole. The [arcs guide](https://dotted-world-map.com/arcs/) has the animation running.
+
+The `lat` and `lng` of `from` and `to` are checked as a pin's are (the point of a pin was checked by `addPin()`), and the error names the end: `from.lat must be a finite number, got undefined`, `to.lng must be between -180 and 180, got 181`.
+
 #### `map.getPoints()`
 Get all points on the map.
 
@@ -104,7 +157,7 @@ The dots of each country are in a group of their own, and every pin is in one gr
 <svg …><g fill="currentColor"><g data-country="USA">…</g><g data-country="CAN">…</g>…<g data-pin="">…</g></g></svg>
 ```
 
-`data-country` is the country's code, as in `countries` (`FRA`). The groups come in the order of each country's first drawn dot, from the top, and a country with no dot on the map has no group. A pin replaces the dot under it. `<g data-pin="">` is written on a map with no pin too.
+`data-country` is the country's code, as in `countries` (`FRA`). The groups come in the order of each country's first drawn dot, from the top, and a country with no dot on the map has no group. A pin replaces the dot under it. `<g data-pin="">` is written on a map with no pin too. A map with arcs has a `<g data-arc="">` after the pins: see [`map.addArc(options)`](#mapaddarcoptions).
 
 With the default `color`, each dot takes the colour of its group, so three lines of CSS highlight countries on a map inside `.map`:
 
@@ -127,7 +180,7 @@ Each colour is checked as `color` is, and goes on the country's group as its `co
 
 Use CSS on `data-country` for a map inline in a page: it follows the page's theme, and hover needs no new SVG. Use `countryColors` when the SVG leaves the page. CSS on the group still wins over `countryColors`, so the two can be mixed.
 
-A colour (`color`, `backgroundColor`, each colour of `countryColors` and a pin's `svgOptions.color`) is written as given when it is one of:
+A colour (`color`, `backgroundColor`, each colour of `countryColors`, and a pin's or an arc's `svgOptions.color`) is written as given when it is one of:
 
 - a hex colour of 3, 4, 6 or 8 digits: `#abc`, `#abcd`, `#a1b2c3`, `#a1b2c3d4`;
 - a word of letters: a named colour, `currentColor`, `transparent`, `inherit`;
@@ -175,9 +228,11 @@ import type { GridDot, Pin, Point, Region, SvgSettings } from 'dotted-world-map'
 | `Pin`, `SvgOptions` | The argument of `addPin()` and `getPin()`, and its `svgOptions`. |
 | `Point` | The point of a pin: what `addPin()` and `getPin()` return, with `x`, `y`, `lat`, `lng`, `data?` and `svgOptions?`. |
 | `GridDot` | A dot of the grid: `{ x, y }`. `getPoints()` returns `(GridDot \| Point)[]`. |
+| `Arc`, `ArcSvgOptions` | The argument of `addArc()`, and its `svgOptions`. |
+| `PlacedArc` | An arc as `addArc()` returns it: `from` and `to`, each with `x`, `y`, `lat` and `lng`, then `data?` and `svgOptions?`. |
 | `SvgSettings` | The argument of `getSVG()`. |
 
-The type argument of a map is the type of its pins' `data`. `Pin` and `Point` take the same argument:
+The type argument of a map is the type of its pins' and arcs' `data`. `Pin`, `Point`, `Arc` and `PlacedArc` take the same argument:
 
 ```ts
 interface Office {
@@ -203,15 +258,16 @@ Upgrading from 1.x: `data` was `any`, so write `new DottedMap<MyData>(…)` wher
 Every string written into the SVG is escaped, and every number written is a finite number, so no option can add markup or script to the output.
 
 ### Options that cannot be drawn
-A colour, a radius or a shape that cannot be drawn is not replaced by a default. `getSVG()` and `addPin()` throw an error whose message names the option, and nothing is written or stored:
+A colour, a radius or a shape that cannot be drawn is not replaced by a default. `getSVG()`, `addPin()` and `addArc()` throw an error whose message names the option, and nothing is written or stored:
 
 | Option | Valid | Error |
 | --- | --- | --- |
 | `shape` | `'circle'` or `'hexagon'`. | `RangeError`; `TypeError` when it is not a string |
 | `color`, `backgroundColor`, `svgOptions.color`, each colour of `countryColors` (named as `countryColors.FRA`) | A colour in CSS syntax: the forms are listed under [`map.getSVG(options)`](#mapgetsvgoptions). | `RangeError`; `TypeError` when it is not a string |
-| `radius`, `svgOptions.radius` | A finite number of 0 or more. A string such as `'5px'` is not read as a number. | `TypeError` when it is not a finite number; `RangeError` when it is negative |
+| `radius`, `svgOptions.radius`, and an arc's `svgOptions.width` | A finite number of 0 or more. A string such as `'5px'` is not read as a number. | `TypeError` when it is not a finite number; `RangeError` when it is negative |
+| An arc's `svgOptions.curvature` | A finite number: negative bows the arc the other way. | `TypeError` |
 
-A pin's `svgOptions` are checked in `addPin()`, so the error points at the pin. `getSVG()` checks them again when it writes them, for a point that changed after it was added.
+A pin's `svgOptions` are checked in `addPin()`, and an arc's in `addArc()`, so the error points at the pin or the arc. `getSVG()` checks them again when it writes them, for a point or an arc that changed after it was added.
 
 ```js
 try {

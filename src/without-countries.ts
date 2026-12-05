@@ -28,6 +28,46 @@ export interface Pin<TData = unknown> {
   svgOptions?: SvgOptions;
 }
 
+/** The look of one arc: each option left out takes the arc group's. */
+export interface ArcSvgOptions {
+  /** The arc's stroke. Default: the map's `color`. */
+  color?: string;
+  /** The width of the stroke, in grid units, 0 or more. Default: 0.3. */
+  width?: number;
+  /**
+   * How far the middle of the arc is from the straight line between its
+   * ends, as a fraction of that line's length: 0 draws the line, and a
+   * negative curvature bows the arc the other way. A positive one bows it
+   * toward the top of the map, or to the right for an arc straight up or
+   * down. Default: 0.2.
+   */
+  curvature?: number;
+}
+
+/**
+ * The argument of `addArc()`. `from` and `to` are places in degrees, as a
+ * pin's `lat` and `lng` are, or points that the map's `addPin()` returned:
+ * the arc then ends on that pin. `TData` is the type of the arc's `data`:
+ * the type argument of its map.
+ */
+export interface Arc<TData = unknown> {
+  from: { lat: number; lng: number };
+  to: { lat: number; lng: number };
+  data?: TData;
+  svgOptions?: ArcSvgOptions;
+}
+
+/**
+ * An arc as `addArc()` returns it: each end has the `lat` and `lng` it was
+ * given, and the `x` and `y` where it is drawn, in full.
+ */
+export interface PlacedArc<TData = unknown> {
+  from: { x: number; y: number; lat: number; lng: number };
+  to: { x: number; y: number; lat: number; lng: number };
+  data?: TData;
+  svgOptions?: ArcSvgOptions;
+}
+
 export interface SvgSettings {
   shape?: Shape;
   color?: string;
@@ -185,6 +225,17 @@ export interface DottedMapInstance<TData = unknown> {
    */
   getPin(pin: Pin<TData>): Point<TData> | undefined;
   /**
+   * Stores an arc from `from` to `to` and returns it. `getSVG` draws it as a
+   * curve that starts and ends exactly where the two places fall on the map,
+   * not on the grid cell a pin there snaps to. An end that is a point this
+   * map's `addPin` returned is on that pin's cell, where `getSVG` draws the
+   * pin, at the edge of the map too. `avoidOuterPins` does not
+   * apply to it, and an end outside the map's region is outside the viewBox.
+   * Throws as `getPin` does for each `lat` and `lng` (named `from.lat` …
+   * `to.lng`), and as `getSVG` does for an `svgOptions` that cannot be drawn.
+   */
+  addArc(arc: Arc<TData>): PlacedArc<TData>;
+  /**
    * Every point of the map: each dot of the grid, as `{ x, y }`, or the pin
    * on its cell, then the pins on cells that have no dot. Only a pin has
    * `lat`, `lng`, `data` and `svgOptions`.
@@ -197,7 +248,7 @@ export interface DottedMapInstance<TData = unknown> {
    * 3 decimals: `getPoints()` has every position in full. Throws a `TypeError`
    * or a `RangeError` that names the option when a `shape`, `color`,
    * `backgroundColor` or `radius`, a colour of `countryColors`, or a point's
-   * `svgOptions`, cannot be drawn, a `TypeError` when a `title`, a
+   * or an arc's `svgOptions`, cannot be drawn, a `TypeError` when a `title`, a
    * `description` or a `className` is not a string, and one when
    * `countryColors` is not an object.
    */
@@ -295,12 +346,18 @@ const checkCountryColors = (value: unknown): Map<string, string> => {
   return colors;
 };
 
-const checkRadius = (option: string, value: unknown): number => {
+const checkFinite = (option: string, value: unknown): number => {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw refused(option, 'a finite number', value, TypeError);
   }
-  if (value < 0) throw refused(option, '0 or more', value, RangeError);
   return value;
+};
+
+const checkRadius = (option: string, value: unknown): number => {
+  if (checkFinite(option, value) < 0) {
+    throw refused(option, '0 or more', value, RangeError);
+  }
+  return value as number;
 };
 
 // A pin's own colour and radius; each is `undefined` where the pin sets none.
@@ -314,6 +371,21 @@ const checkSvgOptions = (svgOptions: SvgOptions): SvgOptions => {
       radius === undefined ? radius : checkRadius('svgOptions.radius', radius),
   };
 };
+
+// An arc's own colour, width and curvature, checked as a pin's are: by
+// `addArc`, then again by `getSVG`.
+const checkArcOptions = ({
+  color,
+  width,
+  curvature,
+}: ArcSvgOptions): ArcSvgOptions => ({
+  color: color === undefined ? color : checkColor('svgOptions.color', color),
+  width: width === undefined ? width : checkRadius('svgOptions.width', width),
+  curvature:
+    curvature === undefined
+      ? curvature
+      : checkFinite('svgOptions.curvature', curvature),
+});
 
 const XML_ENTITIES: Record<string, string> = {
   '&': '&amp;',
@@ -372,10 +444,11 @@ const notFinite = (field: string): TypeError =>
 const MAX_LATITUDE = 85.0511287798066;
 const MAX_LONGITUDE = 180;
 
-// A pin's `lat` or `lng`, checked before it is projected: the maths takes any
-// number, and gives NaN or a position off the map for one out of range.
+// A pin's `lat` or `lng`, or an arc's `from.lat` …, checked before it is
+// projected: the maths takes any number, and gives NaN or a position off the
+// map for one out of range.
 const checkCoordinate = (
-  field: 'lat' | 'lng',
+  field: string,
   value: unknown,
   limit: number,
 ): number => {
@@ -538,8 +611,42 @@ function createDottedMapWithoutCountries<TData>({
   // reads it, and leaves a polygon whose box does not hold the pin. A
   // precomputed map has `poly` alone, and one test against all of it.
   const { land = [poly as InsidePolygon] } = map as { land?: InsidePolygon[] };
-  // This map's own pins, by cell.
+  // This map's own pins, by cell, and its own arcs, in the order they were
+  // added.
   const pins = new Map<string, Point<TData>>();
+  const arcs: PlacedArc<TData>[] = [];
+  // Every point this map's `addPin` returned. An arc that ends on one ends on
+  // its pin's cell: on an edge cell past 180° of longitude or past the
+  // latitude limit, the cell's `lat` and `lng` are a place on the far side of
+  // the map, or just out of range.
+  const addedPoints = new WeakSet<object>();
+
+  // Where `lng` and `lat` fall on this map, in grid units: a pin snaps from
+  // there to the nearest cell, and an arc ends there.
+  const project = (lng: number, lat: number): [number, number] => {
+    const [googleX, googleY] = toMercator(lng, lat);
+    return [
+      (width * (googleX - X_MIN)) / X_RANGE,
+      (height * (Y_MAX - googleY)) / Y_RANGE,
+    ];
+  };
+
+  // An end of an arc: its place, checked as a pin's is, and its position.
+  // A map whose region has no width or no height gives it none, as it gives
+  // a pin none. The point of a pin of this map gives its cell.
+  const arcEnd = (end: 'from' | 'to', place?: { lat: number; lng: number }) => {
+    if (place && addedPoints.has(place)) {
+      const { x, y, lat, lng } = place as Point<TData>;
+      return { x, y, lat, lng };
+    }
+    const lat = checkCoordinate(`${end}.lat`, place?.lat, MAX_LATITUDE);
+    const lng = checkCoordinate(`${end}.lng`, place?.lng, MAX_LONGITUDE);
+    const [x, y] = project(lng, lat);
+    if (!Number.isFinite(x + y)) {
+      throw notFinite("the arc's position on this map");
+    }
+    return { x, y, lat, lng };
+  };
 
   // The viewBox holds every dot of the grid whole, up to a radius of 0.5. The
   // first column and the first row have their centres at 0, so it starts half
@@ -594,6 +701,7 @@ function createDottedMapWithoutCountries<TData>({
       const point = { ...placed, data: pin.data, svgOptions: pin.svgOptions };
 
       pins.set(cellKey(point), point);
+      addedPoints.add(point);
 
       return point;
     },
@@ -601,16 +709,12 @@ function createDottedMapWithoutCountries<TData>({
       // `pin?.`: a call with no argument names `lat` too.
       const lat = checkCoordinate('lat', pin?.lat, MAX_LATITUDE);
       const lng = checkCoordinate('lng', pin?.lng, MAX_LONGITUDE);
-      const [googleX, googleY] = toMercator(lng, lat);
       if (avoidOuterPins) {
         if (!land.some((polygon) => inside([lng, lat], polygon))) {
           return undefined;
         }
       }
-      let [rawX, rawY] = [
-        (width * (googleX - X_MIN)) / X_RANGE,
-        (height * (Y_MAX - googleY)) / Y_RANGE,
-      ];
+      let [rawX, rawY] = project(lng, lat);
       const y = Math.round(rawY / ystep);
       if (y % 2 === 0 && grid === 'diagonal') {
         rawX -= 0.5;
@@ -633,6 +737,18 @@ function createDottedMapWithoutCountries<TData>({
       const [localLng, localLat] = fromMercator(cellX, cellY);
 
       return { x: localx, y: localy, lat: localLat, lng: localLng };
+    },
+    addArc(arc) {
+      // `arc?.`: a call with no argument names `from.lat`, as `getPin` does.
+      const placed = {
+        from: arcEnd('from', arc?.from),
+        to: arcEnd('to', arc?.to),
+        data: arc.data,
+        svgOptions: arc.svgOptions,
+      };
+      if (arc.svgOptions) checkArcOptions(arc.svgOptions);
+      arcs.push(placed);
+      return placed;
     },
     getPoints() {
       // Dots are copied, so a caller who changes one changes no other map.
@@ -742,6 +858,48 @@ function createDottedMapWithoutCountries<TData>({
         drawn.push(`<g${hook}>${dots}</g>`);
       });
       drawn.push(`<g data-pin="">${pinGroup}</g>`);
+      // Every arc in one `<g data-arc="">` after the pins, which holds the
+      // stroke of an arc that sets none: the map's colour, 0.3 wide. Only a
+      // map with an arc has the group, so a map with none is drawn as it was
+      // before arcs. Each arc is a quadratic curve: its control point is on
+      // the line square to the chord through its middle, twice the
+      // curvature times the chord's length from it, so that the middle of
+      // the curve is the curvature times that length from the chord, toward
+      // the top of the map for a positive curvature (to the right for a
+      // chord straight up or down). `pathLength="1"` makes the whole curve 1
+      // long to CSS: a `stroke-dasharray` and `stroke-dashoffset` animate its
+      // drawing with no script.
+      if (arcs.length > 0) {
+        let arcGroup = '';
+        for (const { from, to, svgOptions } of arcs) {
+          const own = svgOptions && checkArcOptions(svgOptions);
+          const [x1, y1, x2, y2] = [from.x, from.y, to.x, to.y].map(
+            sanitizeNumericValue,
+          );
+          const curvature = own?.curvature ?? 0.2;
+          const bow =
+            x2 < x1 || (x2 === x1 && y2 < y1) ? -2 * curvature : 2 * curvature;
+          const d = [
+            x1,
+            y1,
+            (x1 + x2) / 2 + bow * (y2 - y1),
+            (y1 + y2) / 2 - bow * (x2 - x1),
+            x2,
+            y2,
+          ].map(short);
+          const stroke = own?.color
+            ? ` stroke="${escapeAttribute(own.color)}"`
+            : '';
+          const strokeWidth =
+            own?.width === undefined
+              ? ''
+              : ` stroke-width="${short(own.width)}"`;
+          arcGroup += `<path d="M${d[0]} ${d[1]}Q${d[2]} ${d[3]} ${d[4]} ${d[5]}" pathLength="1"${stroke}${strokeWidth}/>`;
+        }
+        drawn.push(
+          `<g data-arc="" fill="none" stroke="${escapeAttribute(mapColor)}" stroke-width="0.3" stroke-linecap="round">${arcGroup}</g>`,
+        );
+      }
       // The background is part of the drawing: a rectangle over the whole
       // viewBox, from its origin, under the dots, and none for `transparent`,
       // the default. A `style` attribute on the root is refused by a
@@ -803,6 +961,7 @@ export class DottedMap<TData = unknown> implements DottedMapInstance<TData> {
     // did: `const { getSVG } = map`, `places.map(map.addPin)`.
     this.addPin = this.addPin.bind(this);
     this.getPin = this.getPin.bind(this);
+    this.addArc = this.addArc.bind(this);
     this.getPoints = this.getPoints.bind(this);
     this.getSVG = this.getSVG.bind(this);
     this.image = own.image;
@@ -814,6 +973,10 @@ export class DottedMap<TData = unknown> implements DottedMapInstance<TData> {
 
   getPin(pin: Pin<TData>): Point<TData> | undefined {
     return closuresOf(this).getPin(pin);
+  }
+
+  addArc(arc: Arc<TData>): PlacedArc<TData> {
+    return closuresOf(this).addArc(arc);
   }
 
   getPoints(): (GridDot | Point<TData>)[] {
