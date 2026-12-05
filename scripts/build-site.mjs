@@ -225,6 +225,7 @@ const GUIDES = [
   'hexagon-map',
   'pins',
   'highlight-countries',
+  'projections',
   'dark-mode',
   'server-and-edge',
   'react',

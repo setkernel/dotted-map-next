@@ -18,9 +18,40 @@ const map = new DottedMap({
     lng: { min: -130, max: -60 }
   },
   grid: 'diagonal',     // 'diagonal' (default) | 'vertical' (the 1.x default)
+  projection: {         // One of ten projections (default: none, Web Mercator)
+    name: 'robinson',
+    center: { lat: 0, lng: 0 }
+  },
   avoidOuterPins: false // Prevent pins outside region/countries
 });
 ```
+
+### Projections
+
+`projection` takes the names and the `center` of dotted-map 3.x, so dotted-map code with a `projection` runs unchanged. With no `projection`, the map is in spherical Web Mercator (EPSG:3857), as in 1.x and 2.0.
+
+| `name` | Projection | On |
+| --- | --- | --- |
+| `'mercator'` | Mercator | the WGS84 ellipsoid, as in dotted-map: a place is under a tenth of a row from where the default puts it at `height: 60` |
+| `'equirectangular'` | Equirectangular (plate carrée) | the ellipsoid |
+| `'robinson'` | Robinson | a sphere |
+| `'equalEarth'` | Equal Earth | the ellipsoid |
+| `'mollweide'` | Mollweide | a sphere |
+| `'miller'` | Miller cylindrical | a sphere |
+| `'sinusoidal'` | Sinusoidal | the ellipsoid |
+| `'orthographic'` | Orthographic: the globe seen from far away | the ellipsoid |
+| `'gallPeters'` | Gall–Peters: cylindrical equal-area, true at 45° | the ellipsoid |
+| `'vanDerGrinten'` | Van der Grinten I | a sphere |
+
+`center` is in degrees, and each of its numbers defaults to `0`. `center.lng` is the central meridian of every projection: the map is cut at the opposite meridian. `center.lat` is the latitude the orthographic globe is seen from; the other projections leave it out.
+
+The maths are built in, without proj4, and are those proj4 2.23.0 does for the projection strings of dotted-map 3.1.0: a city falls in the same cell of the grid as in dotted-map 3.1.0 (`test/projection.test.ts` holds each projection to dotted-map's own output). With a projection:
+
+- `region` is still in degrees, and the grid fits the box of 101 points along each side of the region and along its diagonal, as dotted-map does. On the orthographic globe this box can cut off the edge of the disc.
+- `region` and pins can reach the poles (±90°), except in `'mercator'`, which keeps the Web Mercator range.
+- No dot is drawn off the projection's outline: past the edge of a row of Robinson, or outside the circle of Van der Grinten. dotted-map takes such a cell to the edge, and draws a dot there when the edge is on land.
+- `getPin` and `addPin` return `undefined` for a place on the far side of the orthographic globe, as dotted-map does.
+- A precomputed map stores its `projection`. To place pins on it with the `without-countries` entry, pass the projection's maths: see [Precomputing the map](#precomputing-the-map).
 
 ### Methods
 
@@ -50,6 +81,8 @@ Get pin coordinates for a lat/lng position.
 const pin = map.getPin({ lat: 40.7589, lng: -73.9851 });
 // Returns: { x, y, lat, lng }
 ```
+
+`x` and `y` are those of the grid cell nearest to the place, and `lat` and `lng` those of the cell's centre. In a [projection](#projections), a cell whose centre is off the projection's outline gives the place's own `lat` and `lng`, and a place on the far side of the orthographic globe gives `undefined`.
 
 #### `map.getPoints()`
 Get all points on the map.
@@ -176,6 +209,8 @@ import type { GridDot, Pin, Point, Region, SvgSettings } from 'dotted-world-map'
 | `Point` | The point of a pin: what `addPin()` and `getPin()` return, with `x`, `y`, `lat`, `lng`, `data?` and `svgOptions?`. |
 | `GridDot` | A dot of the grid: `{ x, y }`. `getPoints()` returns `(GridDot \| Point)[]`. |
 | `SvgSettings` | The argument of `getSVG()`. |
+| `Projection`, `ProjectionName` | A `projection`: `{ name, center? }`, as dotted-map 3.x types it, and its ten names. |
+| `ProjectionMaths` | The maths of one projection, such as `robinson`: the `projection` of the `without-countries` entry. |
 
 The type argument of a map is the type of its pins' `data`. `Pin` and `Point` take the same argument:
 
@@ -251,11 +286,14 @@ Upgrading from 1.x: the default `color` is `currentColor` (1.x wrote `current`, 
 | Setting | Limit | Error |
 | --- | --- | --- |
 | `height`, `width` | Each one given must be a finite number above 0 (`NaN`, `Infinity`, `0` and negative numbers are refused). At least one is required. | `RangeError`; `Error` when both are missing |
-| `region.lat.min`, `region.lat.max` | Between −85.0511287798066 and 85.0511287798066, the Web Mercator latitude range. The projection has no value at the poles. | `RangeError` |
+| `region.lat.min`, `region.lat.max` | Between −85.0511287798066 and 85.0511287798066, the Web Mercator latitude range, with no `projection` or with `'mercator'`: Mercator has no value at the poles. Between −90 and 90 in the other projections. | `RangeError` |
 | `region.lng.min`, `region.lng.max` | Between −180 and 180. | `RangeError` |
 | Grid size | At most 1,000,000 cells (columns × rows). The world map reaches it at a height of about 690 on the vertical grid and about 640 on the diagonal grid, which has more rows. | `RangeError` |
 | `countries` | An array of country codes: the ids of `countries.geo.json`, which are ISO 3166-1 alpha-3 codes in capitals (`FRA`). Northern Cyprus and Somaliland have no ISO code: they are `CYN` and `SOL`. Kosovo is `CS-KM`. | `Error` |
 | `grid` | `'diagonal'` (the default) or `'vertical'` (the default in 1.x). | `Error` |
+| `projection` | An object whose `name` is one of the ten of [Projections](#projections). | `RangeError` for another name; `TypeError` when it is not an object |
+| `projection.center` | An object; `lat` between −90 and 90 and `lng` between −180 and 180, each a number or left out. | `RangeError`; `TypeError` when it is not an object |
+| `region` and `projection` | The projection draws some of the region: an orthographic globe with the whole region on its far side draws none. | `RangeError` |
 
 A map of `countries` without a `region` uses the countries' own bounding box, which may pass the latitude limit (Antarctica does).
 
@@ -336,6 +374,18 @@ const mapJsonString = getMapJSON({ height: 60, grid: 'diagonal', avoidOuterPins:
 
 `new DottedMap({ map, avoidOuterPins: true })` from the `without-countries` entry throws when `map` has no polygons. The error says to pass `avoidOuterPins: true` to `getMapJSON`.
 
+A map made with a [`projection`](#projections) stores it, with its centre in full: `"projection":{"name":"robinson","center":{"lat":0,"lng":0}}`. The `without-countries` entry draws such a map with no maths at all. To place pins on it, import the projection's maths from that entry and pass them as `projection`; a bundler keeps only the projections the app imports:
+
+```js
+import DottedMap, { robinson } from 'dotted-world-map/without-countries';
+import map from './robinson-map.json'; // getMapJSON({ height: 60, projection: { name: 'robinson' } })
+
+const dottedMap = new DottedMap({ map, projection: robinson });
+dottedMap.addPin({ lat: 48.8566, lng: 2.3522 });
+```
+
+Without them, `addPin` and `getPin` throw an error that names the import, and the constructor throws when `projection` is the maths of another projection than `map.projection`. The main entry exports the same ten names.
+
 ```js
 // Step 2: Use lightweight version in your app
 import DottedMap from 'dotted-world-map/without-countries';
@@ -374,11 +424,12 @@ What an app's bundle pays, with every dependency inside: the ES module entry bun
 
 | Bundle | Minified | Gzipped | Use Case |
 |--------|---------:|--------:|----------|
-| `dotted-world-map` and its dependency | 61,954 B | 43,708 B | Full functionality with countries |
-| `dotted-world-map/without-countries`, its dependency and a precomputed world map (`height: 60`) | 17,791 B | 7,678 B | Precomputed maps only |
+| `dotted-world-map` and its dependency | 68,297 B | 46,444 B | Full functionality with countries |
+| `dotted-world-map/without-countries`, its dependency and a precomputed world map (`height: 60`) | 18,567 B | 8,025 B | Precomputed maps only |
+| The same with `robinson` imported to place a pin, and a precomputed Robinson world map (`height: 60`) | 20,795 B | 9,108 B | A precomputed map in a projection, with pins: only the projection imported is bundled |
 | The precomputed world map alone (`getMapJSON({ height: 60 })`: default grid, no polygons) | 6,356 B | 2,430 B | The data the `without-countries` entry reads (1.x format: 124,511 B) |
 
-The published entry files on their own, without the dependency, are 57,377 B (`index.mjs`) and 6,783 B (`without-countries.mjs`) minified. `npm run size`, which CI runs, fails when the gzipped size of a published file grows by more than 10% over `size-baseline.json`.
+The published entry files on their own, without the dependency, are 63,718 B (`index.mjs`) and 11,889 B (`without-countries.mjs`) minified. `npm run size`, which CI runs, fails when the gzipped size of a published file grows by more than 10% over `size-baseline.json`.
 
 ## Performance
 
@@ -388,8 +439,8 @@ Time to build the world map on the default grid, from [`docs/numbers.md`](number
 
 | `height` | dots | first map in a fresh process (median of 5) | second map, from the cache (median of 5) |
 |---|---:|---:|---:|
-| 60 | 3,085 | 39.5 ms | 0.042 ms |
-| 100 | 8,549 | 65.2 ms | 0.047 ms |
+| 60 | 3,085 | 40.6 ms | 0.042 ms |
+| 100 | 8,549 | 74.3 ms | 0.048 ms |
 
 ### Caching
 

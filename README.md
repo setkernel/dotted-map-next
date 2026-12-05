@@ -5,7 +5,7 @@ A small JavaScript library that draws the world, a region or any country as an S
 [![npm version](https://img.shields.io/npm/v/dotted-world-map)](https://www.npmjs.com/package/dotted-world-map)
 [![CI](https://github.com/setkernel/dotted-world-map/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/setkernel/dotted-world-map/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/npm/l/dotted-world-map)](https://github.com/setkernel/dotted-world-map/blob/main/LICENSE)
-[![Bundle size: 43,708 B gzipped](https://img.shields.io/badge/bundle%2C%20gzipped-43%2C708%20B-blue)](https://github.com/setkernel/dotted-world-map/blob/main/docs/numbers.md)
+[![Bundle size: 46,444 B gzipped](https://img.shields.io/badge/bundle%2C%20gzipped-46%2C444%20B-blue)](https://github.com/setkernel/dotted-world-map/blob/main/docs/numbers.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/setkernel/dotted-world-map/main/images/world-pins-circle-dark.svg" />
@@ -276,7 +276,7 @@ import world from './world.json' with { type: 'json' };
 const svg = new DottedMap({ map: world }).getSVG({ title: 'World map' });
 ```
 
-Bundled with its dependencies and this map, it is 7,678 bytes gzipped, against 43,708 bytes for the main entry. The map's settings are fixed when it is computed; pins and every `getSVG()` option still work. If the map uses `avoidOuterPins: true`, pass it to `getMapJSON` too.
+Bundled with its dependencies and this map, it is 8,025 bytes gzipped, against 46,444 bytes for the main entry. The map's settings are fixed when it is computed; pins and every `getSVG()` option still work. If the map uses `avoidOuterPins: true`, pass it to `getMapJSON` too. A map in a `projection` draws with no maths; to place pins on it, import the projection from this entry too, and only that one is bundled: `import { DottedMap, robinson } from 'dotted-world-map/without-countries'` and `new DottedMap({ map: world, projection: robinson })`.
 
 ### An `<img>` or a CSS background
 
@@ -365,26 +365,26 @@ The dots are `currentColor`, so the media query recolours them: one SVG, no scri
 
 ## Comparison
 
-Measured on 2026-12-04 by `node scripts/measure.mjs`, which writes [`docs/numbers.md`](https://github.com/setkernel/dotted-world-map/blob/main/docs/numbers.md). The other rows are read from each package's published files at the version compared. A size is a minified browser bundle with every dependency inside, gzipped.
+Measured on 2026-12-05 by `node scripts/measure.mjs`, which writes [`docs/numbers.md`](https://github.com/setkernel/dotted-world-map/blob/main/docs/numbers.md). The other rows are read from each package's published files at the version compared. A size is a minified browser bundle with every dependency inside, gzipped.
 
 | | `dotted-world-map` | `dotted-map` | `svg-dotted-map` | `cobe` | Source |
 | --- | --- | --- | --- | --- | --- |
 | Version compared | `main`, unreleased 2.0 (`package.json`: 1.1.2) | 3.1.0 | 2.1.0 | 2.1.0 | `docs/numbers.md`, "Measured" |
 | Runtime dependencies (installed with them) | 1 (7) | 2 (10) | 0 | 0 | `docs/numbers.md`: "runtime dependencies in package.json", "packages installed with it" |
-| Bundle size, main entry | 43,708 B | 154,820 B | 14,075 B | 6,640 B | `docs/numbers.md`: "main entry bundled with its dependencies, minified: gzip bytes" |
-| Bundle size, light entry with a precomputed world map | 7,678 B | 61,881 B | no such entry | no such entry | `docs/numbers.md`: "light entry with a precomputed world map at height 60, bundled: gzip bytes" |
+| Bundle size, main entry | 46,444 B | 154,820 B | 14,075 B | 6,640 B | `docs/numbers.md`: "main entry bundled with its dependencies, minified: gzip bytes" |
+| Bundle size, light entry with a precomputed world map | 8,025 B | 61,881 B | no such entry | no such entry | `docs/numbers.md`: "light entry with a precomputed world map at height 60, bundled: gzip bytes" |
 | SVG of the world at `height: 60`, each at its defaults, gzipped | 10,350 B, 3,085 dots | 6,603 B, 2,659 dots | makes no SVG | makes no SVG | `docs/numbers.md`: "SVG, world, height 60, circles" rows |
 | Output | SVG string; points with `getPoints()` | SVG string; points with `getPoints()` | an array of points that you draw | a WebGL globe on a `<canvas>` | ours: `index.d.ts`; dotted-map: `dist/without-countries.d.mts`; svg-dotted-map: `createMap` in `dist/index.d.mts`; cobe: `createGlobe` in `dist/index.d.ts` |
 | Works without client JavaScript | yes | yes | yes, if you draw the points into SVG on the server | no: it draws in the browser | the same files |
 | Shapes | circle, hexagon | circle, hexagon | none: you draw each point | dots on a globe | ours: `Shape` in `without-countries.d.ts`; dotted-map: `SvgSettings` in `dist/types-F6gvGCSl.d.mts`; svg-dotted-map: `dist/index.d.mts`; cobe: `dist/index.d.ts` |
 | Country maps | yes, `countries` | yes, `countries` | yes, `countries` | no | `countries` in `index.d.ts`, `dist/types-F6gvGCSl.d.mts` and `dist/index.d.mts`; no such option in cobe's `COBEOptions` |
-| Projections | Web Mercator only | Mercator, equirectangular, Robinson, Equal Earth, Mollweide, Miller, sinusoidal, orthographic, Gall–Peters, Van der Grinten | Web Mercator | a globe; `flatten` unrolls it into a flat map | ours: no `projection` setting in `index.d.ts`; dotted-map: `ProjectionName` in `dist/types-F6gvGCSl.d.mts`; svg-dotted-map: the projection in `dist/index.mjs`; cobe: `flatten` in `dist/index.d.ts` |
+| Projections | Web Mercator by default; the ten of dotted-map, by the same names | Mercator, equirectangular, Robinson, Equal Earth, Mollweide, Miller, sinusoidal, orthographic, Gall–Peters, Van der Grinten | Web Mercator | a globe; `flatten` unrolls it into a flat map | ours: `ProjectionName` in `index.d.ts`; dotted-map: `ProjectionName` in `dist/types-F6gvGCSl.d.mts`; svg-dotted-map: the projection in `dist/index.mjs`; cobe: `flatten` in `dist/index.d.ts` |
 | Accessible output | `title` and `description` give `role="img"`, `aria-label`, `<title>` and `<desc>`; with no title, `aria-hidden="true"` | no role, label or title | you write the markup | a `<canvas>`, with no text | ours: `SvgSettings` in `without-countries.d.ts`; dotted-map: `getSVG` in `dist/without-countries.mjs`; svg-dotted-map: `createMap` in `dist/index.d.mts`; cobe: `dist/index.d.ts` |
 | Theming with `currentColor` | the default `color`; `className` and `data-country` for page CSS | no: the default `fill` is `current`, which is not a colour, so browsers draw black | you write the markup | no: colours are RGB arrays, such as `baseColor` | ours: `getSVG` in `without-countries.d.ts`; dotted-map: `getSVG` in `dist/without-countries.mjs`; svg-dotted-map: `createMap` in `dist/index.d.mts`; cobe: `COBEOptions` in `dist/index.d.ts` |
 | TypeScript types | yes | yes | yes | yes | `docs/numbers.md`: "types ship" |
 | Licence | MIT | MIT | MIT in `LICENSE`, not set in `package.json` | MIT | `docs/numbers.md`: "licence field"; svg-dotted-map's `LICENSE` |
 
-Pick dotted-map for a projection other than Mercator or a smaller gzipped SVG, svg-dotted-map to draw the points yourself with no dependencies, cobe for a spinning globe in the browser, and this package for an SVG of dots or hexagons that page CSS and screen readers can work with. The [comparison page](https://dotted-world-map.com/compare/) has every measured row.
+Pick dotted-map for a smaller gzipped SVG, svg-dotted-map to draw the points yourself with no dependencies, cobe for a spinning globe in the browser, and this package for an SVG of dots or hexagons that page CSS and screen readers can work with. The [comparison page](https://dotted-world-map.com/compare/) has every measured row.
 
 Coming from svg-dotted-map, or Magic UI's Dotted Map? `import { createMap } from 'dotted-world-map/svg-dotted-map'` has the same `createMap`, so only the import changes: [Migrating from `svg-dotted-map`](https://github.com/setkernel/dotted-world-map/blob/main/docs/migrating-from-svg-dotted-map.md) says what differs.
 
@@ -480,7 +480,7 @@ writeFileSync('index.html', `<!doctype html><title>World map</title>${svg}`);
 
 ### How big is it?
 
-The main entry with its dependencies is 43,708 bytes gzipped in a browser bundle, and the `without-countries` entry with a precomputed world map is 7,678 bytes.
+The main entry with its dependencies is 46,444 bytes gzipped in a browser bundle, and the `without-countries` entry with a precomputed world map is 8,025 bytes.
 
 The SVG of the world at `height: 60` is 120,218 bytes, or 10,350 gzipped. Every size comes from [`docs/numbers.md`](https://github.com/setkernel/dotted-world-map/blob/main/docs/numbers.md), which this command writes in a clone of the repository:
 
@@ -513,18 +513,20 @@ const svg = new DottedMap({ height: 60 }).getSVG({ title: 'World map', descripti
 
 ### Which map projections does it support?
 
-Web Mercator only; `region` crops it to a box of latitude and longitude, and for another projection, such as Robinson or Equal Earth, dotted-map has a `projection` setting.
+Web Mercator by default, and the ten projections of dotted-map 3.x with the `projection` setting, by the same names: `mercator`, `equirectangular`, `robinson`, `equalEarth`, `mollweide`, `miller`, `sinusoidal`, `orthographic`, `gallPeters` and `vanDerGrinten`. `center.lng` sets the central meridian, and `center.lat` the latitude the orthographic globe is seen from. `region` crops any of them to a box of latitude and longitude.
 
 ```js
 import { DottedMap } from 'dotted-world-map';
 
-const map = new DottedMap({ height: 60, region: { lat: { min: 34, max: 71 }, lng: { min: -25, max: 45 } } });
-const svg = map.getSVG({ title: 'Map of Europe' });
+const map = new DottedMap({ height: 60, projection: { name: 'robinson' } });
+const svg = map.getSVG({ title: 'World map in the Robinson projection' });
 ```
+
+The [projections guide](https://dotted-world-map.com/projections/) draws each one, and the [API reference](https://github.com/setkernel/dotted-world-map/blob/main/docs/api.md#projections) says how they compare with dotted-map's.
 
 ### How is it different from dotted-map?
 
-This one has the projection built in instead of proj4, an SVG that page CSS and screen readers can work with, a type argument for pin `data` and a smaller precomputed map; dotted-map has more projections and a smaller gzipped SVG.
+This one has its projections built in instead of proj4, an SVG that page CSS and screen readers can work with, a type argument for pin `data` and a smaller precomputed map; dotted-map has a smaller gzipped SVG. Both have the same ten projections.
 
 ```js
 // was: import DottedMap from 'dotted-map';
@@ -540,13 +542,24 @@ The defaults differ: [Migrating from `dotted-map`](https://github.com/setkernel/
 
 | Call | Returns | What it does |
 | --- | --- | --- |
-| `new DottedMap({ height, width, countries, region, grid, avoidOuterPins })` | a map | Builds the grid of dots, or reads it from the cache. Give `height` or `width`. |
+| `new DottedMap({ height, width, countries, region, grid, projection, avoidOuterPins })` | a map | Builds the grid of dots, or reads it from the cache. Give `height` or `width`. |
 | `map.addPin({ lat, lng, data, svgOptions })` | the pin's point, or `undefined` | Puts a pin on the grid cell nearest to `lat` and `lng`. |
 | `map.getPin({ lat, lng })` | a point, or `undefined` | The point a pin there would take, without adding it. |
 | `map.getPoints()` | `(GridDot \| Point)[]` | Every dot of the grid, and every pin. |
 | `map.getSVG({ shape, radius, color, backgroundColor, countryColors, className, title, description })` | a string | The map as SVG. Every option can be left out. |
 | `getMapJSON(settings)` | a string | A precomputed map, for `new DottedMap({ map })` from the `without-countries` entry. |
 | `clearCache()` | nothing | Empties the cache of computed grids. |
+
+The map's options:
+
+| Option | Default | What it is |
+| --- | --- | --- |
+| `height`, `width` | one is required | The size of the grid: `height` is the number of rows. |
+| `countries` | the world | ISO 3166-1 alpha-3 codes, such as `['FRA']`: the grid fits them. |
+| `region` | the world from 56° S to 71° N | `{ lat: { min, max }, lng: { min, max } }`, in degrees. |
+| `grid` | `'diagonal'` | `'diagonal'` or `'vertical'`, the layout of the dots. |
+| `projection` | none: Web Mercator | `{ name, center }`, as in dotted-map 3.x. `name` is `'mercator'`, `'equirectangular'`, `'robinson'`, `'equalEarth'`, `'mollweide'`, `'miller'`, `'sinusoidal'`, `'orthographic'`, `'gallPeters'` or `'vanDerGrinten'`; `center` is `{ lat, lng }` in degrees, `0, 0` by default. See [Projections](https://github.com/setkernel/dotted-world-map/blob/main/docs/api.md#projections). |
+| `avoidOuterPins` | `false` | `addPin` and `getPin` return `undefined` for a place outside the countries. |
 
 Types ship with the package: `import type { Pin, Point, SvgSettings } from 'dotted-world-map'`. Every option, its default and its errors are in the [API reference](https://github.com/setkernel/dotted-world-map/blob/main/docs/api.md). Coming from 1.x, read [Migrating from 1.x to 2.0](https://github.com/setkernel/dotted-world-map/blob/main/docs/api.md#migrating-from-1x-to-20).
 

@@ -1,0 +1,87 @@
+<!--
+question: How do I draw a dotted world map in another projection?
+name: Map projections
+description: Draw a dotted SVG world map in Robinson, Equal Earth, Mollweide, an orthographic globe or six other projections: the code, and the map each one draws.
+answer: Pass `projection: { name: 'robinson' }` to `new DottedMap()`, and the grid is laid out in that projection. The names are the ten of dotted-map 3.x, from `mercator` to `vanDerGrinten`, and `center` moves the central meridian or turns the orthographic globe. With no `projection`, the map is in Web Mercator.
+related: hexagon-map, pins, compare
+playground: height=30&projection.name=robinson
+-->
+<p class="install"><code>npm install dotted-world-map</code></p>
+
+<p>
+  The names and <code>center</code> are those of dotted-map 3.x, so its code
+  runs unchanged, and a city falls in the same cell of the grid. The maths are
+  built in, with no proj4. <code>region</code> stays in degrees, and pins go
+  where they belong. Each map below is drawn by its code when this page is
+  built, at <code>height: 30</code>.
+</p>
+
+<h2 id="robinson">Robinson</h2>
+<p>
+  A compromise: neither areas nor shapes are true, and neither is far off. A
+  common choice for a world map.
+</p>
+<!--example:robinson.mjs-->
+
+<h2 id="equal-earth">Equal Earth</h2>
+<p>
+  Every country at its true size, with straight parallels and a shape close
+  to Robinson's.
+</p>
+<!--example:equal-earth.mjs-->
+
+<h2 id="mollweide">Mollweide</h2>
+<p>An ellipse, with every area at its true size.</p>
+<!--example:mollweide.mjs-->
+
+<h2 id="orthographic">An orthographic globe</h2>
+<p>
+  The globe seen from far away. <code>center</code> is the point that faces
+  you: <code>lng</code> turns the globe and <code>lat</code> tilts it. A
+  place on the far side has no pin: <code>addPin()</code> returns
+  <code>undefined</code>. The grid fits the box of 101 points along each side
+  of <code>region</code> and along its diagonal, as in dotted-map, so a region
+  whose sides are the horizon shows the whole disc.
+</p>
+<!--example:orthographic.mjs-->
+
+<h2 id="mercator">Mercator</h2>
+<p>
+  <code>'mercator'</code> is Mercator on the WGS84 ellipsoid, as in
+  dotted-map. With no <code>projection</code>, the map is in spherical Web
+  Mercator, the projection of web maps: the two put a place less than a tenth
+  of a row apart.
+</p>
+<!--example:mercator.mjs-->
+
+<h2 id="miller">Miller</h2>
+<p>A Mercator with the poles brought closer, so the far north is less stretched.</p>
+<!--example:miller.mjs-->
+
+<h2 id="equirectangular">Equirectangular</h2>
+<p>Longitude and latitude as they are: every degree the same size.</p>
+<!--example:equirectangular.mjs-->
+
+<h2 id="gall-peters">Gall–Peters</h2>
+<p>A rectangle with every area at its true size, true to shape at 45°.</p>
+<!--example:gall-peters.mjs-->
+
+<h2 id="sinusoidal">Sinusoidal</h2>
+<p>
+  Every parallel at its true length, so the world narrows to a point at each
+  pole. No dot is drawn past the edge of a row.
+</p>
+<!--example:sinusoidal.mjs-->
+
+<h2 id="van-der-grinten">Van der Grinten</h2>
+<p>The whole world in a circle.</p>
+<!--example:van-der-grinten.mjs-->
+
+<h2 id="precomputed">A precomputed map</h2>
+<p>
+  A map from <code>getMapJSON()</code> keeps its projection, and the
+  <code>without-countries</code> entry draws it with no maths at all. To place
+  pins on it, import the projection from that entry too: a bundler keeps only
+  the projections you import.
+</p>
+<!--example:make-map.mjs precomputed.mjs-->

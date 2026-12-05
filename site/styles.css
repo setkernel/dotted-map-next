@@ -355,7 +355,7 @@ legend strong + code {
   margin: 0;
 }
 
-.controls :is(input:not([type]), input[type='number'], textarea) {
+.controls :is(input:not([type]), input[type='number'], textarea, select) {
   width: 100%;
   padding: 0.4rem 0.5rem;
   font: inherit;
@@ -368,12 +368,12 @@ legend strong + code {
   resize: vertical;
 }
 
-.controls :is(input, textarea)[aria-invalid='true'] {
+.controls :is(input, textarea, select)[aria-invalid='true'] {
   border-bottom: 2px solid var(--accent);
 }
 
 /* A field that focus scrolls to stays clear of the map pinned above it. */
-.controls :is(input, textarea) {
+.controls :is(input, textarea, select) {
   scroll-margin-top: calc(35vh + 4rem);
 }
 

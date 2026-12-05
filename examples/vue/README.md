@@ -49,7 +49,7 @@ The component has no `onMounted` and reads no `window`. In Nuxt, and in any Vite
 
 ## In a client-only app
 
-In a single-page app with no server rendering, the library would go to the browser with the map, about 43 KB gzipped with the country outlines. Make the grid once at build time instead, and draw it with the `without-countries` entry: about 7.5 KB gzipped for that entry and the world grid at `height: 60` together.
+In a single-page app with no server rendering, the library would go to the browser with the map, about 46 KB gzipped with the country outlines. Make the grid once at build time instead, and draw it with the `without-countries` entry: about 8 KB gzipped for that entry and the world grid at `height: 60` together.
 
 ```js
 // scripts/world-map.mjs: run once at build time
