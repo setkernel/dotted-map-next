@@ -86,11 +86,19 @@ cpSync(SITE, OUT, {
 });
 
 // The playground (app.js) runs the built ESM entry, which imports packages by
-// name, so the page gets an import map to copies of them in lib/.
-const IMPORTS = { 'dotted-world-map': './lib/dotted-world-map.js' };
+// name, so the page gets an import map to copies of them in lib/. The
+// interactive entry is there too, for the playground and the guide pages.
+const IMPORTS = {
+  'dotted-world-map': './lib/dotted-world-map.js',
+  'dotted-world-map/interactive': './lib/interactive.js',
+};
 cpSync(
   new URL('../index.mjs', import.meta.url),
   new URL('lib/dotted-world-map.js', OUT),
+);
+cpSync(
+  new URL('../interactive.mjs', import.meta.url),
+  new URL('lib/interactive.js', OUT),
 );
 for (const name of [
   '@turf/boolean-point-in-polygon',
@@ -232,6 +240,7 @@ const GUIDES = [
   'vue',
   'svelte',
   'astro',
+  'tooltips',
   'compare',
 ];
 const folders = readdirSync(PAGES_SRC, { withFileTypes: true })
@@ -285,9 +294,11 @@ writeFileSync(new URL('index.html', OUT), page);
 // the code draws. A .mjs file runs whole. In a component, which Node cannot
 // run, only the lines between `// <run>` and `// </run>` run: the code that
 // draws the map. The marker lines are not shown. A .css file is shown and is
-// a style of the page, so it styles the map too. The examples of a page run
-// in order, in one folder, which is the current folder while they run: a
-// file that one writes is there for the next.
+// a style of the page, so it styles the map too. A .js file is for the
+// browser: <!--script:…--> shows it and runs it in the page as a module,
+// after an import map that gives it the package's interactive entry. The
+// examples of a page run in order, in one folder, which is the current folder
+// while they run: a file that one writes is there for the next.
 const RUN = new URL('.examples/', OUT);
 const MARKER = /^[ \t]*\/\/ <\/?run>\n/gm;
 const NUMBERS = readFileSync(
@@ -346,6 +357,7 @@ const writePage = (path, values) => {
 for (const guide of guides) {
   const where = `site/pages/${guide.slug}/`;
   const styles = [];
+  let importMapped = false;
   const examples = (files) =>
     files.split(' ').map((file) => {
       const source = readFileSync(
@@ -421,6 +433,23 @@ for (const guide of guides) {
       if (file.endsWith('.css')) styles.push(source);
     }
     const code = list.map(figure).join('\n');
+    if (kind === 'script') {
+      const scripts = list.filter((e) => e.file.endsWith('.js'));
+      if (!scripts.length) throw new Error(`${where}: no .js in ${files}`);
+      // The page's one import map, before its first module script.
+      const map = importMapped
+        ? ''
+        : `<script type="importmap">${JSON.stringify({ imports: { 'dotted-world-map/interactive': '/lib/interactive.js' } })}</script>\n`;
+      importMapped = true;
+      return `${code}\n${map}${scripts
+        .map(({ file, source }) => {
+          if (/<\/script/i.test(source)) {
+            throw new Error(`${where}${file} holds </script`);
+          }
+          return `<script type="module">\n${source}</script>`;
+        })
+        .join('\n')}`;
+    }
     if (!svg) return code;
     const names = runnable.map((e) => `<code>${escape(e.file)}</code>`);
     return `${code}\n<figure class="map">${svg}<figcaption>Drawn by ${names.join(' and ')}${list.length > runnable.length ? ', with the CSS above,' : ''} when this page was built.</figcaption></figure>`;
@@ -428,6 +457,7 @@ for (const guide of guides) {
   const BODY = {
     example: (files) => show('example', files),
     code: (files) => show('code', files),
+    script: (files) => show('script', files),
     numbers: (heading) => numbers(heading),
     measured: () =>
       `<p>Measured on ${escape(measured('Date'))} by <code>scripts/measure.mjs</code>: ${html(measured('Measured'))}.</p>`,

@@ -1,0 +1,25 @@
+.map:has(> .offices) {
+  position: relative;
+}
+
+.tooltip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  background: #1b1a17;
+  color: #f5f3ee;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.offices [data-country]:hover {
+  fill: #0969da;
+}
+
+.offices [data-index]:focus-visible {
+  outline: none;
+  stroke: #0969da;
+  stroke-width: 0.3;
+}

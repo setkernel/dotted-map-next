@@ -161,10 +161,11 @@ const svg = map.getSVG({ shape: 'circle', radius: 0.3, color: '#1f2328' });</cod
               <label><code>className</code><input name="className" placeholder="none" spellcheck="false" /></label>
               <label><code>title</code><input name="title" placeholder="none: screen readers skip the map" /></label>
               <label><code>description</code><input name="description" placeholder="none" /></label>
+              <label class="check"><input type="checkbox" name="interactive" /><code>interactive</code></label>
             </fieldset>
             <fieldset data-call="pin">
               <legend><strong>Pins</strong> <code>addPin({…})</code></legend>
-              <label><span><code>lat, lng, data.name</code> one pin per line</span><textarea name="pins" rows="3" placeholder="48.86, 2.35, Paris" spellcheck="false"></textarea></label>
+              <label><span><code>lat, lng, label</code> one pin per line</span><textarea name="pins" rows="3" placeholder="48.86, 2.35, Paris" spellcheck="false"></textarea></label>
               <label><code>svgOptions.color</code><input name="svgOptions.color" placeholder="the map's color" spellcheck="false" /></label>
               <label><code>svgOptions.radius</code><input name="svgOptions.radius" type="number" min="0" step="0.05" placeholder="0.6" /></label>
             </fieldset>
@@ -173,6 +174,7 @@ const svg = map.getSVG({ shape: 'circle', radius: 0.3, color: '#1f2328' });</cod
           <div class="stage">
             <figure class="map preview" aria-labelledby="preview-title">
               <div id="preview"></div>
+              <div class="tip" id="tip" hidden></div>
               <figcaption><strong id="preview-title">Preview</strong> <span id="status" role="status"></span></figcaption>
             </figure>
             <div class="code">

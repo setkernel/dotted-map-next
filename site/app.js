@@ -3,6 +3,7 @@
 /* global document, navigator, performance, requestAnimationFrame, cancelAnimationFrame,
    location, history, window, setTimeout, clearTimeout, URL, URLSearchParams, Blob, RadioNodeList */
 import { DottedMap } from 'dotted-world-map';
+import { interactive } from 'dotted-world-map/interactive';
 
 // The presets, as the fields they change: each is a starting point that looks
 // finished, for one use, which its button names in index.html.
@@ -51,6 +52,21 @@ const status = document.getElementById('status');
 const code = document.getElementById('code');
 const copied = document.getElementById('copied');
 const region = [...form.querySelectorAll('[name^="region."]')];
+const tip = document.getElementById('tip');
+
+// The tooltip of the preview's pins and countries. The listener is on the
+// preview, so it keeps working each time the map is drawn again inside it.
+interactive(preview, {
+  onHover(target) {
+    tip.hidden = !target;
+    if (!target) return;
+    tip.textContent = target.label ?? target.country ?? `pin ${target.index}`;
+    const box = target.element.getBoundingClientRect();
+    const origin = tip.offsetParent.getBoundingClientRect();
+    tip.style.left = `${box.left + box.width / 2 - origin.left}px`;
+    tip.style.top = `${box.top - origin.top}px`;
+  },
+});
 
 // The fields whose text is not the option's value as it is. The text comes
 // trimmed, so splitting on line breaks leaves no empty line.
@@ -67,7 +83,7 @@ const PARSE = {
     text.split(/\s*\n\s*/).map((line) => {
       const [lat, lng, ...name] = line.split(',');
       const pin = { lat: parseFloat(lat), lng: parseFloat(lng) };
-      if (name.length) pin.data = { name: name.join(',').trim() };
+      if (name.length) pin.label = name.join(',').trim();
       return pin;
     }),
 };
@@ -189,6 +205,7 @@ const draw = () => {
     for (const pin of options.pins) map.addPin(pin);
     markup = map.getSVG(options.svg);
     preview.innerHTML = markup;
+    tip.hidden = true;
     status.textContent = `${map.getPoints().length.toLocaleString('en')} points, ${Math.round(markup.length / 1000)} kB, drawn in ${Math.round(performance.now() - start)} ms`;
     // The placeholders show what the library chose for the empty fields.
     const { image } = map;
